@@ -1,0 +1,19 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "SearchField",
+      "children": [
+        {
+          "component": "Kbd"
+        }
+      ]
+    },
+    {
+      "component": "EmptyState"
+    },
+    {
+      "component": "Button"
+    }
+  ]
+}

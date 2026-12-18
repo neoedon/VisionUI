@@ -5,13 +5,25 @@ import { type ThemeConfig, fontStylesheets } from "./config";
 import { tailwindTheme } from "./theme";
 import { themeVariables } from "./tokens";
 
-/** Component files shipped by the registry. The color picker is studio-only, so it stays out. */
+/** Component files shipped by the registry, including shared color controls. */
 const uiFiles = [
+  "map",
+  "touch", "wheel",
+  "audio",
+  "copy-button", "writing", "composer", "messaging",
+  "collections", "layout",
+  "charts",
+  "overlays", "table", "cells",
+  "navigation", "surface", "metrics", "loading", "tags",
+  "action-menu", "list-box", "suggestions",
+  "color-picker", "color-swatch",
+  "form", "field-controls", "choice-group", "number-field", "button-group",
+  "agenda", "calendar", "date-field", "date-picker", "popover",
   "accordion", "alert", "avatar", "badge", "brand-icons", "button", "card", "checkbox", "component-defaults", "dialog", "image-placeholder",
   "input", "label", "misc", "radio", "radio-group", "select", "separator", "slider", "switch", "tabs", "textarea", "tile-group", "tooltip",
 ];
-const libFiles = ["utils", "gradients", "component-options"];
-const dependencies = ["class-variance-authority", "clsx", "lucide-react", "radix-ui", "tailwind-merge"];
+const libFiles = ["civil-date", "control-state", "utils", "gradients", "component-options"];
+const dependencies = ["culori", "@types/culori", "class-variance-authority", "clsx", "lucide-react", "radix-ui", "tailwind-merge"];
 
 type CssTree = { [selector: string]: string | CssTree };
 

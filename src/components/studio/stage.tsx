@@ -12,8 +12,18 @@ import { Colors, Shape, Spacing, Typography } from "./foundations";
 import type { BrandTab, Navigate, View } from "./navigation";
 import { NotificationsSample, ProfileSample } from "./page-samples";
 import { AnalyticsCard, DeliveryCard, FlightCard, MarketCard, MusicCard, PlanPickerCard, RecorderCard, RevenueCard, StorageCard } from "./pattern-gallery";
+import { AccessRequest } from "./access-request";
+import { Finances, Portfolio, Fitness } from "./reports";
+import { ChatPage, DraftReview } from "./chat";
+import { Contacts, Dashboard } from "./data-workspace";
+import { Mailbox, ProjectBoard } from "./inbox";
+import { CheckIn } from "./check-in";
+import { Scheduling } from "./scheduling";
 import { Patterns } from "./patterns";
-import { DocSection } from "./section";
+import Image from "next/image";
+import viaim from "./viaim-logo.svg";
+import { CustomerSupport } from "./customer-support";
+import { DocSection, WorkspaceSection } from "./section";
 
 function Overview({ item }: { item: string }) {
   if (item === "Color") return <Colors />;
@@ -32,12 +42,18 @@ function Overview({ item }: { item: string }) {
 
 function PatternSamples({ view }: { view: View }) {
   const { item } = view;
+  if (item === "Mobile check-in") return <DocSection id="patterns" title={item} view={view}><CheckIn /></DocSection>;
+  if (item === "Draft review") return <DocSection id="patterns" title={item} view={view}><DraftReview /></DocSection>;
+  if (item === "Project board") return <DocSection id="patterns" title={item} view={view}><ProjectBoard /></DocSection>;
+  if (item === "Contacts") return <DocSection id="patterns" title={item} view={view}><Contacts /></DocSection>;
   if (item === "All patterns" || item === "Forms & teams") return <Patterns view={view} />;
   return (
     <DocSection id="patterns" title={item} view={view}>
       <div className="grid grid-cols-1 items-start gap-(--ds-space-4) @2xl/stage:grid-cols-2">
         {item === "Data & charts" && <><RevenueCard /><AnalyticsCard /></>}
         {item === "Media" && <><MusicCard /><RecorderCard /></>}
+        {item === "Booking" && <Scheduling />}
+        {item === "Access request" && <AccessRequest />}
         {item === "Commerce" && <><PlanPickerCard /><MarketCard /></>}
         {item === "Travel" && <><FlightCard /><DeliveryCard /></>}
       </div>
@@ -53,10 +69,21 @@ function Content({ view, navigate, entries }: { view: View; navigate: Navigate; 
     case "Foundations": return <Library entries={entries} scope={item as Scope} />;
     case "Components": return <ComponentsShowcase view={view} navigate={navigate} />;
     case "Patterns": return <PatternSamples view={view} />;
-    case "Pages": return (
+    case "Pages":
+  if (item === "Chat") return <DocSection id="pages" title={item} view={view}><ChatPage /></DocSection>;
+    if (item === "Email") return <DocSection id="pages" title={item} view={view}><Mailbox /></DocSection>;
+  if (item === "Finances") return <DocSection id="pages" title={item} view={view}><Finances /></DocSection>;
+  if (item === "Crypto wallet") return <DocSection id="pages" title={item} view={view}><Portfolio /></DocSection>;
+  if (item === "Fitness") return <DocSection id="pages" title={item} view={view}><Fitness /></DocSection>;
+    if (item === "CRM" || item === "Dashboard") return (
+      <DocSection id="pages" title={item} view={view}>
+        {item === "CRM" ? <Contacts page /> : <Dashboard />}
+      </DocSection>
+    );
+    return (
       <DocSection id="pages" title={item} view={view}>
         <div className="grid grid-cols-1 items-start gap-(--ds-space-4) @3xl/stage:grid-cols-2">
-          {item === "Profile" ? <ProfileSample /> : <NotificationsSample />}
+          {item === "Schedule" ? <Scheduling showAgenda /> : item === "Profile" ? <ProfileSample /> : <NotificationsSample />}
         </div>
       </DocSection>
     );
@@ -121,6 +148,12 @@ function Viewport({ native, children }: { native: boolean; children: ReactNode }
 
 export function Stage({ view, navigate, entries }: { view: View; navigate: Navigate; entries: Entry[] }) {
   const native = view.tab !== "Brand" && view.native;
+  const support = view.tab === "Pages" && view.item === "Customer support" || view.tab === "Patterns" && ["Conversation queue","Reply desk","Case details"].includes(view.item);
+  if (support) return (
+    <WorkspaceSection view={view}>
+      <CustomerSupport view={view} mark={<Image src={viaim} unoptimized alt="viaim"/>}/>
+    </WorkspaceSection>
+  );
   return (
     <main aria-label={view.tab === "Brand" ? "Brand" : native ? "Native preview" : "Web preview"} data-platform={native ? "native" : "web"}
       className={cn("group/stage min-h-0 min-w-0 flex-1 lg:row-span-2", !native && "lg:grid lg:grid-cols-1 lg:grid-rows-subgrid", native && "@container/viewport p-(--ds-space-3) lg:pb-(--ds-space-6)")}>

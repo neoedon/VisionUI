@@ -88,16 +88,16 @@ export function FoundationStudio({ initialTab = "Foundations" }: { initialTab?: 
     jump={(title) => { setMenu(false); jump(title); }} />;
   return (
     <div className="flex h-dvh min-w-0 flex-col overflow-hidden bg-canvas font-sans text-fg">
-      <div className="shrink-0">
+      <div className="shrink-0" inert={view.full}>
         <Toolbar view={view} navigate={navigate} panelVisible={visible}
           togglePanel={() => desktop ? setWide(!wide) : setNarrow(!narrow)} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[fit-content(25%)_minmax(0,1fr)_fit-content(28.57%)] lg:grid-rows-[auto_minmax(0,1fr)] lg:px-(--ds-space-2) lg:py-(--ds-space-1) xl:grid-cols-[fit-content(20%)_minmax(0,1fr)_fit-content(22.22%)] 2xl:grid-cols-[fit-content(20%)_minmax(0,1fr)_fit-content(20%)]">
-        <div className="hidden min-w-0 lg:row-span-2 lg:grid lg:grid-rows-subgrid">
+        <div inert={view.full} className="hidden min-w-0 lg:row-span-2 lg:grid lg:grid-rows-subgrid">
           {navigation}
         </div>
         <Dialog open={menu} onOpenChange={setMenu}>
-          <div className="flex shrink-0 items-center justify-between gap-(--ds-space-2) px-(--ds-space-3) lg:hidden">
+          <div inert={view.full} className="flex shrink-0 items-center justify-between gap-(--ds-space-2) px-(--ds-space-3) lg:hidden">
             <DialogTrigger asChild>
               <Button variant="neutral" mode="ghost" ref={navigationToggle} aria-label="Navigation" size="small" className="h-auto min-w-0 shrink py-(--ds-space-2)">
                 <Menu /><span className="hidden sm:contents">{view.tab}<ChevronRight /></span>
@@ -112,7 +112,7 @@ export function FoundationStudio({ initialTab = "Foundations" }: { initialTab?: 
           </DialogContent>
         </Dialog>
         <Stage view={view} navigate={navigate} entries={entries} />
-        <aside id="studio-controls" aria-label="Global controls"
+        <aside inert={view.full} id="studio-controls" aria-label="Global controls"
           className={cn("min-h-0 min-w-0 shrink-0 flex-col overflow-hidden px-(--ds-space-1) max-lg:basis-1/2 max-lg:rounded-2xl max-lg:bg-canvas max-lg:px-(--ds-space-3) max-lg:shadow-lg lg:row-span-2 lg:grid-cols-1 lg:grid-rows-subgrid lg:max-w-(--ds-global-controls-max-width)",
             narrow ? "flex" : "hidden", wide ? "lg:grid" : "lg:hidden")}>
           <SettingsPanel key={component ?? "global"} component={component} entries={entries} section={panelSection} visible={visible} />

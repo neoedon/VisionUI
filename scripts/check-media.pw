@@ -1,0 +1,68 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({state:"hidden"});
+  };
+  try {
+    await p.addInitScript(()=>{
+      Object.defineProperty(navigator.mediaDevices,"enumerateDevices",{value:async()=>[
+        {kind:"audioinput",deviceId:"fake",label:"Test microphone"}
+      ]});
+      Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async constraints=>{
+        if(constraints.audio===true)throw new DOMException("Denied","NotAllowedError");
+        const ctx=new AudioContext(),osc=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
+        osc.connect(dest);osc.start();await ctx.resume();
+        window.testStream=dest.stream;
+        return dest.stream;
+      }});
+    });
+    await open("components/audio-player");
+    const media=usage.locator("audio");
+    await media.evaluate(el=>el.muted=true);
+    await button(usage,"Play").click();
+    await button(usage,"Pause").waitFor();
+    await p.waitForFunction(()=>document.querySelector("[data-topic=usage] audio").currentTime>0);
+    await button(usage,"Pause").click();
+    await usage.getByRole("slider").press("End");
+    check(await media.evaluate(el=>el.currentTime>=el.duration-.1),"Seek end");
+    await button(usage,"Next track").click();await usage.getByText("Paper Skies").waitFor();
+    await button(usage,"Repeat").click();check(await media.evaluate(e=>e.loop),"Repeat");
+    await open("patterns/media");
+    await button(main,"Record").click();
+    await main.getByText(/Microphone unavailable/).waitFor();
+    await button(main,"Refresh microphones").click();await choose(main,"Microphone","Test microphone");
+    await button(main,"Record").click();await main.locator("[data-slot=voice-visualizer] rect").nth(8).waitFor();
+    await button(main,"Stop recording").click();await main.getByText("Last recording").waitFor();
+    const rec=main.locator("[data-slot=speech-input]");
+    check(await p.evaluate(()=>window.testStream.getTracks().every(t=>t.readyState==="ended")),"Stream left active");
+    await rec.locator("audio").evaluate(el=>el.muted=true);
+    await button(rec,"Play").click();
+    await p.waitForFunction(()=>document.querySelector("[data-slot=speech-input] audio").currentTime>0);
+    await button(rec,"Stop").click();
+    await button(main,"Record").click();await button(main,"Stop recording").waitFor();
+    await open("components/waveform");
+    check(await p.evaluate(()=>window.testStream.getTracks().every(t=>t.readyState==="ended")),"Microphone cleanup");
+    check(!errors.length,errors.join(", "));
+    return "media passed";
+  } finally { await context.close(); }
+}

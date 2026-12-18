@@ -1,3 +1,15 @@
+import { formsDocs } from "./docs/forms";
+import { colorsDocs } from "./docs/colors";
+import { menusDocs } from "./docs/menus";
+import { displayDocs } from "./docs/display";
+import { dataDocs } from "./docs/data";
+import { chartsDocs } from "./docs/charts";
+import { workspaceKitDocs } from "./docs/workspaceKit";
+import { messagingDocs } from "./docs/messaging";
+import { audioDocs } from "./docs/audio";
+import { touchDocs } from "./docs/touch";
+import { mapsDocs } from "./docs/maps";
+import { temporalDocs } from "./docs/dates";
 import type { ComponentSettings } from "@/lib/component-options";
 import { settingsPrompt } from "./component-settings";
 import { aiContract } from "./ai-policy";
@@ -8,11 +20,34 @@ import { alignmentRule, concentricRule, labelRowRule, primaryContrastGuidance, s
 // This order is shared by the index, the navigation rail and both pagers.
 export const componentGroups = {
   Forms: ["Button", "Input", "Textarea", "Label", "Field message", "Select"],
+  "Actions": ["Button group", "Close button", "Toggle button", "Toggle button group", "Toolbar"],
+  "Fields": ["Input group", "Text field", "Search field", "Input OTP", "Number field", "Number stepper", "Control field"],
+  "Form structure": ["Form", "Fieldset", "Description", "Field error", "Error message"],
+  "Choice groups": ["Checkbox group", "Checkbox button group", "Radio button group"],
+  "Color tools": ["Color area", "Color slider", "Color swatch", "Color swatch picker"],
+  "Menus & search": ["Dropdown", "Context menu", "List box", "Combo box", "Autocomplete", "Command", "Inline select"],
+  "Wayfinding": ["Link", "Link button", "Breadcrumbs", "Pagination", "Disclosure", "Disclosure group", "Stepper"],
+  "Content": ["Surface", "Typography", "Scroll shadow", "Empty state", "Chip", "Tag group", "Action bar", "Rating", "Timeline"],
+  "Loading": ["Skeleton", "Skeleton group", "Spinner", "Loader"],
+  "Metrics": ["Meter", "Progress circle", "Number value", "Trend chip", "KPI", "KPI group"],
+  "Panels & notices": ["Alert dialog", "Drawer", "Sheet", "Bottom sheet", "Hover card", "Toast"],
+  "Data tables": ["Table", "Data grid", "Cell select", "Cell slider", "Cell switch", "Cell color picker"],
+  "Charts": ["Area chart", "Bar chart", "Line chart", "Composed chart", "Live chart", "Pie chart", "Radial chart", "Radar chart", "Stacked meter", "Widget", "Chart tooltip", "Chart indicator", "Chart crosshair"],
+  "Collections": ["Text", "Pressable feedback", "Menu", "List group", "List view", "Item card", "Item card group", "File tree", "Carousel", "Kanban"],
+  "Workspace": ["Navbar", "Sidebar", "App layout", "Floating TOC", "Resizable", "Split view"],
+  "Writing": ["Copy button", "Code block", "Markdown", "Rich text editor", "Drop zone"],
+  "Messaging": ["Prompt input", "Prompt suggestion", "Model selector", "Emoji picker", "Emoji reaction button", "Chat attachment", "Chat source", "Chat message actions", "Chat message", "Chat list view", "Chat conversation", "Chat loader", "Text shimmer"],
+  "Task feedback": ["Agent progress", "Chain of thought", "Reasoning", "Chat tool", "Approval card"],
+  "Audio": ["Audio player", "Mic selector", "Waveform", "Voice visualizer", "Speech input"],
+  "Touch actions": ["Fab", "Morph button", "Progress button", "Social auth button", "Slide button", "Flip card", "Holo card", "Swipeable row", "Swipeable tabs", "Morph tabs"],
+  "Mobile fields": ["Phone number field", "Number pad", "Wheel picker", "Wheel picker group", "Wheel time picker", "Wheel date time picker"],
+  "Location": ["Map"],
+  "Date & time": ["Calendar", "Range calendar", "Date field", "Time field", "Date picker", "Date range picker", "Time picker", "Date and time picker", "Agenda"],
   Selection: ["Checkbox", "Radio group", "Switch", "Slider", "Tile group"],
   Navigation: ["Tabs", "Segmented control", "Accordion"],
   Layout: ["Card", "Divider", "Separator"],
   Feedback: ["Badge", "Status badge", "Alert", "Progress"],
-  Overlays: ["Dialog", "Tooltip"],
+  Overlays: ["Dialog", "Tooltip", "Popover"],
   Display: ["Avatar", "Avatar group", "Kbd", "Image placeholder"],
   Studio: ["Color field", "Color picker", "Concentric corners"],
 } as const;
@@ -24,7 +59,7 @@ export function isComponentName(name: string): name is ComponentName {
   return Object.hasOwn(componentDocs, name);
 }
 
-type ComponentDoc = {
+export type ComponentDoc = {
   description: string;
   source: string;
   parts: string[];
@@ -48,6 +83,18 @@ const tabProps: ComponentDoc["api"] = [
 
 // These are the human-facing React APIs. AI permissions always come from aiContract.
 export const componentDocs: Record<ComponentName, ComponentDoc> = {
+  ...formsDocs,
+  ...colorsDocs,
+  ...menusDocs,
+  ...displayDocs,
+  ...dataDocs,
+  ...chartsDocs,
+  ...workspaceKitDocs,
+  ...messagingDocs,
+  ...audioDocs,
+  ...touchDocs,
+  ...mapsDocs,
+  ...temporalDocs,
   Button: {
     description: "Trigger an action such as saving a draft, inviting a teammate or deleting a file.",
     source: "button", parts: ["Button"],
@@ -107,7 +154,7 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
     source: "select", parts: ["Select", "SelectTrigger", "SelectValue", "SelectContent", "SelectItem"],
     anatomy: "Select owns the value. SelectTrigger displays SelectValue and the arrow. SelectContent opens the list of SelectItem choices.",
     code: '<Select defaultValue="editor">\n  <SelectTrigger aria-label="Role"><SelectValue /></SelectTrigger>\n  <SelectContent>\n    <SelectItem value="editor">Editor</SelectItem>\n    <SelectItem value="viewer">Viewer</SelectItem>\n  </SelectContent>\n</Select>',
-    customize: "Set size on the trigger. Use unique nonempty item values and group longer lists with SelectGroup and SelectLabel. Arrow keys move through options. Escape returns focus to the trigger.",
+    customize: "Set size on the trigger. Group long lists with SelectGroup and SelectLabel. The menu keeps one spacing step on all four edges, capped at 8px. Each option follows the menu’s inner radius. Arrow keys move through options. Escape returns focus to the trigger.",
     foundations: ["Sizing", "Radius", "Elevation"],
     api: [...singleChoice, ["SelectTrigger.size", "medium | small | xsmall", "medium"], ["SelectValue.placeholder", "ReactNode", "—"],
       ["SelectItem.value", "string", "Required"], ["SelectItem.disabled", "boolean", "false"]],
@@ -352,7 +399,7 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
     customize: "Keep the draft in local state and commit it only after confirmation. The samples here stay local and leave the studio theme unchanged.",
     foundations: ["Color", "Radius"],
     api: [["value", "Hex string", "Required"], ["onChange", "(hex: string) => void", "Required"]],
-    related: ["Color field", "Slider", "Input"],
+    related: ["Color field", "Color area", "Color slider", "Color swatch picker"],
   },
   "Concentric corners": {
     description: "Inspect how a nested surface follows its container as radius and spacing change.",
@@ -369,8 +416,19 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
 export function componentAnatomy(name: ComponentName) {
   const { source, parts, code } = componentDocs[name];
   const path = source.startsWith("studio/") ? source : "ui/" + source;
-  const imports = 'import { ' + parts.join(", ") + ' } from "@/components/' + path + '"';
-  if (source === "color-picker") {
+  const files = new Map<string, Set<string>>([[path, new Set(parts)]]);
+  for (const [, part] of code.matchAll(/<([A-Z]\w*)\b/g)) {
+    if (parts.includes(part)) continue;
+    const owner = Object.values(componentDocs).find(doc => doc.parts.includes(part));
+    if (!owner) continue;
+    const ownerPath = owner.source.startsWith("studio/") ? owner.source : "ui/" + owner.source;
+    const names = files.get(ownerPath) ?? new Set<string>();
+    names.add(part);
+    files.set(ownerPath, names);
+  }
+  const imports = Array.from(files, ([ownerPath, names]) =>
+    'import { ' + [...names].join(", ") + ' } from "@/components/' + ownerPath + '"').join("\n");
+  if (name === "Color field" || name === "Color picker") {
     return [
       '"use client"', 'import { useState } from "react"', imports, "",
       "export function Example({ initialColor }: { initialColor: string }) {",

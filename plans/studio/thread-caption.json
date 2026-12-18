@@ -1,0 +1,9 @@
+{
+  "kind": "component",
+  "tokens": {
+    "fontSize": "--ds-text-body-xs",
+    "gap": "--ds-space-2",
+    "color": "--fg-muted",
+    "iconSize": "--ds-icon-size"
+  }
+}

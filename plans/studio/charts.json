@@ -1,0 +1,73 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "ChartTooltip"
+    },
+    {
+      "component": "ChartIndicator"
+    },
+    {
+      "component": "ChartCrosshair"
+    },
+    {
+      "component": "AreaChart"
+    },
+    {
+      "component": "BarChart"
+    },
+    {
+      "component": "LineChart"
+    },
+    {
+      "component": "ComposedChart"
+    },
+    {
+      "component": "LiveChart"
+    },
+    {
+      "component": "PieChart"
+    },
+    {
+      "component": "RadialChart"
+    },
+    {
+      "component": "RadarChart"
+    },
+    {
+      "component": "StackedMeter"
+    },
+    {
+      "component": "Widget"
+    },
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "NumberValue"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Progress"
+        },
+        {
+          "component": "EmptyState"
+        }
+      ]
+    }
+  ]
+}

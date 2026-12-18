@@ -1,0 +1,48 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "AppLayout",
+      "children": [
+        {
+          "component": "Navbar"
+        },
+        {
+          "component": "Sidebar"
+        },
+        {
+          "component": "SplitView",
+          "children": [
+            {
+              "component": "ListView"
+            },
+            {
+              "component": "SearchField"
+            },
+            {
+              "component": "Typography"
+            },
+            {
+              "component": "Button"
+            },
+            {
+              "component": "ButtonGroup"
+            },
+            {
+              "component": "Text"
+            },
+            {
+              "component": "Textarea"
+            },
+            {
+              "component": "Toast"
+            },
+            {
+              "component": "ToastProvider"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

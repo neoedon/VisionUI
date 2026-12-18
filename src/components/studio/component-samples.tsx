@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Calendar, Download, Info, LayoutGrid, List, Lock, Mail, Plus, Search, Settings, Share2, Trash2, User } from "lucide-react";
+import { Calendar, Download, Info, LayoutGrid, List, Lock, Mail, Plus, Settings, Share2, Trash2, User } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
@@ -14,6 +14,7 @@ import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHea
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldMessage, Label, LabelHint } from "@/components/ui/label";
+import { SearchField } from "@/components/ui/field-controls";
 import { Divider, Kbd, Progress } from "@/components/ui/misc";
 import { RadioGroup, RadioItem } from "@/components/ui/radio";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -25,6 +26,18 @@ import { Tile, TileGroup } from "@/components/ui/tile-group";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { ComponentName } from "@/design-system/component-docs";
 import { primaryFor, semanticTokens } from "@/design-system/tokens";
+import { formsSamples } from "./samples/forms";
+import { colorsSamples } from "./samples/colors";
+import { menusSamples } from "./samples/menus";
+import { displaySamples } from "./samples/display";
+import { dataSamples } from "./samples/data";
+import { chartsSamples } from "./samples/charts";
+import { workspaceKitSamples } from "./samples/workspaceKit";
+import { messagingSamples } from "./samples/messaging";
+import { audioSamples } from "./samples/audio";
+import { touchSamples } from "./samples/touch";
+import { mapsSamples } from "./samples/maps";
+import { temporalSamples } from "./samples/dates";
 import { ConcentricCorners } from "./concentric-corners";
 import { BrandAvatar } from "./brand-image";
 import { useTheme } from "./theme-provider";
@@ -206,7 +219,7 @@ function Storage({ value, status }: { value: number; status?: React.ComponentPro
   </Stack>;
 }
 
-type Samples = {
+export type Samples = {
   usage: React.ReactNode;
   examples: { label: string; content: React.ReactNode }[];
   wide?: boolean;
@@ -214,6 +227,18 @@ type Samples = {
 
 // Only mounted React components are interactive. The documentation snippets are inert text.
 export const componentSamples: Record<ComponentName, Samples> = {
+  ...formsSamples,
+  ...colorsSamples,
+  ...menusSamples,
+  ...displaySamples,
+  ...dataSamples,
+  ...chartsSamples,
+  ...workspaceKitSamples,
+  ...messagingSamples,
+  ...audioSamples,
+  ...touchSamples,
+  ...mapsSamples,
+  ...temporalSamples,
   Button: {
     usage: <ButtonDemo />,
     examples: [
@@ -227,7 +252,7 @@ export const componentSamples: Record<ComponentName, Samples> = {
   Input: {
     wide: true, usage: <Input type="email" aria-label="Email" placeholder="hello@example.com" leading={<Mail />} />,
     examples: [
-      { label: "Search with shortcut", content: <Input aria-label="Search" placeholder="Search…" leading={<Search />} trailing={<Kbd>⌘K</Kbd>} /> },
+      { label: "Search with shortcut", content: <SearchField shortcut={<Kbd>⌘K</Kbd>} /> },
       { label: "Sizes and states", content: <Stack><Input aria-label="Small" size="small" placeholder="Small" /><Input aria-label="Extra small" size="xsmall" placeholder="X-small" /><Input disabled aria-label="Disabled" placeholder="Disabled" /></Stack> },
       { label: "Validation", content: <FieldDemo invalid /> },
     ],

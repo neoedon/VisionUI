@@ -1,0 +1,109 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Text"
+    },
+    {
+      "component": "PressableFeedback"
+    },
+    {
+      "component": "Menu"
+    },
+    {
+      "component": "ListGroup"
+    },
+    {
+      "component": "ListView"
+    },
+    {
+      "component": "ItemCard"
+    },
+    {
+      "component": "ItemCardGroup"
+    },
+    {
+      "component": "Navbar"
+    },
+    {
+      "component": "Sidebar"
+    },
+    {
+      "component": "AppLayout"
+    },
+    {
+      "component": "Resizable"
+    },
+    {
+      "component": "SplitView"
+    },
+    {
+      "component": "FileTree"
+    },
+    {
+      "component": "FloatingTOC"
+    },
+    {
+      "component": "Kanban"
+    },
+    {
+      "component": "Carousel"
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "EmptyState"
+        },
+        {
+          "component": "Dropdown"
+        },
+        {
+          "component": "InlineSelect"
+        },
+        {
+          "component": "Disclosure"
+        },
+        {
+          "component": "ListBox"
+        },
+        {
+          "component": "Badge"
+        },
+        {
+          "component": "Card"
+        },
+        {
+          "component": "Separator"
+        },
+        {
+          "component": "SearchField"
+        },
+        {
+          "component": "Pagination"
+        },
+        {
+          "component": "ButtonGroup"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "KPIGroup"
+        },
+        {
+          "component": "Widget",
+          "children": [
+            {
+              "component": "BarChart"
+            },
+            {
+              "component": "InlineSelect"
+            }
+          ]
+        },
+        {
+          "component": "Widget",
+          "children": [
+            {
+              "component": "DataGrid"
+            },
+            {
+              "component": "AlertDialog"
+            },
+            {
+              "component": "NumberField"
+            },
+            {
+              "component": "TextField"
+            },
+            {
+              "component": "Form"
+            },
+            {
+              "component": "Button"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

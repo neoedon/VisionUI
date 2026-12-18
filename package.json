@@ -15,6 +15,8 @@
     "lint": "eslint && node scripts/check-spacing.mjs && node scripts/check-tokens.mjs && pnpm check:skill && pnpm check:foundations",
     "check:foundations": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-foundations.mts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bindings.mts",
     "check:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-theme-library.mts",
+    "check:library": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-library.mts",
+    "check:dates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mts",
     "check:components": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-component-settings.mts",
     "check:ai": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-ai.mts",
     "check:spacing": "node scripts/check-spacing.mjs",

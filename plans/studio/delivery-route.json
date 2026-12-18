@@ -1,0 +1,19 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "CopyButton"
+        },
+        {
+          "component": "MapView"
+        },
+        {
+          "component": "Timeline"
+        }
+      ]
+    }
+  ]
+}

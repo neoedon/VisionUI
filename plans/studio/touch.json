@@ -1,0 +1,109 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Fab"
+    },
+    {
+      "component": "FlipCard"
+    },
+    {
+      "component": "MorphButton"
+    },
+    {
+      "component": "MorphTabs"
+    },
+    {
+      "component": "NumberPad"
+    },
+    {
+      "component": "PhoneNumberField"
+    },
+    {
+      "component": "ProgressButton"
+    },
+    {
+      "component": "SlideButton"
+    },
+    {
+      "component": "SocialAuthButton"
+    },
+    {
+      "component": "SwipeableRow"
+    },
+    {
+      "component": "SwipeableTabs"
+    },
+    {
+      "component": "WheelDateTimePicker"
+    },
+    {
+      "component": "WheelPicker"
+    },
+    {
+      "component": "WheelPickerGroup"
+    },
+    {
+      "component": "WheelTimePicker"
+    },
+    {
+      "component": "HoloCard"
+    },
+    {
+      "component": "ButtonGroup",
+      "children": [
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Slider"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "TextField"
+        },
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "Card"
+        },
+        {
+          "component": "Progress"
+        },
+        {
+          "component": "Spinner"
+        },
+        {
+          "component": "InlineSelect"
+        },
+        {
+          "component": "ToggleButton"
+        },
+        {
+          "component": "Surface"
+        },
+        {
+          "component": "FieldError"
+        },
+        {
+          "component": "NumberValue"
+        }
+      ]
+    }
+  ]
+}

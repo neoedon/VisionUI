@@ -107,6 +107,8 @@ Other commands:
 ```bash
 pnpm lint      # eslint, plus the 4px spacing-grid and token checks
 pnpm check:themes  # theme migration, switching, isolation, export and import
+pnpm check:library --list  # catalog, plans, missing components and scenarios
+pnpm check:dates       # calendar math and invalid ranges
 pnpm check:components  # shared component usage, settings, prompts and installed defaults
 pnpm build     # production build (regenerates src/app/theme.css first)
 pnpm start     # serve the production build
@@ -114,7 +116,9 @@ pnpm start     # serve the production build
 
 With the development server on port 3000 and a Playwright CLI session open, run `playwright-cli run-code --filename scripts/check-studio-browser.pw`. It uses an isolated browser context to compare the Kbd example, the Foundations search shortcut, a Native pattern and the brand images against the active theme. It also changes all four Tooltip settings and checks that Revenue and Analytics match the component example as the pointer moves between data points.
 
-Run `playwright-cli run-code --filename scripts/check-preview-backgrounds.pw` to exercise the background menus on all 30 previews, including mode changes, manual overrides, reset and reload.
+See the [library scope and review checklist](specs/README.md) for interactive checks and coverage definitions.
+
+Run `playwright-cli run-code --filename scripts/check-preview-backgrounds.pw` to exercise the background menus on all registered previews, including mode changes, manual overrides, reset and reload.
 
 Run `playwright-cli run-code --filename scripts/check-component-reuse.pw` to compare the shared component examples with their uses in the toolbar, settings, dialogs, patterns and pages. Run `playwright-cli run-code --filename scripts/check-segmented-layout.pw` to check Web and Native labels at nine viewport widths with four combinations of type scale, spacing and icon size.
 

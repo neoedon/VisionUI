@@ -1,0 +1,103 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "Link"
+        }
+      ]
+    },
+    {
+      "component": "ButtonGroup",
+      "children": [
+        {
+          "component": "Button"
+        },
+        {
+          "component": "CloseButton"
+        }
+      ]
+    },
+    {
+      "component": "Accordion",
+      "children": [
+        {
+          "component": "AccordionItem",
+          "children": [
+            {
+              "component": "AccordionTrigger"
+            },
+            {
+              "component": "AccordionContent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Badge",
+      "children": [
+        {
+          "component": "CloseButton"
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Progress"
+            },
+            {
+              "component": "Description"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "KPIGroup",
+      "children": [
+        {
+          "component": "KPI",
+          "children": [
+            {
+              "component": "NumberValue"
+            },
+            {
+              "component": "TrendChip"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

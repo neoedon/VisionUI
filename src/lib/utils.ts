@@ -24,6 +24,14 @@ export function cn(...inputs: ClassValue[]) {
 
 export const focus = "outline-none focus-visible:outline-solid focus-visible:outline-(length:--ds-focus-width) focus-visible:outline-offset-(--ds-focus-offset) focus-visible:outline-line-focus";
 
+// An inward offset keeps keyboard focus inside the scrolling menu even with
+// the largest outline. The outline box is one more step inside the option.
+export const menuFocus = cn(
+  "outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-1 focus-visible:after:rounded-concentric-2",
+  "focus-visible:after:outline-solid focus-visible:after:outline-(length:--ds-focus-width) focus-visible:after:-outline-offset-(length:--ds-focus-offset) focus-visible:after:outline-line-focus",
+  "data-highlighted:group-focus-visible/options:after:pointer-events-none data-highlighted:group-focus-visible/options:after:absolute data-highlighted:group-focus-visible/options:after:inset-1 data-highlighted:group-focus-visible/options:after:rounded-concentric-2 data-highlighted:group-focus-visible/options:after:outline-solid data-highlighted:group-focus-visible/options:after:outline-(length:--ds-focus-width) data-highlighted:group-focus-visible/options:after:-outline-offset-(length:--ds-focus-offset) data-highlighted:group-focus-visible/options:after:outline-line-focus",
+);
+
 // Paint the fill inside the border. An inset shadow can leave a second
 // antialiased edge around high-contrast swatches and slider thumbs.
 export const clippedBorder = "border-(length:--ds-stroke) bg-clip-padding";

@@ -94,6 +94,7 @@ ${typeScale.map((t) => `| text-${t.token} | ${Math.round((config.adjustments["ds
 rounded-xs ${r.xs} · rounded-sm ${r.sm} · rounded-md ${r.md} · rounded-lg ${r.lg} · rounded-xl ${r.xl} · rounded-2xl ${r["2xl"]} · rounded-3xl ${r["3xl"]} · rounded-full
 - Buttons: always \`rounded-button\` (medium) / \`rounded-button-sm\` (small and below) — currently ${config.buttonShape === "pill" ? "fully rounded pills (icon-only buttons are circles)" : `${r.lg} / ${r.md}, matching the scale`}. Never hard-code a button radius.
 - Inputs and selects: rounded-lg; compact: rounded-md.
+- Dropdown list padding must never exceed 8px per side. Use the shared menu viewport with \`p-1 scroll-p-1\` and \`rounded-concentric-1\` options at every density.
 - Concentric corners: a container that holds tightly-nested rounded children uses \`rounded-parent-{size}\`; each child uses \`rounded-concentric-{n}\` (n = the container's padding step), giving inner radius = outer radius − padding. The two utilities are defined in the stylesheet below. Checkbox / kbd: rounded-xs. Badges: always rounded-full.
 - Alerts, menu items' containers: rounded-xl. Cards and popovers: rounded-2xl. Dialogs and sheets: rounded-3xl.
 

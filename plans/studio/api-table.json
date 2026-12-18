@@ -1,0 +1,13 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg",
+    "fontSize": "--ds-text-body-sm",
+    "backgroundColor": "--table-head"
+  },
+  "children": [
+    {
+      "component": "Table"
+    }
+  ]
+}

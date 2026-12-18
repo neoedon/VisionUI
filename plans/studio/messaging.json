@@ -1,0 +1,145 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "AgentProgress"
+    },
+    {
+      "component": "ApprovalCard"
+    },
+    {
+      "component": "ChainOfThought"
+    },
+    {
+      "component": "ChatAttachment"
+    },
+    {
+      "component": "ChatConversation"
+    },
+    {
+      "component": "ChatListView"
+    },
+    {
+      "component": "ChatLoader"
+    },
+    {
+      "component": "ChatMessage"
+    },
+    {
+      "component": "ChatMessageActions"
+    },
+    {
+      "component": "ChatSource"
+    },
+    {
+      "component": "ChatTool"
+    },
+    {
+      "component": "CodeBlock"
+    },
+    {
+      "component": "DropZone"
+    },
+    {
+      "component": "EmojiPicker"
+    },
+    {
+      "component": "EmojiReactionButton"
+    },
+    {
+      "component": "Markdown"
+    },
+    {
+      "component": "ModelSelector"
+    },
+    {
+      "component": "PromptInput"
+    },
+    {
+      "component": "PromptSuggestion"
+    },
+    {
+      "component": "Reasoning"
+    },
+    {
+      "component": "RichTextEditor"
+    },
+    {
+      "component": "TextShimmer"
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "CopyButton"
+        },
+        {
+          "component": "Textarea"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "ButtonGroup"
+        },
+        {
+          "component": "CloseButton"
+        },
+        {
+          "component": "Spinner"
+        },
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "Link"
+        },
+        {
+          "component": "Disclosure"
+        },
+        {
+          "component": "Timeline"
+        },
+        {
+          "component": "Dropdown"
+        },
+        {
+          "component": "InlineSelect"
+        },
+        {
+          "component": "ComboBox"
+        },
+        {
+          "component": "ToggleButton"
+        },
+        {
+          "component": "ListView"
+        },
+        {
+          "component": "Badge"
+        },
+        {
+          "component": "Meter"
+        },
+        {
+          "component": "FieldError"
+        },
+        {
+          "component": "Card"
+        }
+      ]
+    }
+  ]
+}

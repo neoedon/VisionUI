@@ -1,0 +1,16 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--canvas",
+    "hoverBackground": "--hover",
+    "selectedBackground": "--raised",
+    "color": "--fg",
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--line-strong",
+    "borderRadius": "--ds-radius-xl",
+    "padding": "--ds-space-3",
+    "gap": "--ds-space-1",
+    "fontSize": "--ds-text-ui-md",
+    "boxShadow": "--ds-shadow-sm"
+  }
+}

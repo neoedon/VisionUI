@@ -1,0 +1,106 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.getByRole("listbox").waitFor({state:"hidden"});
+  };
+  try {
+    const text = (root, name) => root.getByRole("textbox", {name, exact:true});
+    await open("components/form");
+    const email = text(usage,"Work email");
+    await button(usage,"Review invite").click();
+    check(await focused(email) && await usage.getByRole("alert").isVisible(),"Required field not focused");
+    await email.fill("alex@example.com"); await email.press("Enter");
+    await usage.getByText("Ready to invite alex@example.com").waitFor();
+    await button(usage,"Reset").click();
+    check(await email.inputValue()==="" && !await usage.getByRole("alert").count(),"Reset failed");
+    await open("components/number-field");
+    const number = usage.getByRole("spinbutton");
+    await number.fill("0.1"); await number.press("ArrowUp");
+    check(await number.inputValue()==="0.35","Decimal arithmetic");
+    await number.press("End");
+    check(await button(usage,"Increase Price").isDisabled(),"Upper bound");
+    await number.fill("100"); await number.blur();
+    await usage.getByRole("alert").waitFor();
+    await number.press("Escape");
+    check(await number.inputValue()==="10","Restore number");
+    await open("components/checkbox-group");
+    const all = usage.getByRole("checkbox");
+    check(await all.first().getAttribute("aria-checked")==="mixed","Missing mixed state");
+    await all.first().click();
+    check(await usage.locator('[aria-checked="true"]').count()===3 && await all.last().isDisabled(),"Bulk select included disabled row");
+    await open("components/checkbox-button-group");
+    await usage.getByText("Write",{exact:true}).click();
+    check(await usage.getByRole("checkbox").last().isDisabled(),"Choice maximum not enforced");
+    await open("components/radio-button-group");
+    const radio = usage.getByRole("radio");
+    await radio.first().focus(); await p.keyboard.down("ArrowDown");
+    await p.waitForFunction(()=>document.querySelector('[data-topic=usage] [role=radio][value=push]')?.getAttribute('aria-checked')==='true');
+    await p.keyboard.up("ArrowDown");
+    await open("components/toggle-button-group");
+    const italic = button(usage,"Italic");
+    await button(usage,"Bold").press("ArrowRight");
+    await p.waitForFunction(()=>document.activeElement?.ariaLabel==="Italic"); await p.keyboard.press("Space");
+    check(await focused(italic) && await italic.getAttribute("aria-pressed")==="true","Multiple toggle keyboard");
+    await open("components/toolbar");
+    await button(usage,"Undo").press("ArrowRight");
+    await p.waitForFunction(()=>document.activeElement?.textContent==="Redo");
+    check(await focused(button(usage,"Redo")),"Toolbar arrow");
+    await open("components/input-otp");
+    const code = text(usage,"Verification code");
+    await code.fill("01a"); check(await code.inputValue()==="01","Non-numeric characters");
+    await code.evaluate(input=>{
+      const clipboardData=new DataTransfer();
+      clipboardData.setData("text/plain","003- 451");
+      input.dispatchEvent(new ClipboardEvent("paste",{bubbles:true,cancelable:true,clipboardData}));
+    });
+    check(await code.inputValue()==="003451","Pasted OTP lost leading zeroes");
+    await open("components/search-field");
+    await choose(side,"Gap","--ds-space-4");
+    await open("foundations/typography");
+    const search=text(main,"Search all variables");
+    await p.keyboard.press("/");
+    check(await focused(search),"Slash did not focus search");
+    check(await search.evaluate(e=>getComputedStyle(e.parentElement).columnGap)==="16px","Search settings lost");
+    await search.fill("sans"); await button(main,"Clear search").click();
+    check(await focused(search) && await search.inputValue()==="" && await main.locator("kbd").first().isVisible(),"Search clear or shortcut");
+    await open("patterns/access-request");
+    await text(main,"Work email").fill("alex@example.com");
+    const review=button(main,"Review access");
+    await review.click();
+    check(await focused(main.getByRole("checkbox").first()),"Missing minimum selection");
+    await main.getByText("Analytics",{exact:true}).click();
+    await main.getByRole("spinbutton").fill("8"); await review.click();
+    await main.getByText("Adjust the request").waitFor();
+    await main.getByRole("spinbutton").fill("2"); await review.click();
+    await main.getByText(/2 seats · analytics/).waitFor();
+    await button(p,"Dark").click();
+    await open("components/search-field/native");
+    await p.setViewportSize({width:390,height:830});
+    const people=text(usage,"Search people");
+    await people.fill("ming");
+    await usage.getByText("Ming",{exact:true}).waitFor();
+    await people.press("Escape"); check(await people.inputValue()==="","Search Escape");
+    check(!errors.length,errors.join(", "));
+    return "forms passed";
+  } finally { await context.close(); }
+}

@@ -1,0 +1,82 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({state:"hidden"});
+  };
+  try {
+    await open("components/map");
+    const view=usage.locator('[data-slot="map-viewport"]');
+    const route=view.locator('[data-layer="route"]');
+    const path=async()=>route.getAttribute("points");
+    const pin=button(view,"Depot");
+    await pin.waitFor();
+    const original=await path();
+    check(!!original&&await button(usage,"Zoom out").isDisabled(),"Default extent");
+    await pin.click();await usage.getByText("Collected at the west depot.").waitFor();
+    check(await pin.getAttribute("aria-pressed")==="true","Controlled location");
+    await view.press("=");
+    check(await view.getAttribute("data-zoom")==="1"&&await path()!==original,"Keyboard zoom");
+    const before=await path();
+    await view.press("ArrowUp");
+    check(await path()!==before,"Keyboard pan");
+    await view.press("Home");
+    check(await path()===original,"Keyboard reset");
+    await view.scrollIntoViewIfNeeded();
+    const box=await view.boundingBox();
+    await p.mouse.move(box.x+box.width*.4,box.y+box.height*.25);
+    await p.mouse.down();
+    await p.mouse.move(box.x+box.width*.2,box.y+box.height*.45,{steps:8});
+    await p.mouse.up();
+    check(await path()!==original,"Drag pan");
+    await button(usage,"Fit route").click();
+    check(await path()===original,"Fit all");
+    await button(usage,"Zoom in").click();
+    await choose(usage,"Courier route location","Library");
+    const library=button(view,"Library");
+    const rect=await library.boundingBox(),screen=await view.boundingBox();
+    check(["x","y"].every((key,i)=>{const length=i?"height":"width";return Math.abs(rect[key]+rect[length]/2-screen[key]-screen[length]/2)<1}),"Location not centered");
+    const style=async node=>node.evaluate(el=>getComputedStyle(el).borderRadius);
+    await choose(side,"Corner radius","--ds-radius-xs");
+    const radius=await style(view);
+    check(radius!=="0px"&&radius!=="","Missing radius");
+    const crossing=main.getByRole("group",{name:"Ocean crossing",exact:true});
+    const coords=(await crossing.locator('[data-layer="route"]').getAttribute("points")).split(" ").map(pair=>Number(pair.split(",")[0]));
+    check(coords[1]>coords[0],"World wrap");
+    await main.getByText("No locations for Saved places").waitFor();
+    await button(p,"Dark").click();
+    await open("patterns/travel/native");
+    const delivery=main.getByRole("group",{name:"Delivery route",exact:true});
+    await p.setViewportSize({width:320,height:864});
+    await button(delivery,"Library").waitFor();
+    check(await style(delivery)===radius,"Radius did not reach delivery pattern");
+    check(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"Map overflow");
+    await choose(main,"Delivery route location","Depot");
+    await main.getByText("Collected at the west depot.").waitFor();
+    check(await main.locator('[data-slot="timeline"] [aria-current="step"]').count()===1,"Tracking status missing");
+    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw Error("denied")}}}));
+    await button(main,"Copy package number").click();
+    await main.getByText("Copy failed",{exact:true}).waitFor();
+    check(!errors.length,errors.join(", "));
+    return "map passed";
+  } finally { await context.close(); }
+}

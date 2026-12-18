@@ -1,0 +1,21 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "ButtonGroup", "children": [
+      { "component": "CopyButton" },
+      { "component": "Dialog", "children": [
+        { "component": "DialogTrigger", "children": [
+          { "component": "Button", "props": { "variant": "neutral", "mode": "outline", "size": "small" } }
+        ] },
+        { "component": "DialogContent", "children": [
+          { "component": "DialogHeader" },
+          { "component": "DialogBody", "children": [
+            { "component": "Typography" }, { "component": "CopyButton" },
+            { "component": "Typography" }, { "component": "CopyButton" },
+            { "component": "CopyButton" }
+          ] }
+        ] }
+      ] }
+    ] }
+  ]
+}

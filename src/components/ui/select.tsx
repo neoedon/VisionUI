@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { cn, focus } from "@/lib/utils";
+import { cn, focus, menuFocus } from "@/lib/utils";
 import { Separator } from "./separator";
 import { useComponentClass } from "./component-defaults";
 
@@ -54,20 +54,65 @@ const menuContentStyles = cn(
   "animate-menu-in data-[state=closed]:animate-menu-out motion-reduce:animate-menu-fade-in motion-reduce:data-[state=closed]:animate-menu-fade-out",
 );
 
+// All menu viewports share one spacing step. Two steps can exceed the 8px
+// ceiling at relaxed densities. The menu shadow occupies no layout space.
+const menuViewportStyles = "scroll-p-1 p-1";
+const menuItemStyles = cn(
+  "relative flex min-w-0 cursor-pointer items-center gap-2 p-2 text-body-sm text-fg-muted wrap-anywhere select-none transition-colors duration-(--ds-duration-fast) ease-tactile not-first:mt-1",
+  "data-highlighted:bg-hover data-highlighted:text-fg data-[state=checked]:bg-selected data-[state=checked]:text-fg data-disabled:pointer-events-none data-disabled:text-fg-disabled",
+  menuFocus,
+);
+const menuItemCorners = "rounded-concentric-1";
+
+// Browsers shrink radii when the opposing curves cannot fit a short row.
+// Step the parent down through approved sizes before that happens. CSS owns
+// the radius and the concentric inset, even when an item wraps or resizes.
+const menuCorners = ["rounded-parent-2xl", "rounded-parent-xl", "rounded-parent-lg", "rounded-parent-md"] as const;
+
+function MenuSurface({ className, ref, ...props }: React.ComponentProps<"div">) {
+  const host = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => host.current!, []);
+  const [index, setIndex] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const root = host.current;
+    if (!root || index === menuCorners.length - 1) return;
+    const check = () => {
+      const items = root.querySelectorAll<HTMLElement>('[role=option], [role^=menuitem]');
+      for (const item of items) {
+        if (!item.offsetHeight) continue;
+        const css = getComputedStyle(item);
+        const diameter = parseFloat(css.borderTopLeftRadius) * 2;
+        if (diameter > Math.min(parseFloat(css.height), parseFloat(css.width))) {
+          setIndex(index + 1);
+          return;
+        }
+      }
+    };
+    check();
+    const resize = new ResizeObserver(check);
+    resize.observe(root);
+    const content = new MutationObserver(check);
+    content.observe(root, { childList: true, subtree: true });
+    return () => { resize.disconnect(); content.disconnect(); };
+  }, [index]);
+  return <div {...props} ref={host} className={cn(menuContentStyles, className, "p-0", menuCorners[index])} />;
+}
+
 function SelectContent({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         position="popper"
         sideOffset={8}
-        className={cn(
-          menuContentStyles,
-          "max-h-[min(var(--radix-select-content-available-height),320px)] w-(--radix-select-trigger-width) min-w-40 overflow-y-auto origin-(--radix-select-content-transform-origin)",
-          className,
-        )}
         {...props}
+        asChild
       >
-        <SelectPrimitive.Viewport className="scroll-p-3 p-3">{children}</SelectPrimitive.Viewport>
+        <MenuSurface className={cn(
+          "max-h-[min(var(--radix-select-content-available-height),320px)] w-(--radix-select-trigger-width) min-w-40 overflow-hidden origin-(--radix-select-content-transform-origin)",
+          className,
+        )}>
+          <SelectPrimitive.Viewport data-slot="menu-viewport" className={menuViewportStyles}>{children}</SelectPrimitive.Viewport>
+        </MenuSurface>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );
@@ -79,16 +124,13 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 p-2 text-body-sm text-fg-muted select-none transition-colors duration-(--ds-duration-fast) ease-tactile not-first:mt-1",
+        menuItemStyles,
         // Let the icon and label inside Radix ItemText share the option's gap.
         "[&>span]:contents",
-        // The chosen item carries no tick: its stronger fill and full-ink text say it, and stay a step past a highlight.
-        focus,
-        "data-highlighted:bg-hover data-highlighted:text-fg data-[state=checked]:bg-selected data-[state=checked]:text-fg data-disabled:pointer-events-none data-disabled:text-fg-disabled",
         className,
         defaults,
         // The trigger owns its radius. Options follow the inset of the menu.
-        "rounded-concentric-3",
+        menuItemCorners,
       )}
       {...props}
     >
@@ -124,6 +166,10 @@ function SelectScrollDownButton({ className, ...props }: React.ComponentProps<ty
 export {
   menuTriggerStyles,
   menuContentStyles,
+  MenuSurface,
+  menuViewportStyles,
+  menuItemStyles,
+  menuItemCorners,
   Select,
   SelectValue,
   SelectGroup,

@@ -2,32 +2,40 @@
 
 import * as React from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
-import { cn, focus } from "@/lib/utils";
+import { cn, focus, menuFocus } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
 
 const Tabs = TabsPrimitive.Root;
 const TabsContent = TabsPrimitive.Content;
+const ScrollingSegments = React.createContext(false);
 
 /** Segmented control: a quiet tray with a raised active pill. */
-function SegmentedList({ className, concentric, ...props }: React.ComponentProps<typeof TabsPrimitive.List> & { concentric?: boolean }) {
+function SegmentedList({ className, concentric, singleLine, ...props }: React.ComponentProps<typeof TabsPrimitive.List> & { concentric?: boolean; singleLine?: boolean }) {
   const corners = useComponentClass("Concentric corners");
   const defaults = useComponentClass("Segmented control");
   return (
-    <TabsPrimitive.List
-      data-slot="segmented"
-      className={cn("inline-flex w-full flex-wrap items-stretch gap-(--ds-space-2) rounded-parent-lg bg-tray p-1", className, defaults, concentric && corners)}
-      {...props}
-    />
+    <ScrollingSegments.Provider value={!!singleLine}>
+      <TabsPrimitive.List
+        data-slot="segmented"
+        className={cn(
+          "inline-flex w-full flex-wrap items-stretch gap-(--ds-space-2) rounded-parent-lg bg-tray p-1",
+          className, defaults, concentric && corners,
+          singleLine && "flex-nowrap gap-(--ds-space-1) overflow-x-auto overscroll-contain [scrollbar-width:thin] [&>button]:min-w-max [&>button]:text-ui-xs",
+        )}
+        {...props}
+      />
+    </ScrollingSegments.Provider>
   );
 }
 
 function SegmentedTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+  const scrolling = React.useContext(ScrollingSegments);
   return (
     <TabsPrimitive.Trigger
       className={cn(
         // Reserve each label's intrinsic width before distributing any free space.
         "flex min-w-0 flex-auto items-center justify-center gap-(--ds-space-2) rounded-concentric-1 p-(--ds-space-1) text-ui-sm whitespace-nowrap text-fg-muted transition duration-(--ds-duration-normal) ease-out [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 disabled:opacity-40",
-        focus,
+        scrolling ? cn("relative", menuFocus) : focus,
         "hover:text-fg focus-visible:text-fg",
         "data-[state=active]:bg-raised data-[state=active]:text-fg data-[state=active]:shadow-sm",
         className,

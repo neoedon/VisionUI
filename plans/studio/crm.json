@@ -1,0 +1,62 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "ToastProvider",
+      "children": [
+        {
+          "component": "KPIGroup"
+        },
+        {
+          "component": "Widget",
+          "children": [
+            {
+              "component": "DataGrid",
+              "children": [
+                {
+                  "component": "CellSelect"
+                },
+                {
+                  "component": "CellSwitch"
+                },
+                {
+                  "component": "CellSlider"
+                },
+                {
+                  "component": "CellColorPicker"
+                }
+              ]
+            },
+            {
+              "component": "ActionBar",
+              "children": [
+                {
+                  "component": "AlertDialog"
+                }
+              ]
+            },
+            {
+              "component": "Drawer",
+              "children": [
+                {
+                  "component": "Form",
+                  "children": [
+                    {
+                      "component": "TextField"
+                    },
+                    {
+                      "component": "Button"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Toast"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

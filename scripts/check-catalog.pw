@@ -1,0 +1,66 @@
+async current=>{
+  const context=await current.context().browser().newContext({viewport:{width:1509,height:1024}});
+  const page=await context.newPage();
+  const output=[],errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on('console',msg=>{if(msg.type()==="error"&&!msg.text().includes("Failed to load resource"))errors.push(msg.text().slice(0,250));});
+  try {
+    await page.goto("http://127.0.0.1:3000/#components/all-components",{waitUntil:"domcontentloaded"});
+    const main=page.locator("main"),index=main.getByRole("textbox",{name:"Search components"});
+    await index.waitFor({timeout:50000});
+    const names=await main.locator('[aria-label$=" preview background"]').evaluateAll(els=>els.map(e=>e.ariaLabel.slice(0,-" preview background".length)));
+    if(new Set(names).size!==names.length||names.length<180)throw Error("Catalog incomplete "+names.length);
+    await page.keyboard.press("/");
+    if(!await index.evaluate(e=>e===document.activeElement))throw Error("Slash shortcut");
+    await index.fill("zzzz-none");
+    await main.getByText("No matching components").waitFor();
+    await index.fill("WheelDateTimePicker");
+    await index.press("Enter");
+    await main.getByRole("heading",{name:"Wheel date time picker",exact:true}).first().waitFor();
+    for(const platform of ["web","native"]){
+      if(platform==="native")await page.getByRole("button",{name:"Dark",exact:true}).click();
+      const report=await page.evaluate(async ({names,platform})=>{
+        const failures=[],overflow=[],mounts=[];
+        const frame=()=>new Promise(requestAnimationFrame);
+        for(const name of names){
+          const hash="#components/"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+(platform==="native"?"/native":"");
+          location.hash=hash;
+          let n=0;
+          // The heading can update a frame before the lazy preview and its settings.
+          const ready=()=>document.querySelector("main")?.dataset.platform===platform &&
+            document.querySelector("main h2")?.textContent===name &&
+            document.querySelector('main [data-topic=usage] [aria-label$=" preview background"]')?.ariaLabel===name+" preview background" &&
+            document.querySelector('[aria-label="'+name+' settings"]');
+          while(n++<180&&!ready())await frame();
+          const main=document.querySelector("main");
+          if(n>180){failures.push([name,"route",main?.querySelector("h2")?.textContent]);if(failures.length>=4)break;continue;}
+          await frame();
+          const article=main.querySelector('article'),usage=article.querySelector("[data-topic=usage]"),examples=article.querySelector("[data-topic=examples]");
+          const code=article.querySelector("[data-topic=anatomy] pre");
+          const api=article.querySelector("[data-topic=api-reference] table");
+          const preview=usage.querySelector('[data-preview-background]')?.nextElementSibling;
+          const slots=[usage,examples,code,api,preview];
+          const nameControl=usage.querySelector('[aria-label$=" preview background"]');
+          if(!slots.every(node=>node&&node.getBoundingClientRect().height>0&&node.getBoundingClientRect().width>0)||
+             !examples.querySelector("[data-preview-background]")||!code?.textContent.trim()||!api?.querySelector("tbody tr")||
+             nameControl?.ariaLabel!==name+" preview background"||!document.querySelector('[aria-label="'+name+' settings"]')){
+            failures.push([name,"missing part",slots.map(el=>el?.offsetHeight),nameControl?.ariaLabel,!!document.querySelector('[aria-label="'+name+' settings"]')]);
+          }
+          if(article.querySelector("select:not([aria-hidden=true]),datalist"))failures.push([name,"native select"]);
+          if(main.scrollWidth>main.clientWidth+1)failures.push([name,"viewport overflow",main.scrollWidth-main.clientWidth]);
+          for(const [scope,box] of [["usage",usage],["example",examples]]){
+            const clipped=[...box.querySelectorAll("*")].filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+1&&
+              getComputedStyle(el).overflowX==="auto"&&!el.closest('[data-slot=table],[data-slot=scroll-shadow]')&&!el.matches("textarea,input,pre,[role=region]"));
+            if(clipped.length)overflow.push([name,scope,clipped.map(el=>el.scrollWidth-el.clientWidth)]);
+          }
+          mounts.push(name);
+        }
+        return {platform,count:mounts.length,failures,overflow};
+      },{names,platform});
+      output.push(report);
+      if(report.failures.length>=4)break;
+    }
+    if(errors.length||output.some(o=>o.failures.length||o.overflow.length||o.count!==names.length))throw Error(JSON.stringify({errors:errors.slice(0,5),output}).slice(0,3500));
+    return output;
+  } finally {await context.close();}
+}

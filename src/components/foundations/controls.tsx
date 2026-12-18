@@ -1,8 +1,8 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { ColorSwatch } from "@/components/color-swatch";
-import { Check, RotateCcw } from "lucide-react";
+import { ColorSwatchPicker } from "@/components/ui/color-swatch";
+import { RotateCcw } from "lucide-react";
 import { wcagContrast } from "culori";
 import { defaultConfig, densities, densityPatch, fontByName, radiusStops, resolveHeadingWeight, scaleFor, spacingFor, type Mode, type NeutralName } from "@/design-system/config";
 import { metrics, typeMetrics, editableColors } from "@/design-system/foundation-values";
@@ -98,17 +98,8 @@ function ColorSettings() {
       <div className="space-y-2">
         <h3 className="text-ui-sm">Primary color</h3>
         <ColorControls name="primary" />
-        <div className="flex flex-wrap justify-between gap-1 pt-1">
-          {swatches.map((hex) => (
-            <Button key={hex} type="button" size="xsmall" iconOnly variant="neutral" mode="ghost"
-              aria-label={`Set primary ${hex}`} tooltip={hex} aria-pressed={config.primary === hex}
-              onClick={() => update({ primary: hex })}>
-              <ColorSwatch value={hex} className="grid size-full place-items-center rounded-full">
-                {config.primary === hex && <Check style={{ color: wcagContrast(hex, t.white) >= 3 ? t.white : t.black }} />}
-              </ColorSwatch>
-            </Button>
-          ))}
-        </div>
+        <ColorSwatchPicker className="justify-between pt-1" label="Set primary" colors={swatches}
+          value={config.primary} onValueChange={primary => update({ primary })} />
       </div>
       <div className="space-y-2">
         <h3 className="text-ui-sm">Neutral palette</h3>

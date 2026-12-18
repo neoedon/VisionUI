@@ -1,0 +1,65 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Table",
+      "children": [
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Checkbox"
+        },
+        {
+          "component": "EmptyState"
+        }
+      ]
+    },
+    {
+      "component": "DataGrid",
+      "children": [
+        {
+          "component": "SearchField"
+        },
+        {
+          "component": "Table"
+        },
+        {
+          "component": "Pagination"
+        }
+      ]
+    },
+    {
+      "component": "Select"
+    },
+    {
+      "component": "ColorField"
+    },
+    {
+      "component": "Switch"
+    },
+    {
+      "component": "Slider"
+    },
+    {
+      "component": "ToastProvider",
+      "children": [
+        {
+          "component": "Toast"
+        }
+      ]
+    }
+  ]
+}

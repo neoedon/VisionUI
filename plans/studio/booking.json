@@ -1,0 +1,48 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "Form",
+          "children": [
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "DateTimePicker"
+                },
+                {
+                  "component": "TextField"
+                },
+                {
+                  "component": "FieldMessage"
+                }
+              ]
+            },
+            {
+              "component": "CardFooter",
+              "children": [
+                {
+                  "component": "Button"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

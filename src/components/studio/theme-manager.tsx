@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
+import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { FieldMessage, Label } from "@/components/ui/label";
 import { themeFilename, themeJson } from "@/design-system/theme-export";
@@ -41,8 +42,7 @@ function ThemeEditor({ target, onCreate }: { target?: SavedTheme; onCreate?: () 
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader title={target ? "Rename theme" : "New theme"} />
         <DialogBody>
-          <form id={id} className="grid min-w-0 gap-(--ds-space-4)" onSubmit={(event) => {
-            event.preventDefault();
+          <Form id={id} onValidSubmit={() => {
             if (invalid) return;
             if (target) renameTheme(target.id, name);
             else createTheme(name, copy);
@@ -65,7 +65,7 @@ function ThemeEditor({ target, onCreate }: { target?: SavedTheme; onCreate?: () 
                 <FieldMessage>{copy ? "Includes the brand name, text, logos, styles and component settings." : "Start with VisionUI defaults."}</FieldMessage>
               </div>
             )}
-          </form>
+          </Form>
         </DialogBody>
         <DialogFooter className="flex-wrap">
           <DialogClose asChild><Button size="small" variant="neutral" mode="ghost">Cancel</Button></DialogClose>

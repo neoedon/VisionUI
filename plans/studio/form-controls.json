@@ -1,0 +1,75 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Form",
+      "children": [
+        {
+          "component": "Fieldset",
+          "children": [
+            {
+              "component": "Label"
+            },
+            {
+              "component": "Input"
+            },
+            {
+              "component": "Description"
+            },
+            {
+              "component": "FieldError"
+            },
+            {
+              "component": "Checkbox"
+            },
+            {
+              "component": "Switch"
+            }
+          ]
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Alert"
+        }
+      ]
+    },
+    {
+      "component": "Toolbar",
+      "children": [
+        {
+          "component": "ButtonGroup",
+          "children": [
+            {
+              "component": "Button"
+            }
+          ]
+        },
+        {
+          "component": "ToggleButtonGroup",
+          "children": [
+            {
+              "component": "ToggleButton"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "CloseButton"
+    }
+  ]
+}

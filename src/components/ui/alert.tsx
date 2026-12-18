@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, WandSparklesIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
-import { Button } from "./button";
+import { CloseButton } from "./button";
 
 const icons = {
   success: CircleCheckIcon,
@@ -73,13 +73,11 @@ function Alert({
   const Icon = icons[resolvedStatus];
   const composed = title === undefined && isComposed(children);
   const dismiss = onDismiss && (
-    <Button type="button" variant="neutral" mode="ghost" size="xxsmall" iconOnly
+    <CloseButton size="xxsmall"
       onClick={onDismiss}
       aria-label="Dismiss"
       className={cn("-m-1 text-inherit [&>svg]:text-inherit!", composed && "absolute top-4 right-4")}
-    >
-      <XIcon />
-    </Button>
+    />
   );
   if (composed) {
     return (

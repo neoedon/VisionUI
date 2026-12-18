@@ -1,0 +1,118 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.getByRole("listbox").waitFor({state:"hidden"});
+  };
+  try {
+    const dialog=p.getByRole("dialog");
+    const debug=[];
+    p.on("console",msg=>{if(msg.type()==="error"&&!msg.text().includes("Failed to load resource"))debug.push(msg.text().slice(0,150));});
+    await open("pages/crm");
+    const table=main.getByRole("table",{name:"Contacts",exact:true});
+    const find=main.getByRole("textbox",{name:"Search Contacts"});
+    await button(main,"Add contact").click();
+    const newContact=dialog.getByRole("textbox",{name:"Full name"});
+    await newContact.fill("Robin Cole");
+    const email=dialog.getByRole("textbox",{name:"Email"});
+    await email.fill("alex@example.com");
+    await button(dialog,"Create contact").click();
+    await dialog.getByText(/already in the list/).waitFor();
+    await email.fill("robin@example.com");
+    await button(dialog,"Create contact").click();
+    await table.getByText("Robin Cole").waitFor();
+    await find.fill("robin");
+    const stage=trigger(table,"Robin Cole stage");
+    await stage.click();
+    const option=p.getByRole("option",{name:"Trial",exact:true});
+    const corners=await option.evaluate(el=>{
+      const viewport=el.closest("[data-slot=menu-viewport]");
+      return [viewport,viewport.parentElement,el].map(n=>[getComputedStyle(n).paddingLeft,getComputedStyle(n).borderTopRightRadius]);
+    });
+    const inset=parseFloat(corners[0][0]);
+    check(inset<=8&&parseFloat(corners[1][1])-inset===parseFloat(corners[2][1]),"Row editor corners");
+    await option.click(); await p.getByRole("listbox").waitFor({state:"hidden"});
+    const status=table.getByRole("switch",{name:"Robin Cole active"});
+    await status.click();
+    const score=table.getByRole("slider",{name:"Robin Cole score"});
+    await score.press("End");
+    const color=button(table,"Robin Cole label");
+    await color.click();
+    const hex=p.getByRole("textbox",{name:"Hex color"});
+    await hex.fill("#385cca"); await hex.press("Enter"); await hex.press("Escape");
+    await popup.waitFor({state:"hidden"});
+    await find.fill("ZZZero");await main.getByText("No results",{exact:true}).waitFor();
+    await find.fill("robin");
+    check((await stage.innerText()).includes("Trial") && await status.getAttribute("aria-checked")==="false" &&
+      await score.getAttribute("aria-valuenow")==="100" && (await color.innerText()).toUpperCase().includes("385CCA"),"Cell values lost");
+    await table.getByRole("checkbox",{name:"Select page"}).click();
+    await button(main,"Remove").click();
+    const alert=p.getByRole("alertdialog");
+    await alert.waitFor();
+    check(await focused(button(alert,"Cancel")),"Destructive dialog initial focus");
+    await button(alert,"Remove contacts").click();
+    await main.getByText("No results",{exact:true}).waitFor();
+    await button(p,"Undo").last().click();
+    await table.getByText("Robin Cole").waitFor();
+    await find.fill("");
+    await button(table,"Score").click();
+    check(await table.locator("tbody tr").count()===5,"Page size");
+    await button(main,"Next page").click();
+    check(await table.locator("tbody tr").count()===4,"Second page");
+    await open("pages/dashboard");
+    const leads=main.getByRole("table",{name:"Leads"});
+    await choose(main,"Report period","Last 30 days");
+    check(await leads.locator("tbody tr").count()===8,"Report filters");
+    await open("components/alert-dialog");
+    await button(usage,"Archive project").click();
+    await button(alert,"Archive").click();
+    await button(usage,"Restore project").waitFor();
+    await open("components/toast");
+    await button(usage,"Move file").click();
+    await button(p,"Undo move").click();
+    await button(usage,"Move file").waitFor();
+    await open("components/bottom-sheet");
+    await button(usage,"Edit workspace").click();
+    await dialog.waitFor();
+    await dialog.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+    const rect=await dialog.boundingBox();
+    check(Math.abs(rect.y+rect.height-1024)<1,"Sheet not aligned to bottom "+JSON.stringify(rect));
+    await p.keyboard.press("Escape"); await dialog.waitFor({state:"hidden"});
+    await open("components/table");
+    await choose(side,"Type style","--ds-text-body-md");
+    const fontSize=async el=>el.evaluate(el=>getComputedStyle(el).fontSize);
+    const fs=await fontSize(usage.getByRole("table"));
+    check(await fontSize(main.getByRole("table",{name:"Table React props"}))===fs,"API reference table settings");
+    await open("patterns/forms-teams");
+    check(await fontSize(main.getByRole("table",{name:"Team members"}))===fs,"Pattern table settings");
+    await button(p,"Dark").click();await open("pages/crm/native");
+    await p.setViewportSize({width:390,height:780});
+    check(await fontSize(table)===fs,"Native view settings");
+    await button(main,"Add contact").click();
+    await dialog.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+    const mobileDialog=await dialog.boundingBox();
+    check(mobileDialog.x+mobileDialog.width<=390.5&&mobileDialog.y>=-.5,"Drawer overflow");
+    check(!debug.length,debug.slice(0,3).join(" | "));
+    check(!errors.length,errors.join(", "));
+    return "data passed";
+  } finally { await context.close(); }
+}

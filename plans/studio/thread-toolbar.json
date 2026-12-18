@@ -1,0 +1,10 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--canvas",
+    "padding": "--ds-space-2",
+    "gap": "--ds-space-2",
+    "fontSize": "--ds-text-ui-sm",
+    "color": "--fg"
+  }
+}

@@ -30,10 +30,11 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
 
 function Progress({ value, className, status = "primary", children, ...props }: React.ComponentProps<"div"> & { value: number; status?: "primary" | "success" | "warning" | "danger" }) {
   const defaults = useComponentClass("Progress");
+  const percent = Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
   const fill = { primary: "bg-primary", success: "bg-success", warning: "bg-warning", danger: "bg-danger" }[status];
   return (
-    <div {...props} data-slot="progress" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className={cn("flex h-2 w-full overflow-hidden rounded-full bg-track", className, defaults)}>
-      {children ?? <div className={cn("h-full rounded-full transition-all duration-(--ds-duration-normal)", fill)} style={{ width: `${value}%` }} />}
+    <div {...props} data-slot="progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className={cn("flex h-2 w-full overflow-hidden rounded-full bg-track", className, defaults)}>
+      {children ?? <div className={cn("h-full rounded-full transition-all duration-(--ds-duration-normal)", fill)} style={{ width: `${percent}%` }} />}
     </div>
   );
 }

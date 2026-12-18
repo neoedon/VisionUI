@@ -1,0 +1,77 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({state:"hidden"});
+  };
+  try {
+    const report=[];
+    const light="rgb(255, 255, 255)",orange="rgb(255, 59, 15)";
+    const inspect = async (el, name, state, icon=false) => {
+      const colors=await el.evaluate(async (node, icon)=>{
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        await Promise.allSettled(node.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations===1).map(a=>a.finished));
+        const style=getComputedStyle(node);
+        const fg=getComputedStyle(icon?node.querySelector("svg"):node).color, bg=style.backgroundColor;
+        const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(n=>n/255).map(n=>n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4))
+          .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        const a=lum(fg),b=lum(bg);
+        return {fg,bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),focus:node.matches(":focus-visible"),down:node.matches(":active")};
+      },icon);
+      check(state!=="focus"||colors.focus,"Missing focus "+name);
+      check(state!=="press"||colors.down,"Missing active "+name);
+      const exception=!icon && colors.bg===orange&&colors.fg===light;
+      check(exception||colors.ratio>=(icon?3:4.5),name+" "+state+" "+JSON.stringify(colors));
+      report.push([name,state,colors.ratio.toFixed(2),exception?"Primary brand exception":"pass"]);
+    };
+    const states=async (target,name,icon=false)=>{
+      await target.scrollIntoViewIfNeeded();
+      await p.mouse.move(1,1);
+      await inspect(target,name,"default",icon);
+      await target.hover();
+      await inspect(target,name,"hover",icon);
+      await p.mouse.down();
+      try { await inspect(target,name,"press",icon); }
+      finally { await p.mouse.move(1,1);await p.mouse.up(); }
+      await target.focus();await p.keyboard.press("Shift+Tab");await p.keyboard.press("Tab");
+      await inspect(target,name,"focus",icon);
+    };
+    await open("components/all-components");
+    for(const mode of ["Light","Dark"]){
+      await button(side,mode+" --primary").click();
+      const hex=popup.getByRole("textbox",{name:"Hex color"});
+      await hex.fill("#FF3B0F"); await hex.press("Enter"); await hex.press("Escape");
+      await popup.waitFor({state:"hidden"});
+    }
+    for(const mode of ["Light","Dark"]){
+      if(mode==="Dark")await button(p,"Dark").click();
+      await open("components/button");
+      await states(button(usage,"Save changes"),mode+" Primary");
+      await open("components/map");
+      await states(button(usage,"River crossing"),mode+" selected",true);
+      await states(button(usage,"Library"),mode+" unselected",true);
+    }
+    check(report.filter(r=>r[3]==="Primary brand exception").length===4,"Missing orange reference "+JSON.stringify(report));
+    check(!errors.length,errors.join(", "));
+    return report;
+  } finally { await context.close(); }
+}

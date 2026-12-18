@@ -1,0 +1,21 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--floating",
+    "boxShadow": "--ds-shadow-menu",
+    "borderRadius": "--ds-radius-xl",
+    "padding": "--ds-space-3",
+    "borderColor": "--line",
+    "borderWidth": "--ds-stroke",
+    "color": "--fg"
+  },
+  "children": [
+    {
+      "component": "Button",
+      "props": {
+        "variant": "neutral",
+        "mode": "raised"
+      }
+    }
+  ]
+}

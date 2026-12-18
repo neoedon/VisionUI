@@ -1,12 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { workspaceBody, workspaceRows } from "@/components/studio/section";
+import { WorkspaceSearch,workspaceBody, workspaceRows } from "@/components/studio/section";
 import { cn } from "@/lib/utils";
 import { ConcentricCorners } from "@/components/studio/concentric-corners";
-import { Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/misc";
 import { displayValue, type Entry, type Scope } from "@/design-system/catalog";
 import { useTheme } from "@/components/studio/theme-provider";
@@ -17,7 +14,6 @@ export function Library({ entries, scope }: { entries: Entry[]; scope: Scope }) 
   const { config } = useTheme();
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState("");
-  const search = React.useRef<HTMLInputElement>(null);
   const ai = scope === "AI tokens";
   const q = query.trim().toLowerCase().replace(/^var\(/, "").replace(/\)$/, "");
   const filtered = entries.filter((e) => {
@@ -33,33 +29,10 @@ export function Library({ entries, scope }: { entries: Entry[]; scope: Scope }) 
     setActive(key);
     requestAnimationFrame(() => document.getElementById(`variable-${key}`)?.scrollIntoView({ block: "center", behavior: "instant" }));
   }
-  React.useEffect(() => {
-    function shortcut(e: KeyboardEvent) {
-      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !document.querySelector("[role=dialog]") && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
-        e.preventDefault();
-        search.current?.focus();
-      }
-    }
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  }, []);
-  const clear = () => { setQuery(""); setActive(""); };
   return (
     <div className={workspaceRows}>
-      <div className="@container/stage self-center">
-        <div className="flex flex-wrap items-center justify-between gap-(--ds-space-3)">
-          <div className="flex items-start gap-(--ds-space-2)">
-            <h2 className="text-heading-5">{q ? "Search results" : scope}</h2>
-            <span className="text-body-xs text-fg-muted tabular-nums" aria-live="polite">{filtered.length}</span>
-          </div>
-          <Input ref={search} aria-label={ai ? "Search AI tokens" : "Search all variables"} placeholder={ai ? "Search AI tokens" : "Search all variables"} leading={<Search />} spellCheck={false}
-            wrapperClassName="min-w-0 @lg/stage:w-1/2 lg:group-data-[platform=web]/stage:flex-1 lg:group-data-[platform=web]/stage:max-w-1/2"
-            value={query} onChange={(e) => { setQuery(e.target.value); setActive(""); }}
-            onKeyDown={(e) => { if (e.key === "Escape") clear(); }}
-            trailing={query ? <Button type="button" variant="neutral" mode="ghost" size="xxsmall" iconOnly aria-label="Clear search" onClick={clear}><X /></Button>
-              : <Kbd>/</Kbd>} />
-        </div>
-      </div>
+      <WorkspaceSearch title={q?"Search results":scope} count={filtered.length} label={ai?"Search AI tokens":"Search all variables"}
+        query={query} onChange={next=>{setQuery(next);setActive("");}} shortcut={<Kbd>/</Kbd>}/>
       <div className={cn(workspaceBody, "gap-(--ds-space-5) pt-(--ds-space-5)")}>
         {!q && scope === "Color" && <Palette onPick={go} />}
         {!q && (scope === "Radius" || scope === "Spacing") && <ConcentricCorners />}

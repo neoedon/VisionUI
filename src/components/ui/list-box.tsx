@@ -1,0 +1,184 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { useControlState } from "@/lib/control-state";
+import { useComponentClass } from "./component-defaults";
+import { MenuSurface, menuItemCorners, menuItemStyles, menuViewportStyles } from "./select";
+import { Description } from "./form";
+import type { Action } from "./action-menu";
+
+type ListProps = {
+  label: string;
+  items: readonly Action[];
+  emptyText?: string;
+  disabled?: boolean;
+};
+
+type Values<T> = { value?: T; defaultValue?: T; onValueChange?: (value: T) => void };
+type ListBoxProps = ListProps & (({ multiple?: false } & Values<string>) | ({ multiple: true } & Values<string[]>));
+
+function moveOption(items: readonly Action[], current: string, key: string) {
+  const enabled = items.filter((item) => !item.disabled);
+  const index = enabled.findIndex((item) => item.value === current);
+  if (key === "Home") return enabled[0]?.value;
+  if (key === "End") return enabled.at(-1)?.value;
+  if (key === "ArrowUp") return enabled[index < 0 ? enabled.length - 1 : Math.max(0, index - 1)]?.value;
+  if (key === "ArrowDown") return enabled[Math.min(enabled.length - 1, index + 1)]?.value;
+}
+
+function Options({
+  id,
+  label,
+  items,
+  multiple,
+  disabled,
+  emptyText = "No results",
+  selected,
+  active,
+  onHighlight,
+  onChoose,
+  onKeyDown,
+  managed = false,
+}: ListProps & {
+  id: string;
+  multiple?: boolean;
+  selected: string[];
+  active?: string;
+  onHighlight: (key: string) => void;
+  onChoose: (key: string) => void;
+  managed?: boolean;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+}) {
+  const defaults = useComponentClass("List box");
+  const activeIndex = items.findIndex((item) => item.value === active && !item.disabled);
+  const activeId = activeIndex < 0 ? undefined : id + "-" + activeIndex;
+  const host = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!activeId) return;
+    const row = document.getElementById(activeId);
+    const list = host.current;
+    if (!row || !list) return;
+    const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    const inset = parseFloat(getComputedStyle(list).paddingTop);
+    if (top < inset) list.scrollTop += top - inset;
+    else if (top + row.offsetHeight + inset > list.clientHeight)
+      list.scrollTop += top + row.offsetHeight + inset - list.clientHeight;
+  }, [activeId, items]);
+  return (
+    <div
+      data-slot="menu-viewport"
+      ref={host}
+      role="listbox"
+      id={id}
+      aria-label={label}
+      aria-activedescendant={managed ? undefined : activeId}
+      aria-disabled={disabled}
+      aria-multiselectable={multiple}
+      tabIndex={disabled || managed ? -1 : 0}
+      onKeyDown={onKeyDown}
+      className={cn(
+        menuViewportStyles,
+        "group/options min-h-0 max-h-64 min-w-0 overflow-y-auto overscroll-contain outline-none",
+      )}
+    >
+      {!items.length && <Description role="status">{emptyText}</Description>}
+      {items.map((item, index) => {
+        const off = disabled || item.disabled;
+        return (
+          <div
+            id={id + "-" + index}
+            key={item.value}
+            role="option"
+            aria-disabled={off}
+            aria-selected={selected.includes(item.value)}
+            data-disabled={off ? "" : undefined}
+            data-state={selected.includes(item.value) ? "checked" : "unchecked"}
+            data-highlighted={activeIndex === index && !off ? "" : undefined}
+            className={cn(menuItemStyles, defaults, menuItemCorners, "[&>svg]:size-(--ds-icon-size) [&>svg]:shrink-0")}
+            onPointerMove={(e) => {
+              if (!off && e.pointerType === "mouse") onHighlight(item.value);
+            }}
+            onMouseDown={(e) => {
+              if (managed) e.preventDefault();
+            }}
+            onClick={() => {
+              if (off) return;
+              if (!managed) host.current?.focus({ preventScroll: true });
+              onHighlight(item.value);
+              onChoose(item.value);
+            }}
+          >
+            {item.icon}
+            <span className="grid min-w-0 gap-(--ds-space-1)">
+              {item.label}
+              {item.description && <span className="text-body-xs text-fg-muted">{item.description}</span>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ListBox(props: ListBoxProps) {
+  const id = React.useId();
+  const { items, label, disabled, multiple, emptyText } = props;
+  const [selected, change] = useControlState<string | string[]>(
+    props.value,
+    props.defaultValue ?? (multiple ? [] : ""),
+    (next) => {
+      if (props.multiple && Array.isArray(next)) props.onValueChange?.(next);
+      if (!props.multiple && typeof next === "string") props.onValueChange?.(next);
+    },
+  );
+  const values = Array.isArray(selected) ? selected : [selected];
+  const [cursor, highlight] = React.useState<string>();
+  const active =
+    items.find((item) => !item.disabled && item.value === cursor)?.value ??
+    items.find((item) => !item.disabled && values.includes(item.value))?.value ??
+    items.find((item) => !item.disabled)?.value;
+  function choose(key: string) {
+    if (disabled) return;
+    if (!multiple) change(key);
+    else change(values.includes(key) ? values.filter((v) => key !== v) : [...values, key]);
+  }
+  return (
+    <MenuSurface className="grid min-w-0 overflow-hidden">
+      <Options
+        id={id}
+        items={items}
+        label={label}
+        emptyText={emptyText}
+        multiple={multiple}
+        disabled={disabled}
+        selected={values}
+        active={active}
+        onChoose={choose}
+        onHighlight={highlight}
+        onKeyDown={(e) => {
+          if (disabled || !active) return;
+          if ([" ", "Enter"].includes(e.key)) {
+            e.preventDefault();
+            choose(active);
+            return;
+          }
+          const next = moveOption(items, active, e.key);
+          if (next) {
+            e.preventDefault();
+            highlight(next);
+          }
+          if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+            const match = items.find(
+              (item) => !item.disabled && item.label.toLowerCase().startsWith(e.key.toLowerCase()),
+            );
+            if (match) highlight(match.value);
+          }
+        }}
+      />
+    </MenuSurface>
+  );
+}
+
+export { ListBox, Options, moveOption };
+export type { ListBoxProps, ListProps };

@@ -1,0 +1,30 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Form",
+      "children": [
+        {
+          "component": "Fieldset",
+          "children": [
+            {
+              "component": "TextField"
+            },
+            {
+              "component": "NumberField"
+            },
+            {
+              "component": "CheckboxGroup"
+            }
+          ]
+        },
+        {
+          "component": "ErrorMessage"
+        },
+        {
+          "component": "Button"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "KPIGroup"
+    },
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "ComposedChart"
+        },
+        {
+          "component": "InlineSelect"
+        }
+      ]
+    },
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "Meter"
+        },
+        {
+          "component": "Table"
+        }
+      ]
+    },
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "Timeline"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "BarChart"
+        },
+        {
+          "component": "Badge"
+        }
+      ]
+    },
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "LineChart"
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "StackedMeter"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "AvatarGroup"
+        }
+      ]
+    }
+  ]
+}

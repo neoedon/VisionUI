@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
-import { Button } from "@/components/ui/button";
+import { Button, CloseButton } from "@/components/ui/button";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -28,8 +27,9 @@ function DialogContent({
   children,
   showClose,
   showCloseButton,
+  scrollable,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean; showCloseButton?: boolean }) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean; showCloseButton?: boolean; scrollable?:boolean }) {
   const defaults = useComponentClass("Dialog");
   const closable = showClose ?? showCloseButton ?? true;
   return (
@@ -41,6 +41,7 @@ function DialogContent({
           "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-hidden",
           "rounded-3xl bg-floating outline-none data-[state=open]:animate-in",
           "[&>:not([data-slot])]:px-5 [&>:not([data-slot])]:pb-5",
+          scrollable && "flex max-h-dvh flex-col [&>[data-slot=dialog-header]]:shrink-0 [&>[data-slot=dialog-body]]:grid [&>[data-slot=dialog-body]]:min-h-0 [&>[data-slot=dialog-body]]:grid-cols-1 [&>[data-slot=dialog-body]]:gap-(--ds-space-3) [&>[data-slot=dialog-body]]:overflow-auto",
           className,
           defaults,
         )}
@@ -49,10 +50,7 @@ function DialogContent({
         {children}
         {closable && (
           <DialogPrimitive.Close asChild>
-            <Button type="button" data-slot="dialog-close" aria-label="Close" variant="neutral" mode="ghost"
-              size="xxsmall" iconOnly className="absolute top-4 right-4">
-              <XIcon />
-            </Button>
+            <CloseButton data-slot="dialog-close" size="xxsmall" className="absolute top-4 right-4" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -101,7 +99,7 @@ function DialogHeader({ className, icon, title, description, children, ...props 
 }
 
 function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("border-t border-line p-5", className)} {...props} />;
+  return <div data-slot="dialog-body" className={cn("border-t border-line p-5", className)} {...props} />;
 }
 
 function DialogFooter({ className, showCloseButton = false, children, ...props }: React.ComponentProps<"div"> & { showCloseButton?: boolean }) {

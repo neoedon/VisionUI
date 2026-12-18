@@ -1,20 +1,25 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRightIcon, ChartColumnIcon, CheckIcon, CircleDotIcon, CopyIcon, FolderIcon, HouseIcon, InboxIcon, MicIcon, PauseIcon, PlaneIcon, PlayIcon, RepeatIcon, SearchIcon, SettingsIcon, ShuffleIcon, SkipBackIcon, SkipForwardIcon, SquareIcon, StarIcon, UsersIcon } from "lucide-react";
+import { ArrowRightIcon, ChartColumnIcon, FolderIcon, HouseIcon, InboxIcon, MicIcon, PlaneIcon, SettingsIcon, StarIcon, UsersIcon } from "lucide-react";
 import { AppleIcon, GooglePlayIcon } from "@/components/ui/brand-icons";
 import { Avatar, AvatarGroup } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardDivider, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/field-controls";
+import { Sidebar } from "@/components/ui/layout";
 import { Kbd, Progress } from "@/components/ui/misc";
-import { Slider } from "@/components/ui/slider";
+import { SpeechInput } from "@/components/ui/audio";
+import { MapView } from "@/components/ui/map";
+import { CopyButton } from "@/components/ui/copy-button";
+import { Timeline } from "@/components/ui/surface";
+import { district, routeStops } from "./sample-route";
+import { SampleAudio } from "./sample-audio";
 import { SegmentedList, SegmentedTrigger, Tabs } from "@/components/ui/tabs";
 import { Tile, TileGroup } from "@/components/ui/tile-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { BarChart, LineChart, StackedMeter, Widget } from "@/components/ui/charts";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
-import type { GradientId } from "@/lib/gradients";
 import { cn } from "@/lib/utils";
 
 /** A second set of patterns: two charts across the full width, then a masonry of smaller cards. */
@@ -97,96 +102,23 @@ const revenue: Record<RevenueRange, { total: string; delta: string; up: boolean;
 
 const formatThousands = (v: number) => `$${Number.isInteger(v) ? v : v.toFixed(1)}k`;
 
-// Read the plot, including pointer moves that bubble through a Tooltip portal.
-function plotPosition(event: React.PointerEvent<HTMLDivElement>) {
-  const { left, width } = event.currentTarget.getBoundingClientRect();
-  return Math.min(1, Math.max(0, (event.clientX - left) / width));
-}
-
 export function RevenueCard() {
   const [range, setRange] = React.useState<RevenueRange>("12m");
-  const [hovered, setHovered] = React.useState<number | null>(null);
   const data = revenue[range];
-  const active = hovered ?? data.bars.length - 1;
-  const ticks = [1, 2 / 3, 1 / 3, 0];
-  const summary = `Revenue by period, ${data.bars.map((b) => `${b.label} ${formatThousands(b.value)}`).join(", ")}.`;
-
   return (
-    <Card className="flex min-w-0 flex-col p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="text-ui-sm text-fg-muted">Revenue</div>
-          <div className="flex items-center gap-2">
-            <span className="text-ui-xl text-fg tabular-nums">{data.total}</span>
-            <Badge status={data.up ? "success" : "danger"} size="small">{data.delta}</Badge>
-          </div>
-        </div>
-        <Tabs
-          value={range}
-          onValueChange={(v) => {
-            setRange(v as RevenueRange);
-            setHovered(null);
-          }}
-        >
-          <SegmentedList className="w-auto">
+    <Widget title="Revenue" description={data.total}
+      action={<Tabs value={range} onValueChange={v=>setRange(v as RevenueRange)}>
+          <SegmentedList>
             <SegmentedTrigger value="7d">7D</SegmentedTrigger>
             <SegmentedTrigger value="30d">30D</SegmentedTrigger>
             <SegmentedTrigger value="12m">12M</SegmentedTrigger>
           </SegmentedList>
-        </Tabs>
-      </div>
-
-      <div className="mt-6 flex flex-1 gap-3">
-        <div aria-hidden className="relative h-48 w-8 shrink-0 text-body-xs text-fg-subtle tabular-nums">
-          {ticks.map((t) => (
-            <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${(1 - t) * 100}%` }}>
-              {formatThousands(Math.round(data.max * t * 10) / 10)}
-            </span>
-          ))}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div
-            role="img"
-            aria-label={summary}
-            className="relative h-48"
-            onPointerMove={(event) => setHovered(Math.min(data.bars.length - 1, Math.floor(plotPosition(event) * data.bars.length)))}
-            onPointerLeave={() => setHovered(null)}
-          >
-            {ticks.map((t) => (
-              <div key={t} className="absolute inset-x-0 h-px bg-line" style={{ top: `${(1 - t) * 100}%` }} />
-            ))}
-            <div className="absolute inset-0 flex gap-1">
-              {data.bars.map((b, i) => (
-                <div key={b.label} data-bar className="relative flex h-full min-w-0 flex-1 items-end justify-center">
-                  <Tooltip open={hovered === i}>
-                    <TooltipTrigger asChild>
-                      <div
-                        className={cn("w-full max-w-10 rounded-t-xs transition-colors duration-200", i === active ? "bg-primary" : "bg-track-strong")}
-                        style={{ height: `${(b.value / data.max) * 100}%` }}
-                      />
-                    </TooltipTrigger>
-                    {hovered === i && (
-                      <TooltipContent onEscapeKeyDown={() => setHovered(null)}>
-                        {b.label} · {formatThousands(b.value)}
-                      </TooltipContent>
-                    )}
-                  </Tooltip>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div aria-hidden className="mt-2 flex gap-1 text-body-xs text-fg-subtle">
-            {data.bars.map((b, i) => (
-              <span key={b.label} className={cn("min-w-0 flex-1 text-center", data.bars.length > 7 && i % 2 === 1 && "invisible")}>{b.label}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Card>
+        </Tabs>}>
+      <Badge status={data.up ? "success" : "danger"} size="small">{data.delta}</Badge>
+      <BarChart label="Revenue by period" data={data.bars} format={formatThousands} max={data.max} />
+    </Widget>
   );
 }
-
-/* ---------- Analytics: this period against the last, on one axis ---------- */
 
 const visitors = {
   labels: ["Mar 1", "Mar 2", "Mar 3", "Mar 4", "Mar 5", "Mar 6", "Mar 7", "Mar 8", "Mar 9", "Mar 10", "Mar 11", "Mar 12", "Mar 13", "Mar 14"],
@@ -195,90 +127,12 @@ const visitors = {
   max: 8,
 };
 
-const toPoints = (values: number[]) =>
-  values.map((v, i) => `${(i / (values.length - 1)) * 100},${100 - (v / visitors.max) * 100}`).join(" ");
-
 export function AnalyticsCard() {
-  const [hovered, setHovered] = React.useState<number | null>(null);
-  const count = visitors.labels.length;
-  const ticks = [8, 6, 4, 2, 0];
-  const summary = `Daily visitors for ${visitors.labels[0]} to ${visitors.labels[count - 1]}, rising from ${visitors.current[0]}k to ${visitors.current[count - 1]}k. The previous period rose from ${visitors.previous[0]}k to ${visitors.previous[count - 1]}k.`;
-
-  const x = hovered === null ? 0 : (hovered / (count - 1)) * 100;
-  const point = (value: number, color: string) => (
-    <span
-      className={cn("absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface", color)}
-      style={{ left: `${x}%`, top: `${(1 - value / visitors.max) * 100}%` }}
-    />
-  );
-
+  const data = visitors.labels.map((label,i) => ({ label, value: visitors.current[i], compare: visitors.previous[i] }));
   return (
-    <Card className="flex min-w-0 flex-col p-5">
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: "Visitors", value: "68.4k" },
-          { label: "Bounce rate", value: "32%" },
-          { label: "Avg. session", value: "4m 12s" },
-        ].map((s) => (
-          <div key={s.label} className="min-w-0 space-y-1">
-            <div className="truncate text-ui-sm text-fg-muted">{s.label}</div>
-            <div className="truncate text-ui-lg text-fg">{s.value}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-4 text-body-xs text-fg-muted">
-        <span className="flex items-center gap-2"><span className="h-0.5 w-4 rounded-full bg-primary" /> This period</span>
-        <span className="flex items-center gap-2"><span className="w-4 border-t-2 border-dashed border-fg-subtle" /> Previous period</span>
-      </div>
-
-      <div className="mt-4 flex flex-1 gap-3">
-        <div aria-hidden className="relative h-40 w-6 shrink-0 text-body-xs text-fg-subtle tabular-nums">
-          {ticks.map((t) => (
-            <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${(1 - t / visitors.max) * 100}%` }}>{t}k</span>
-          ))}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div
-            role="img"
-            aria-label={summary}
-            data-analytics-plot
-            className="relative h-40 touch-pan-y"
-            onPointerMove={(event) => setHovered(Math.round(plotPosition(event) * (count - 1)))}
-            onPointerLeave={() => setHovered(null)}
-          >
-            {ticks.map((t) => (
-              <div key={t} className="absolute inset-x-0 h-px bg-line" style={{ top: `${(1 - t / visitors.max) * 100}%` }} />
-            ))}
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden>
-              <polyline points={toPoints(visitors.previous)} fill="none" stroke="var(--fg-subtle)" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-              <polyline points={toPoints(visitors.current)} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            </svg>
-            {hovered !== null && (
-              <>
-                <div className="absolute inset-y-0 w-px bg-line-strong" style={{ left: `${x}%` }} />
-                {point(visitors.previous[hovered], "bg-fg-subtle")}
-                <Tooltip open>
-                  <TooltipTrigger asChild>
-                    {point(visitors.current[hovered], "bg-primary")}
-                  </TooltipTrigger>
-                  <TooltipContent updatePositionStrategy="always" onEscapeKeyDown={() => setHovered(null)}>
-                    <div>{visitors.labels[hovered]}</div>
-                    <div>{visitors.current[hovered]}k this period</div>
-                    <div>{visitors.previous[hovered]}k previous</div>
-                  </TooltipContent>
-                </Tooltip>
-              </>
-            )}
-          </div>
-          <div aria-hidden className="mt-2 flex justify-between text-body-xs text-fg-subtle">
-            <span>{visitors.labels[0]}</span>
-            <span>{visitors.labels[7]}</span>
-            <span>{visitors.labels[count - 1]}</span>
-          </div>
-        </div>
-      </div>
-    </Card>
+    <Widget title="Visitors" description="68.4k visitors · 32% bounce rate · 4m 12s avg. session">
+      <LineChart label="Daily visitors" data={data} series={["this period", "previous"]} format={v=>formatThousands(v).slice(1)} max={visitors.max} />
+    </Widget>
   );
 }
 
@@ -343,58 +197,8 @@ export function AppDownloadCard() {
 
 /* ---------- Music player ---------- */
 
-const tracks: { title: string; artist: string; length: number; gradient: GradientId }[] = [
-  { title: "Slow Tide", artist: "Harbour Lights", length: 214, gradient: "dusk" },
-  { title: "Paper Skies", artist: "Nova Ames", length: 187, gradient: "midnight" },
-  { title: "Long Way Round", artist: "The Quiet Hours", length: 243, gradient: "clear-sky" },
-];
-
-const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-
 export function MusicCard() {
-  const [index, setIndex] = React.useState(0);
-  const [position, setPosition] = React.useState(58);
-  const [playing, setPlaying] = React.useState(false);
-  const [shuffle, setShuffle] = React.useState(false);
-  const [repeat, setRepeat] = React.useState(false);
-  const track = tracks[index];
-
-  React.useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(() => setPosition((p) => Math.min(p + 1, track.length)), 1000);
-    return () => clearInterval(timer);
-  }, [playing, track.length]);
-
-  const skip = (by: number) => {
-    setIndex((i) => (i + by + tracks.length) % tracks.length);
-    setPosition(0);
-  };
-
-  return (
-    <Card className="space-y-4 p-4">
-      <ImagePlaceholder gradient={track.gradient} className="aspect-[4/3] rounded-xl" />
-      <div className="px-1">
-        <h3 className="truncate text-ui-md text-fg">{track.title}</h3>
-        <p className="truncate text-body-sm text-fg-muted">{track.artist}</p>
-      </div>
-      <div className="space-y-2 px-1">
-        <Slider value={[position]} max={track.length} step={1} onValueChange={([v]) => setPosition(v)} aria-label="Seek" />
-        <div className="flex justify-between font-mono text-body-xs text-fg-subtle">
-          <span>{formatTime(position)}</span>
-          <span>{formatTime(track.length)}</span>
-        </div>
-      </div>
-      <div className="flex items-center justify-between">
-        <Button variant={shuffle ? "primary" : "neutral"} mode="ghost" size="small" iconOnly aria-label="Shuffle" aria-pressed={shuffle} onClick={() => setShuffle((s) => !s)}><ShuffleIcon /></Button>
-        <Button variant="neutral" mode="ghost" size="small" iconOnly aria-label="Previous track" onClick={() => skip(-1)}><SkipBackIcon fill="currentColor" /></Button>
-        <Button iconOnly aria-label={playing ? "Pause" : "Play"} data-music-play onClick={() => setPlaying((p) => !p)}>
-          {playing ? <PauseIcon fill="currentColor" /> : <PlayIcon fill="currentColor" />}
-        </Button>
-        <Button variant="neutral" mode="ghost" size="small" iconOnly aria-label="Next track" onClick={() => skip(1)}><SkipForwardIcon fill="currentColor" /></Button>
-        <Button variant={repeat ? "primary" : "neutral"} mode="ghost" size="small" iconOnly aria-label="Repeat" aria-pressed={repeat} onClick={() => setRepeat((r) => !r)}><RepeatIcon /></Button>
-      </div>
-    </Card>
-  );
+  return <Card><CardContent><SampleAudio cover/></CardContent></Card>;
 }
 
 /* ---------- Plan picker ---------- */
@@ -432,9 +236,9 @@ export function PlanPickerCard() {
 /* ---------- Storage ---------- */
 
 const storage = [
-  { label: "Documents", size: "28 GB", share: 28, color: "bg-chart-1" },
-  { label: "Photos", size: "19 GB", share: 19, color: "bg-chart-3" },
-  { label: "Other", size: "9 GB", share: 9, color: "bg-chart-4" },
+  { label: "Documents", value: 28 },
+  { label: "Photos", value: 19 },
+  { label: "Other", value: 9 },
 ];
 
 export function StorageCard() {
@@ -442,24 +246,8 @@ export function StorageCard() {
     <Card>
       <CardHeader icon={<FolderIcon />} title="Storage" description="56 GB of 100 GB used" />
       <CardDivider />
-      <CardContent className="space-y-4">
-        <Progress value={56} aria-label="Storage used: Documents 28 GB, Photos 19 GB, Other 9 GB, 44 GB free.">
-          {storage.map((s) => (
-            <span key={s.label} className={cn("h-full border-r-2 border-surface", s.color)} style={{ width: `${s.share}%` }} />
-          ))}
-        </Progress>
-        <ul className="grid grid-cols-2 gap-2 text-body-xs text-fg-muted">
-          {storage.map((s) => (
-            <li key={s.label} className="flex items-center gap-2">
-              <span className={cn("size-2 shrink-0 rounded-full", s.color)} />
-              <span className="truncate">{s.label}, {s.size}</span>
-            </li>
-          ))}
-          <li className="flex items-center gap-2">
-            <span className="size-2 shrink-0 rounded-full bg-track" />
-            <span className="truncate">Free, 44 GB</span>
-          </li>
-        </ul>
+      <CardContent>
+        <StackedMeter label="Storage used" data={storage} max={100} format={n=>n+" GB"}/>
       </CardContent>
       <CardDivider />
       <CardContent className="space-y-3">
@@ -480,51 +268,8 @@ export function StorageCard() {
 
 /* ---------- Voice recorder ---------- */
 
-const waveform = [
-  30, 52, 44, 70, 38, 60, 86, 48, 34, 58, 76, 92, 64, 40, 28, 54, 80, 68, 36, 50,
-  72, 96, 60, 42, 30, 62, 84, 56, 38, 46, 74, 66, 34, 24, 48, 70, 52, 32, 44, 28,
-];
-const RECORDING_SECONDS = 96;
-
 export function RecorderCard() {
-  const [position, setPosition] = React.useState(38);
-  const [playing, setPlaying] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(() => setPosition((p) => (p >= RECORDING_SECONDS ? 0 : p + 1)), 1000);
-    return () => clearInterval(timer);
-  }, [playing]);
-
-  const progress = position / RECORDING_SECONDS;
-
-  return (
-    <Card className="space-y-4 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="truncate text-ui-md text-fg">Standup notes</h3>
-        <span className="font-mono text-body-sm text-fg-muted">{formatTime(position)}</span>
-      </div>
-      <div role="img" aria-label={`Voice recording waveform, ${formatTime(position)} of ${formatTime(RECORDING_SECONDS)} played.`} className="relative flex h-16 items-center gap-1">
-        {waveform.map((h, i) => (
-          <span
-            key={i}
-            className={cn("min-w-0 flex-1 rounded-full transition-colors", i / waveform.length < progress ? "bg-primary" : "bg-track-strong")}
-            style={{ height: `${h}%` }}
-          />
-        ))}
-        <span className="absolute inset-y-0 w-0.5 rounded-full bg-fg" style={{ left: `${progress * 100}%` }} />
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Button iconOnly size="small" aria-label={playing ? "Pause recording" : "Play recording"} onClick={() => setPlaying((p) => !p)}>
-            {playing ? <PauseIcon fill="currentColor" /> : <PlayIcon fill="currentColor" />}
-          </Button>
-          <Button variant="neutral" mode="outline" iconOnly size="small" aria-label="Stop" onClick={() => { setPlaying(false); setPosition(0); }}><SquareIcon /></Button>
-        </div>
-        <Button variant="danger" mode="soft" size="small"><CircleDotIcon /> Record</Button>
-      </div>
-    </Card>
-  );
+  return <Widget title="Voice note" description="Record and play back a local clip."><SpeechInput/></Widget>;
 }
 
 /* ---------- Market overview ---------- */
@@ -537,17 +282,6 @@ const markets = [
 
 const SENTIMENT_TICKS = 32;
 const SENTIMENT_SCORE = 72;
-
-function Sparkline({ points, label }: { points: number[]; label: string }) {
-  const lo = Math.min(...points);
-  const hi = Math.max(...points);
-  const path = points.map((p, i) => `${(i / (points.length - 1)) * 100},${90 - ((p - lo) / (hi - lo)) * 80}`).join(" ");
-  return (
-    <svg role="img" aria-label={label} viewBox="0 0 100 100" preserveAspectRatio="none" className="h-8 w-16 shrink-0 overflow-visible">
-      <polyline points={path} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
 
 export function MarketCard() {
   const highlighted = Math.round((SENTIMENT_SCORE / 100) * (SENTIMENT_TICKS - 1));
@@ -564,7 +298,7 @@ export function MarketCard() {
                 <Badge status={m.up ? "success" : "danger"} size="small">{m.delta}</Badge>
               </div>
             </div>
-            <Sparkline points={m.points} label={`${m.label} trend, ${m.up ? "rising" : "falling"}`} />
+            <LineChart compact data={m.points.map((value,i)=>({value,label:"Day "+(i+1)}))} label={`${m.label} trend, ${m.up ? "rising" : "falling"}`} />
           </li>
         ))}
       </ul>
@@ -644,50 +378,19 @@ const deliverySteps = [
 const CURRENT_STEP = 2;
 
 export function DeliveryCard() {
-  const [copied, setCopied] = React.useState(false);
-  const copy = async () => {
-    await navigator.clipboard?.writeText(PACKAGE_NUMBER).catch(() => undefined);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
   return (
-    <Card className="p-5">
-      <h3 className="text-ui-md text-fg">Out for delivery</h3>
-      <CardDescription>
-        <span className="font-mono text-body-xs text-fg-muted">{PACKAGE_NUMBER}</span>
-        <Button variant="neutral" mode="ghost" size="xxsmall" iconOnly aria-label={copied ? "Copied" : "Copy package number"} onClick={copy}>
-          {copied ? <CheckIcon /> : <CopyIcon />}
-        </Button>
-      </CardDescription>
-      <ol className="mt-4">
-        {deliverySteps.map((s, i) => {
-          const done = i < CURRENT_STEP;
-          const current = i === CURRENT_STEP;
-          return (
-            <li key={s.label} aria-current={current ? "step" : undefined} className="flex gap-3">
-              <div className="flex flex-col items-center">
-                <span
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full",
-                    done && "bg-primary text-primary-foreground",
-                    current && "ring-2 ring-inset ring-primary",
-                    !done && !current && "ring-1 ring-inset ring-line-strong",
-                  )}
-                >
-                  {done && <CheckIcon className="size-4" />}
-                  {current && <span className="size-2 rounded-full bg-primary" />}
-                </span>
-                {i < deliverySteps.length - 1 && <span className={cn("min-h-4 w-0.5 flex-1", done ? "bg-primary" : "bg-track")} />}
-              </div>
-              <div className={cn("min-w-0", i < deliverySteps.length - 1 && "pb-4")}>
-                <div className={cn("text-ui-sm", done || current ? "text-fg" : "text-fg-muted")}>{s.label}</div>
-                <div className="text-body-xs text-fg-muted tabular-nums">{s.detail}</div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </Card>
+    <Widget
+      title={deliverySteps[CURRENT_STEP].label}
+      description={PACKAGE_NUMBER}
+      action={<CopyButton text={PACKAGE_NUMBER} label="Copy" aria-label="Copy package number" size="small" variant="neutral" mode="outline" />}
+    >
+      <MapView label="Delivery route" markers={routeStops} layers={district} defaultValue="bridge" />
+      <Timeline label="Tracking history" items={deliverySteps.map((step, i) => ({
+        id: step.label, title: step.label, time: step.detail,
+        status: i < CURRENT_STEP ? "success" : i === CURRENT_STEP ? "primary" : "neutral",
+        current: i === CURRENT_STEP,
+      }))} />
+    </Widget>
   );
 }
 
@@ -702,28 +405,13 @@ const sidebarItems = [
 ];
 
 export function SidebarCard() {
-  const [active, setActive] = React.useState("Inbox");
-  return (
-    <Card className="space-y-3 p-3">
-      <Input size="small" placeholder="Search" aria-label="Search" leading={<SearchIcon />} trailing={<Kbd>⌘K</Kbd>} />
-      <nav aria-label="Example app" className="space-y-1">
-        {sidebarItems.map(({ label, icon: Icon, count }) => {
-          const isActive = label === active;
-          return (
-            <Button variant="neutral" mode="ghost"
-              key={label}
-              type="button"
-              aria-current={isActive ? "page" : undefined}
-              onClick={() => setActive(label)}
-              layout="row"
-            >
-              <Icon />
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-              {count !== undefined && <Badge>{count}</Badge>}
-            </Button>
-          );
-        })}
-      </nav>
-    </Card>
-  );
+  const [query,filter]=React.useState("");
+  const items=sidebarItems.filter(d=>d.label.toLowerCase().includes(query.toLowerCase())).map(({label,icon:Icon,count})=>({
+    label,value:label,icon:<Icon/>,description:count===undefined?undefined:String(count)
+  }));
+  return <Card><CardContent>
+    <SearchField aria-label="Search" size="small" placeholder="Search" value={query} onValueChange={filter}
+      shortcut={<Kbd>⌘K</Kbd>}/>
+    <Sidebar label="Example app" items={items} defaultValue="Inbox"/>
+  </CardContent></Card>;
 }

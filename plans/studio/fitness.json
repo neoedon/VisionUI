@@ -1,0 +1,41 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Widget",
+          "children": [
+            {
+              "component": "RadialChart"
+            },
+            {
+              "component": "InlineSelect"
+            }
+          ]
+        },
+        {
+          "component": "KPIGroup"
+        },
+        {
+          "component": "Widget",
+          "children": [
+            {
+              "component": "LineChart"
+            },
+            {
+              "component": "NumberStepper"
+            },
+            {
+              "component": "Button"
+            },
+            {
+              "component": "Timeline"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

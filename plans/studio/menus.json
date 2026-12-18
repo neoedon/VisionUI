@@ -1,0 +1,78 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Select",
+      "children": [
+        {
+          "component": "SelectTrigger",
+          "children": [
+            {
+              "component": "SelectValue"
+            }
+          ]
+        },
+        {
+          "component": "SelectContent",
+          "children": [
+            {
+              "component": "SelectItem"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Popover",
+      "children": [
+        {
+          "component": "PopoverTrigger",
+          "children": [
+            {
+              "component": "Button"
+            }
+          ]
+        },
+        {
+          "component": "PopoverContent",
+          "children": [
+            {
+              "component": "ListBox"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Dialog",
+      "children": [
+        {
+          "component": "DialogHeader"
+        },
+        {
+          "component": "DialogBody",
+          "children": [
+            {
+              "component": "SearchField"
+            },
+            {
+              "component": "ListBox"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

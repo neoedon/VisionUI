@@ -1,0 +1,96 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.getByRole("listbox").waitFor({state:"hidden"});
+  };
+  try {
+    const tip=p.locator('[data-slot="tooltip-content"]');
+    for(const name of ["area","bar","line","composed","radar","pie","radial","live"]){
+      await open("components/"+name+"-chart");
+      const chart=usage.getByRole("group",{name:/Use arrow keys/}).first();
+      await chart.focus();await p.keyboard.press("Home");await tip.waitFor();
+      const first=await tip.textContent();
+      await p.keyboard.press("End");
+      check((await tip.textContent())!==first,"No change "+name);
+      await p.keyboard.press("Escape");await tip.waitFor({state:"hidden"});
+      check(await chart.evaluate(el=>[...el.querySelectorAll("path,circle,polygon,polyline,rect")].some(s=>{
+        const style=getComputedStyle(s);return style.stroke!=="none"||style.fill!=="none";
+      })),"Chart blank "+name);
+    }
+    await button(usage,"Pause feed").click();await button(usage,"Resume feed").click();
+    await open("pages/dashboard");
+    const aligned=async expected=>{
+      const plot=main.locator('[data-slot="composed-chart"]');
+      await plot.locator("[data-bar]").nth(expected-1).waitFor();
+      const diff=await plot.evaluate(el=>{
+        const distance=(a,b,horizontal)=>{
+          const r=a.getBoundingClientRect(),s=b.getBoundingClientRect();
+          return Math.abs(horizontal ? (r.left+r.right-s.left-s.right)/2 : (r.top+r.bottom-s.top-s.bottom)/2);
+        };
+        const bars=[...el.querySelectorAll("[data-bar]")], labels=el.querySelectorAll("[data-bar-label]");
+        const lines=[...el.querySelectorAll("line")], ticks=el.querySelectorAll("[data-tick]");
+        return [...bars.map((bar,i)=>distance(bar,labels[i],true)), ...lines.map((line,i)=>distance(line,ticks[i],false))];
+      });
+      check(diff.length===expected+5&&diff.every(value=>value<.5),"Axis mismatch "+JSON.stringify(diff));
+    };
+    await aligned(4);
+    await choose(main,"Report period","Last 30 days");
+    await aligned(8);
+    await open("components/area-chart");
+    await choose(side,"Gap","--ds-space-4");
+    const gap=async el=>el.evaluate(e=>getComputedStyle(e).rowGap);
+    const applied=await gap(usage.locator("[data-slot=area-chart]"));
+    await open("pages/crypto-wallet");
+    check(await gap(main.locator("[data-slot=area-chart]"))===applied,"Area chart settings");
+    await choose(main,"Asset","Ether");
+    check(await main.getByRole("table").locator("tbody tr").count()===1,"Asset filter");
+    await main.getByRole("switch",{name:"Hide values"}).click();
+    check(await main.getByText("Balance hidden").isVisible()&&!await main.locator('svg rect[data-bar],[data-slot=number-value]').count(),"Conceal");
+    await open("pages/finances");
+    await main.getByRole("textbox",{name:"Expense name"}).fill("Conference");
+    await main.getByRole("spinbutton").fill("42.80");
+    await button(main,"Add expense").click();
+    await main.getByText("$42.80",{exact:true}).waitFor();
+    await choose(main,"Month","February");
+    check(!await main.getByText("Conference").count(),"Month filter");
+    await choose(main,"Month","March");
+    await button(main,"Delete Conference").click();
+    await button(p.getByRole("alertdialog"),"Delete").click();
+    await main.getByText("Conference").waitFor({state:"hidden"});
+    await open("pages/fitness/native");
+    await button(main,"Increase Minutes").click(); await button(main,"Add walk").click();
+    await main.getByText("Walk · 20 minutes").waitFor();
+    await choose(main,"Activity period","Last week");
+    check(!await button(main,"Add walk").isVisible(),"Historical editing");
+    await button(p,"Dark").click();
+    for(const page of ["dashboard","finances","crypto-wallet","fitness"]){
+      await open("pages/"+page+"/native");
+      await p.setViewportSize({width:360,height:780});
+      await main.locator("[data-slot=widget]").first().waitFor();
+      check(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"Horizontal overflow "+page);
+      await p.setViewportSize({width:1440,height:1024});
+    }
+    check(!errors.length,errors.join(", "));
+    return "charts passed";
+  } finally { await context.close(); }
+}

@@ -28,11 +28,11 @@ const categories = {
   Overview: ["Showcase", "Color", "Typography", "Spacing", "Radius & elevation"],
   Foundations: foundationGroups,
   Components: [componentIndex, ...componentNames],
-  Patterns: ["All patterns", "Forms & teams", "Data & charts", "Media", "Commerce", "Travel"],
-  Pages: ["Profile", "Notifications"],
+  Patterns: ["All patterns", "Conversation queue", "Reply desk", "Case details", "Forms & teams", "Data & charts", "Media", "Commerce", "Travel", "Booking", "Access request", "Contacts", "Project board", "Draft review", "Mobile check-in"],
+  Pages: ["Customer support", "Profile", "Chat", "Email", "Finances", "Crypto wallet", "Fitness", "Notifications", "Schedule", "Dashboard", "CRM"],
 };
 export type StudioTab = keyof typeof categories;
-export type View = { tab: StudioTab; item: string; native: boolean; topic?: string };
+export type View = { tab: StudioTab; item: string; native: boolean; full?: boolean; topic?: string };
 export type Navigate = (tab: StudioTab, item?: string, native?: boolean) => void;
 const tabs = Object.keys(categories) as StudioTab[];
 export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -86,7 +86,7 @@ export function useStudioView(initialTab: StudioTab) {
     window.history.pushState(null, "", url);
     window.dispatchEvent(new Event("studio:navigate"));
   };
-  return { view: { tab, item, native, topic }, navigate };
+  return { view: { tab, item, native, topic, full: tab === "Pages" && item === "Customer support" && preview === "full" }, navigate };
 }
 
 export function ModeTabs({ view, navigate }: { view: View; navigate: Navigate }) {

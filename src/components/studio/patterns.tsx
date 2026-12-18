@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import { ArrowUpRightIcon, BellIcon, CreditCardIcon, EllipsisVerticalIcon, UsersIcon } from "lucide-react";
-import { GoogleIcon } from "@/components/ui/brand-icons";
+import { SocialAuthButton } from "@/components/ui/touch";
+import { Table } from "@/components/ui/table";
+import { Dropdown } from "@/components/ui/action-menu";
+import { Description } from "@/components/ui/form";
+import { Contacts } from "./data-workspace";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge, type Status } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { FieldMessage, Label } from "@/components/ui/label";
 import { Divider } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
+import { AccessRequest } from "./access-request";
+import { Scheduling } from "./scheduling";
 import { PatternGallery } from "./pattern-gallery";
 import type { View } from "./navigation";
 import { DocSection } from "./section";
@@ -25,9 +31,27 @@ const members: { name: string; email: string; role: string; status: Status; labe
   { name: "Rae Wilson", email: "rae@example.com", role: "Viewer", status: "neutral", label: "Inactive", color: "green" },
 ];
 
+function TeamTable() {
+  const [team, set] = React.useState(members);
+  return <Table label="Team members" rows={team} rowKey={m => m.email} columns={[
+    {key:"name", header:"Member", sortValue:m=>m.name, cell:m=><Description>
+      <Avatar size="32" color={m.color}>{m.name.split(" ").map(x=>x[0]).join("")}</Avatar>
+      {m.name} · {m.email}
+    </Description>},
+    {key:"role", header:"Role", cell:m=>m.role},
+    {key:"status", header:"Status", cell:m=><StatusBadge status={m.status}>{m.label}</StatusBadge>},
+    {key:"actions", header:"Actions", cell:m=><Dropdown label={"Change role for "+m.name}
+      items={["Admin","Editor","Viewer"].map(role=>({value:role,label:role,disabled:role===m.role}))}
+      disabled={m.role==="Owner"} onAction={role=>set(team.map(user=>user.email===m.email?{...user,role}:user))}>
+      <Button variant="neutral" mode="ghost" size="xxsmall" iconOnly><EllipsisVerticalIcon /></Button>
+    </Dropdown>},
+  ]} />;
+}
+
 export function Patterns({ view }: { view: View }) {
   const { brandName } = useTheme();
   const notifications = React.useId();
+  const [provider,select]=React.useState("");
   return (
     <DocSection id="patterns" title={view.item} view={view}>
       <div className="grid grid-cols-1 gap-6 @5xl/stage:grid-cols-2">
@@ -38,7 +62,8 @@ export function Patterns({ view }: { view: View }) {
             <CardDescription>Sign in to continue to {brandName}.</CardDescription>
           </div>
           <div className="space-y-4">
-            <Button variant="neutral" mode="outline" className="w-full"><GoogleIcon /> Continue with Google</Button>
+            <SocialAuthButton provider="Google" onSignIn={select}/>
+            {provider&&<Description role="status">{provider} selected · Sign-in preview only</Description>}
             <Divider label="or" />
             <div className="space-y-2"><Label htmlFor="p-email">Email</Label><Input id="p-email" placeholder="you@company.com" /></div>
             <div className="space-y-2"><Label htmlFor="p-pass">Password</Label><Input id="p-pass" type="password" placeholder="••••••••" /></div>
@@ -78,36 +103,7 @@ export function Patterns({ view }: { view: View }) {
               action={<Button size="xsmall">Invite</Button>}
             />
             <CardDivider />
-            <div className="overflow-x-auto">
-              <table className="w-full text-left tabular-nums">
-                <thead>
-                  <tr className="bg-table-head text-ui-xs text-fg-muted">
-                    <th className="px-5 py-2 font-[inherit]">Member</th>
-                    <th className="px-5 py-2 font-[inherit]">Role</th>
-                    <th className="px-5 py-2 font-[inherit]">Status</th>
-                    <th className="w-12" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {members.map((m) => (
-                    <tr key={m.email} className="transition hover:bg-hover">
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar size="32" color={m.color}>{m.name.split(" ").map((x) => x[0]).join("")}</Avatar>
-                          <div>
-                            <div className="text-ui-sm text-fg">{m.name}</div>
-                            <div className="text-body-xs text-fg-muted">{m.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3 text-body-sm text-fg-muted">{m.role}</td>
-                      <td className="px-5 py-3"><StatusBadge status={m.status}>{m.label}</StatusBadge></td>
-                      <td className="px-3"><Button variant="neutral" mode="ghost" size="xxsmall" iconOnly aria-label="More"><EllipsisVerticalIcon /></Button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TeamTable />
           </Card>
 
           <Card>
@@ -139,7 +135,7 @@ export function Patterns({ view }: { view: View }) {
           </Card>
         </div>
       </div>
-      {view.item === "All patterns" && <PatternGallery />}
+      {view.item === "All patterns" && <><PatternGallery /><Scheduling /><AccessRequest /><Contacts /></>}
     </DocSection>
   );
 }

@@ -1,0 +1,16 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "Navbar" },
+    { "component": "Select", "children": [
+      { "component": "SelectTrigger", "children": [{ "component": "SelectValue" }] },
+      { "component": "SelectContent", "children": [{ "component": "SelectItem" }] }
+    ] },
+    { "component": "ChatListView", "children": [
+      { "component": "Avatar" },
+      { "component": "Badge", "props": { "status": "primary", "variant": "solid" } },
+      { "component": "Badge", "props": { "status": "warning", "variant": "soft" } },
+      { "component": "EmptyState" }
+    ] }
+  ]
+}

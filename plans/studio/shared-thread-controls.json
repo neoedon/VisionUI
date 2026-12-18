@@ -1,0 +1,28 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "focusColor": "--line-focus",
+    "borderRadius": "--ds-radius-lg"
+  },
+  "children": [
+    {
+      "component": "Button",
+      "props": {
+        "variant": "neutral",
+        "mode": "ghost"
+      }
+    },
+    {
+      "component": "Badge"
+    },
+    {
+      "component": "Navbar"
+    },
+    {
+      "component": "Resizable"
+    }
+  ]
+}

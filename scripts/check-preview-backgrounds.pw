@@ -8,7 +8,7 @@ async current => {
   const control = name => main.getByRole("combobox", { name: name + " preview background", exact: true });
   const card = name => control(name).locator('xpath=ancestor::*[@data-slot="card"][1]');
   const button = name => page.getByRole("button", { name, exact: true });
-  const list = page.getByRole("listbox");
+  const list = page.locator('[data-radix-popper-content-wrapper] [role="listbox"]');
   const values = { "Follow theme": "theme", Light: "light", Dark: "dark", "Light grid": "light-grid", "Dark grid": "dark-grid" };
   const check = (ok, reason) => { if (!ok) throw Error(reason); };
   const theme = () => page.evaluate(() => localStorage.getItem("visionui:themes"));
@@ -37,7 +37,11 @@ async current => {
     await page.waitForFunction(() => !!localStorage.getItem("visionui:themes"));
     const triggers = main.locator('[aria-label$=" preview background"]');
     const names = await triggers.evaluateAll(els => els.map(e => e.ariaLabel.slice(0, -" preview background".length)));
-    check(names.length === 30 && new Set(names).size === 30, "Missing or duplicate backgrounds");
+    const navigation = page.getByRole("navigation", { name: "Components sections" });
+    const entries = await navigation.getByRole("button").allTextContents();
+    const expected = entries.filter(text => text !== "All components");
+    check(expected.length >= 30 && new Set(names).size === expected.length && names.length === expected.length
+      && expected.every(name => names.includes(name)), "Missing or duplicate backgrounds");
     const gridCount = mode => main.locator('[data-preview-background="' + mode + '-grid"]').count();
     check(await gridCount("light") === names.length, "Light mode must default to light grids");
     await change("Card", "Light");

@@ -1,0 +1,25 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "PhoneNumberField"
+        },
+        {
+          "component": "WheelDateTimePicker"
+        },
+        {
+          "component": "SlideButton"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Typography"
+        }
+      ]
+    }
+  ]
+}

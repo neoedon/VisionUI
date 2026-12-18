@@ -1,0 +1,19 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "ChatConversation", "children": [
+      { "component": "SearchField" },
+      { "component": "ChatMessage", "children": [
+        { "component": "Avatar" }, { "component": "ChatAttachment" },
+        { "component": "ChatMessageActions", "children": [
+          { "component": "CopyButton" }, { "component": "Button", "props": { "variant": "neutral", "mode": "ghost", "size": "xsmall" } }
+        ] }
+      ] }
+    ] },
+    { "component": "PromptInput", "children": [
+      { "component": "Textarea" }, { "component": "CloseButton" },
+      { "component": "DropZone" }, { "component": "ChatAttachment" },
+      { "component": "Button", "props": { "variant": "primary", "mode": "solid", "size": "small" } }
+    ] }
+  ]
+}

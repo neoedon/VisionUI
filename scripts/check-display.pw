@@ -1,0 +1,106 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({state:"hidden"});
+  };
+  try {
+    const examples=main.locator("[data-topic=examples]");
+    const actions=(root,name)=>root.getByRole("button",{name});
+    await open("components/link");
+    const locked=examples.getByRole("link",{name:"Unavailable"});
+    check(await locked.isDisabled()&&await locked.getAttribute("href")===null,"Disabled link");
+    await usage.getByRole("link",{name:"Button documentation",exact:true}).click();
+    await main.getByRole("heading",{name:"Button",exact:true}).first().waitFor();
+    await open("components/link-button");
+    await usage.getByRole("link",{name:"View buttons",exact:true}).click();
+    await main.getByRole("heading",{name:"Button",exact:true}).first().waitFor();
+    await open("components/breadcrumbs");
+    check((await usage.locator('[aria-current="page"]').innerText())==="Breadcrumbs","Missing current location");
+    await usage.getByRole("link",{name:"Components",exact:true}).click();
+    await main.getByRole("textbox",{name:"Search components"}).waitFor();
+    await open("components/pagination");
+    check(await button(usage,"Previous page").isDisabled(),"Past first page");
+    await button(usage,"Next page").click();
+    await usage.locator('[aria-current="page"][aria-label="Page 2"]').waitFor();
+    await button(usage,"Page 3").press("Enter");
+    check(await button(usage,"Next page").isDisabled(),"Past last page");
+    await button(examples,"Page 80").click();
+    await examples.locator('[aria-current="page"][aria-label="Page 80"]').waitFor();
+    await open("components/disclosure");
+    const disclosure=actions(usage,/Export options/);
+    await disclosure.press("Space");
+    await usage.getByText("Choose JSON to keep settings and assets.").waitFor();
+    await disclosure.click();
+    check(await disclosure.getAttribute("aria-expanded")==="false"&&await actions(examples,/Advanced/).isDisabled(),"Disclosure state");
+    await open("components/disclosure-group");
+    const a=actions(usage,/change colors/),b=actions(usage,/keep a copy/);
+    await a.click();await b.click();
+    check(await a.getAttribute("aria-expanded")==="false"&&await b.getAttribute("aria-expanded")==="true","Single disclosure");
+    await open("components/stepper");
+    const finish=actions(examples,/Confirm/);
+    check(await finish.isDisabled(),"Linear step skipped");
+    await actions(examples,/Review/).click();
+    await finish.click();
+    check(await finish.getAttribute("aria-current")==="step","Step not current");
+    await open("components/rating");
+    await usage.getByRole("radio",{name:"3 of 5"}).focus();
+    await p.keyboard.down("ArrowRight");
+    try { await usage.getByRole("radio",{name:"4 of 5",checked:true}).waitFor(); }
+    finally { await p.keyboard.up("ArrowRight"); }
+    check(await examples.getByRole("radio").first().isDisabled(),"Locked rating");
+    await open("components/scroll-shadow");
+    const scroller=usage.locator('[data-slot="scroll-shadow"]');
+    await scroller.and(p.locator("[data-start=false][data-end=true]")).waitFor();
+    await scroller.press("End");
+    await scroller.and(p.locator("[data-start=true][data-end=false]")).waitFor();
+    await open("components/skeleton");
+    const skeleton=usage.locator('[data-slot="skeleton"]');
+    await skeleton.waitFor();await button(usage,"Show content").click();
+    await skeleton.waitFor({state:"hidden"});
+    await button(usage,"Reset").click();
+    await skeleton.waitFor();
+    await open("components/empty-state");
+    await button(usage,"New project").click();await usage.getByText("Project notes").waitFor();
+    await open("components/loader");
+    check(await usage.getByRole("progressbar").getAttribute("aria-valuenow")==="42","Loader progress");
+    await open("components/meter");
+    await usage.getByRole("slider").press("End");
+    await usage.locator('[role="meter"][aria-valuenow="100"]').waitFor();
+    await open("components/progress-circle");
+    await examples.getByRole("slider").press("Home");
+    await examples.locator('[role="progressbar"][aria-valuenow="0"]').waitFor();
+    check(await examples.getByRole("progressbar",{name:"Loading"}).getAttribute("aria-valuenow")===null,"Indeterminate progress");
+    await button(p,"Dark").click();
+    await open("components/tag-group/native");
+    await button(usage,"Product").click();
+    check(await button(usage,"Product").getAttribute("aria-pressed")==="true","Chip toggle");
+    await button(usage,"Product").press("Delete"); await button(usage,"Product").waitFor({state:"hidden"});
+    await button(usage,"Restore tags").click(); await button(usage,"Product").waitFor();
+    await open("components/action-bar/native");
+    await button(usage,"Remove").click();
+    check(!await button(usage,"Design").count(),"Batch removal");
+    await button(usage,"Restore tags").click();await button(usage,"Design").waitFor();
+    check(!errors.length,errors.join(", "));
+    return "display passed";
+  } finally { await context.close(); }
+}

@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Link2 } from "lucide-react";
+import { Kbd } from "@/components/ui/misc";
+import { EmptyState } from "@/components/ui/surface";
+import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { aiContract } from "@/design-system/ai-policy";
@@ -11,10 +14,11 @@ import {
 } from "@/design-system/component-docs";
 import { cn, focus } from "@/lib/utils";
 import { componentSamples } from "./component-samples";
+import { CodeBlock } from "@/components/ui/writing";
 import { CopyButton } from "./copy-button";
 import { slug, type Navigate, type View } from "./navigation";
 import { PreviewBackgrounds, usePreviewBackground } from "./preview-background";
-import { DocSection, Specimen, workspaceBody, workspaceRows } from "./section";
+import { WorkspaceSearch, Specimen, workspaceBody, workspaceRows } from "./section";
 import { useTheme } from "./theme-provider";
 
 function Preview({ name, compact = false }: { name: ComponentName; compact?: boolean }) {
@@ -52,17 +56,32 @@ function PreviewCard({ name, navigate }: { name: ComponentName; navigate: Naviga
 }
 
 function ComponentIndex({ navigate }: { navigate: Navigate }) {
+  const [query, change]=React.useState("");
+  const normalize=(s:string)=>s.toLowerCase().replace(/[\s_-]+/g,"");
+  const key=normalize(query.trim());
+  const groups=Object.entries(componentGroups).map(([group,items])=>({
+    group, names:items.filter(name=>[name,group,...componentDocs[name].parts].some(s=>normalize(s).includes(key)))
+  })).filter(({names})=>names.length);
+  const matches=groups.flatMap(g=>g.names);
   return (
-    <DocSection id="components" title="Components" description="The grid follows your theme. Choose a background for each preview or use the arrow to open its details.">
-      {Object.entries(componentGroups).map(([group, names]) => (
-        <section key={group} className="grid min-w-0 gap-(--ds-space-3)">
-          <h3 className="text-heading-6">{group}</h3>
-          <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-4) @2xl/stage:grid-cols-2">
-            {names.map((name) => <PreviewCard key={name} name={name} navigate={navigate} />)}
-          </div>
-        </section>
-      ))}
-    </DocSection>
+    <section id="components" className={workspaceRows}>
+      <WorkspaceSearch title="Components" count={matches.length} label="Search components"
+        query={query} onChange={change} shortcut={<Kbd>/</Kbd>}
+        onSearch={()=>{const first=matches.find(n=>normalize(n)===key)??matches[0];if(key&&first)navigate("Components",first);}}/>
+      <div className={cn(workspaceBody,"gap-(--ds-space-5) pt-(--ds-space-5)")}>
+        {!key&&<p className="max-w-2xl text-body-md text-fg-muted">Choose a background for each preview or use the arrow to open its details.</p>}
+        {!matches.length&&<EmptyState title="No matching components" description="Try a component or category name."
+          action={<Button variant="neutral" size="small" mode="outline" onClick={()=>change("")}>Show all components</Button>}/>}
+        {groups.map(({group,names})=>(
+          <section key={group} className="grid min-w-0 gap-(--ds-space-3)">
+            <h3 className="text-heading-6">{group}</h3>
+            <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-4) @2xl/stage:grid-cols-2">
+              {names.map((name) => <PreviewCard key={name} name={name} navigate={navigate} />)}
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -117,24 +136,12 @@ function Topic({ title, path, action, children }: {
 function ApiTable({ name }: { name: ComponentName }) {
   return (
     <Specimen bodyClassName="py-(--ds-space-3)">
-      <table className="w-full table-fixed text-left text-body-sm [overflow-wrap:anywhere]" aria-label={name + " React props"}>
-        <thead className="text-fg-muted">
-          <tr>
-            <th scope="col" className="w-1/3 py-(--ds-space-2) text-ui-xs @md/stage:w-1/4">Prop</th>
-            <th scope="col" className="py-(--ds-space-2) text-ui-xs">Type / values</th>
-            <th scope="col" className="w-1/4 py-(--ds-space-2) text-ui-xs @md/stage:w-1/5">Default</th>
-          </tr>
-        </thead>
-        <tbody>
-          {componentDocs[name].api.map(([prop, type, initial]) => (
-            <tr key={prop} className="align-top">
-              <th scope="row" className="py-(--ds-space-3) pr-(--ds-space-2) font-mono text-body-xs">{prop}</th>
-              <td className="py-(--ds-space-3) pr-(--ds-space-2) text-fg-muted">{type}</td>
-              <td className="py-(--ds-space-3) font-mono text-body-xs">{initial}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Table layout="reference" label={name + " React props"} rows={componentDocs[name].api}
+        rowKey={([prop]) => prop} columns={[
+          { key: "prop", header: "Prop", cell: ([prop]) => prop },
+          { key: "type", header: "Type / values", cell: ([, type]) => type },
+          { key: "initial", header: "Default", cell: ([, , initial]) => initial },
+        ]} />
     </Specimen>
   );
 }
@@ -173,9 +180,7 @@ function ComponentGuide({ name, navigate, view }: { name: ComponentName; navigat
           action={<CopyButton text={snippet} label="Copy code" size="small" variant="neutral" mode="ghost" />}>
           <p className="text-body-sm text-fg-muted">{doc.anatomy}</p>
           <Specimen>
-            <pre className="font-mono text-body-xs whitespace-pre-wrap [overflow-wrap:anywhere] @lg/stage:text-body-sm">
-              <code>{snippet}</code>
-            </pre>
+            <CodeBlock code={snippet} copy={false}/>
           </Specimen>
         </Topic>
         <Topic title="Examples" path={path}>

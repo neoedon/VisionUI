@@ -1,0 +1,62 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Popover",
+      "children": [
+        {
+          "component": "PopoverTrigger",
+          "children": [
+            {
+              "component": "ColorSwatch"
+            }
+          ]
+        },
+        {
+          "component": "PopoverContent",
+          "children": [
+            {
+              "component": "ColorArea"
+            },
+            {
+              "component": "ColorSlider"
+            },
+            {
+              "component": "Input",
+              "children": [
+                {
+                  "component": "ColorSwatch"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "ColorSwatchPicker",
+      "children": [
+        {
+          "component": "Button",
+          "children": [
+            {
+              "component": "ColorSwatch"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

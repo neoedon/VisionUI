@@ -1,0 +1,125 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const day = (root,id) => root.locator('[data-day="'+id+'"]');
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const chosen = async el => el.evaluate(e => e.closest('[role=gridcell]').ariaSelected==="true");
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.getByRole("listbox").waitFor({state:"hidden"});
+  };
+  try {
+    await open("components/calendar");
+    await day(usage,"2028-02-29").focus();
+    await p.keyboard.press("ArrowRight");
+    check(await focused(day(usage,"2028-03-01")), "ArrowRight across leap day");
+    await p.keyboard.press("Home");
+    check(await focused(day(usage,"2028-02-27")), "Home across two months");
+    await p.keyboard.press("End");
+    check(await focused(day(usage,"2028-03-04")), "End across two months");
+    await p.keyboard.press("PageUp");
+    await p.keyboard.press("Enter");
+    check(await chosen(day(usage,"2028-02-04")), "Keyboard selection");
+    await choose(usage, "Year", "2027");
+    check(await day(usage,"2027-02-28").count()===1 && !await day(usage,"2027-02-29").count(),"Short February");
+    const many = main.getByRole("group",{name:"Availability"});
+    await day(many,"2028-02-29").click();
+    check(await many.locator('[aria-selected=true]').count() === 3, "Multi-select");
+    const readonly = main.locator('[role=grid][aria-readonly=true]').first();
+    await day(readonly,"2028-02-20").focus();
+    await p.keyboard.press("Enter");
+    check(await chosen(day(readonly,"2028-02-24")), "Read-only selection changed");
+    check(await main.locator('[data-slot=calendar][aria-disabled=true] button:enabled').count() === 0,"Disabled controls");
+    await choose(side,"Padding","--ds-space-4");
+    const padding = root => root.evaluate(e=>getComputedStyle(e).paddingLeft);
+    const selectedPadding = await padding(usage.locator("[data-slot=calendar]"));
+    check(selectedPadding==="16px","Calendar settings");
+    await open("components/range-calendar");
+    const unavailable = main.locator("[data-topic=examples] [data-slot=range-calendar]").nth(2);
+    await day(unavailable,"2028-02-25").click();
+    await day(unavailable,"2028-02-28").click();
+    await unavailable.getByText(/includes an unavailable day/).waitFor();
+    await day(usage,"2028-02-20").click();
+    await day(usage,"2028-02-18").click();
+    check(await usage.locator('[aria-selected=true]').count()===3,"Reversed inclusive range");
+    await open("components/date-range-picker");
+    const saved = usage.getByRole("button",{name:/^Stay,/});
+    const old = await saved.textContent();
+    await saved.click(); await day(popup,"2028-02-22").click(); await p.keyboard.press("Escape");
+    await popup.waitFor({state:"hidden"});
+    check(await saved.textContent()===old,"Half range changed on Escape");
+    // Radix restores focus after the popover unmounts.
+    await usage.locator("button[aria-label^='Stay,']:focus").waitFor();
+    check(await focused(saved),"Focus did not return after cancel");
+    await saved.click(); await day(popup,"2028-02-21").click(); await day(popup,"2028-02-23").click();
+    check(await saved.textContent()!==old,"Complete range not saved");
+    await button(usage,"Clear Stay").click();
+    check((await saved.textContent()).includes("Select dates"),"Clear range");
+    await open("components/date-field");
+    const field = usage.getByRole("textbox");
+    await field.fill("2027-02-29"); await field.blur();
+    await usage.getByRole("alert").waitFor();
+    await field.press("Escape"); check(await field.inputValue()==="2028-02-24","Restore previous value");
+    await field.fill("2028-02-29"); await field.press("ArrowUp");
+    check(await field.inputValue()==="2028-03-01","Day segment edit");
+    await open("components/time-picker");
+    await button(usage,"Choose Check-in").click();
+    await choose(popup,"Hour","16"); await choose(popup,"Minute","45");
+    check(await usage.getByRole("textbox").inputValue()==="16:45","Time menu");
+    await open("pages/schedule");
+    const date = main.getByRole("textbox",{name:"Date",exact:true});
+    const time = main.getByRole("textbox",{name:"Time",exact:true});
+    const create = button(main,"Add session");
+    await main.getByRole("textbox",{name:"Session name"}).fill("Accessibility review");
+    await time.fill("09:00");
+    check(await create.isDisabled(),"Duplicate time enabled");
+    await time.fill("10:30");
+    await time.fill("19:78"); await create.click();
+    check(await focused(time) && !await button(main,"Remove Accessibility review").count(),"Invalid draft used a stale appointment");
+    await time.fill("10:45"); await create.click();
+    await button(main,"Remove Accessibility review").click();
+    check(!await button(main,"Remove Accessibility review").count(),"Entry not removed");
+    check(await padding(main.locator("[data-slot=calendar]"))===selectedPadding,"Calendar gap lost in Agenda");
+    await button(main,"Open Date calendar").click();
+    check(await padding(popup.locator("[data-slot=calendar]"))===selectedPadding,"Calendar defaults lost in Popover");
+    await day(popup,"2028-02-25").click();
+    check(await date.inputValue()==="2028-02-25","Date picker not synchronized");
+    await main.getByText("Research readout",{exact:true}).waitFor();
+    await button(p,"Dark").click();
+    await open("pages/schedule/native");
+    await p.reload({waitUntil:"domcontentloaded",timeout:55000});
+    await main.locator("[data-slot=calendar]").waitFor({timeout:50000});
+    check(await padding(main.locator("[data-slot=calendar]"))===selectedPadding,"Lost settings on reload");
+    for (const width of [1085,768,390,320]) {
+      await p.setViewportSize({width,height:875});
+      await button(main,"Open Date calendar").click();
+      await popup.waitFor();
+      const fits = await popup.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return r.left>=0 && r.right<=innerWidth+.5 && r.top>=0 && r.bottom<=innerHeight+.5 && el.scrollWidth<=el.clientWidth+1;
+      });
+      check(fits,"Clipped popover at "+width);
+      await p.keyboard.press("Escape");
+      await popup.waitFor({state:"hidden"});
+    }
+    check(!errors.length,errors.join(", "));
+    return "Calendar navigation, selection, field validation, pickers, agenda, settings, reload and narrow layouts passed.";
+  } finally { await context.close(); }
+}

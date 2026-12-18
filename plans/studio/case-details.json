@@ -1,0 +1,20 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "DisclosureGroup", "children": [
+      { "component": "Typography" }, { "component": "CopyButton" },
+      { "component": "Button", "props": { "variant": "neutral", "mode": "outline", "size": "small" } }
+    ] },
+    { "component": "Dialog", "children": [
+      { "component": "DialogContent", "children": [
+        { "component": "DialogHeader" }, { "component": "DialogBody", "children": [
+          { "component": "Form", "children": [
+            { "component": "TextField" }, { "component": "FieldError" }, { "component": "Select" },
+            { "component": "DatePicker" }, { "component": "TimePicker" },
+            { "component": "Button", "props": { "variant": "primary", "mode": "solid", "size": "small" } }
+          ] }
+        ] }
+      ] }
+    ] }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Table",
+      "children": [
+        {
+          "component": "Avatar"
+        },
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "Description"
+        },
+        {
+          "component": "StatusBadge"
+        },
+        {
+          "component": "Dropdown"
+        }
+      ]
+    }
+  ]
+}

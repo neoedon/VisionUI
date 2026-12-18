@@ -1,0 +1,482 @@
+"use client";
+
+import * as React from "react";
+import { Reply, UserRound, Headset } from "lucide-react";
+import { Avatar } from "./avatar";
+import { Badge } from "./badge";
+import { useControlState } from "@/lib/control-state";
+import { cn } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
+import { Button } from "./button";
+import { ButtonGroup } from "./button-group";
+import { Card, CardHeader, CardContent } from "./card";
+import { CopyButton } from "./copy-button";
+import { type Attachment, ChatAttachment, EmojiReactionButton } from "./composer";
+import { ListView } from "./collections";
+import { Spinner } from "./loading";
+import { Meter } from "./metrics";
+import { Disclosure, Link } from "./navigation";
+import { EmptyState, Surface, Timeline, Typography } from "./surface";
+import { Markdown, safeLink } from "./writing";
+
+function TextShimmer({ children, active = true }: { children: string; active?: boolean }) {
+  const defaults = useComponentClass("Text shimmer");
+  const band = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    const el = band.current;
+    if (!el || !active) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let animation: Animation | undefined;
+    const update = () => {
+      animation?.cancel();
+      const time = getComputedStyle(el).transitionDuration;
+      const duration = parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
+      if (!motion.matches && duration > 0) {
+        animation = el.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(300%)" }], {
+          duration: duration * 8,
+          iterations: Infinity,
+        });
+      }
+    };
+    update();
+    motion.addEventListener("change", update);
+    return () => {
+      animation?.cancel();
+      motion.removeEventListener("change", update);
+    };
+  }, [active]);
+  return (
+    <span data-slot="text-shimmer" className={cn("relative inline-grid min-w-0 text-body-sm text-fg-muted", defaults)}>
+      {children}
+      {active && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
+          <span
+            ref={band}
+            className="block h-full w-1/3 bg-linear-to-r from-transparent via-surface to-transparent opacity-60 duration-(--ds-duration-normal)"
+          />
+        </span>
+      )}
+    </span>
+  );
+}
+function ChatLoader({ label = "Writing a reply", onStop }: { label?: string; onStop?: () => void }) {
+  const defaults = useComponentClass("Chat loader");
+  return (
+    <div data-slot="chat-loader" className={cn("flex flex-wrap items-center gap-(--ds-space-2)", defaults)}>
+      <Spinner label={label} size="small" />
+      <TextShimmer>{label}</TextShimmer>
+      {onStop && (
+        <Button size="small" type="button" variant="neutral" mode="outline" onClick={onStop}>
+          Stop
+        </Button>
+      )}
+    </div>
+  );
+}
+function ChatSource({ title, href, description }: { title: string; href: string; description?: string }) {
+  const defaults = useComponentClass("Chat source");
+  return (
+    <div data-slot="chat-source" className={cn("grid min-w-0 gap-(--ds-space-1) wrap-anywhere", defaults)}>
+      {safeLink(href) ? (
+        <Link href={href} external={/^https?:/i.test(href)}>
+          {title}
+        </Link>
+      ) : (
+        <Typography>{title}</Typography>
+      )}
+      {description && <Typography variant="caption">{description}</Typography>}
+    </div>
+  );
+}
+type ReplyLabels = { copy: string; quote: string };
+function ChatMessageActions({ text, onRetry, onReply, labels }: {
+  text: string; onRetry?: () => void; onReply?: () => void; labels?: ReplyLabels;
+}) {
+  const defaults = useComponentClass("Chat message actions");
+  if (labels) return (
+    <div data-slot="reply-actions" className={cn("flex items-center gap-(--ds-space-1) pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 focus-within:opacity-100!", defaults)}>
+      <CopyButton text={text} iconOnly size="xsmall" variant="neutral" mode="ghost" label={labels.copy} tooltip={labels.copy} />
+      {onReply && <Button type="button" size="xsmall" iconOnly variant="neutral" mode="ghost" aria-label={labels.quote} tooltip={labels.quote} onClick={onReply}><Reply /></Button>}
+    </div>
+  );
+  return (
+    <ButtonGroup aria-label="Message actions" className={defaults}>
+      <CopyButton text={text} variant="neutral" mode="ghost" size="small" />
+      <EmojiReactionButton emoji="👍" />
+      {onReply && (
+        <Button type="button" size="small" variant="neutral" mode="ghost" onClick={onReply}>
+          Reply
+        </Button>
+      )}
+      {onRetry && (
+        <Button type="button" size="small" variant="neutral" mode="ghost" onClick={onRetry}>
+          Retry
+        </Button>
+      )}
+    </ButtonGroup>
+  );
+}
+function ThreadAvatar({ name, agent, large }: { name?: string; agent?: boolean; large?: boolean }) {
+  return <Avatar aria-hidden size={large ? "lg" : "default"} className="bg-canvas text-fg ring-(length:--ds-stroke) ring-inset ring-line [&_svg]:size-(--ds-icon-size)">
+    {name ? Array.from(name)[0] : agent ? <Headset /> : <UserRound />}
+  </Avatar>;
+}
+
+function ConversationIdentity({name, avatar, info, status,photo}:{
+  name:string; avatar?:string;photo?:string; info?:React.ReactNode; status?:React.ReactNode
+}) {
+  return <>
+    {photo?<Avatar size="default" src={photo} alt={name}/>:<ThreadAvatar name={avatar ?? name} large={!avatar}/>}
+    <div className="grid min-w-0 grid-cols-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2)">
+        <span className="truncate text-ui-md">{name}</span>
+        {status}
+      </div>
+      {info && <div className="flex items-center gap-(--ds-space-1) text-body-xs text-fg-muted tabular-nums">{info}</div>}
+    </div>
+  </>;
+}
+
+function QueueFilters({children,summary}: React.PropsWithChildren<{summary:string}>) {
+  return <div className="flex min-w-0 items-center gap-(--ds-space-2) px-(--ds-space-2)">
+    {children}
+    <span className="shrink-0 text-body-xs text-fg-muted tabular-nums">{summary}</span>
+  </div>
+}
+
+type Message = {
+  reply?: { quote?: string; receipt?: string; labels: ReplyLabels; onQuote?: () => void };
+  author: string;
+  text: string;
+  outgoing?: boolean;
+  files?: readonly Attachment[];
+  time?: string;
+  actions?: React.ReactNode;
+  source?: React.ComponentProps<typeof ChatSource>;
+};
+function ChatMessage({ author, text, outgoing, files, time, actions, source, reply }: Message) {
+  const defaults = useComponentClass("Chat message");
+  if (reply) return (
+    <article data-slot="chat-message" aria-label={author} className={cn("group/message flex min-w-0 items-start gap-(--ds-space-3)",defaults)}>
+      <ThreadAvatar agent={outgoing} />
+      <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-1)">
+        <div className="flex flex-wrap items-baseline gap-(--ds-space-2)">
+          <span className="text-ui-sm wrap-anywhere">{author}</span>
+          <span className="text-body-xs text-fg-muted tabular-nums">{time}</span>
+        </div>
+        <div className="flex min-w-0 items-start gap-(--ds-space-2) @max-xs/log:flex-col">
+          <div data-slot="bubble" className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-2) rounded-xl px-(--ds-space-3) py-(--ds-space-2) text-body-sm whitespace-pre-wrap wrap-anywhere ring-(length:--ds-stroke) ring-inset ring-line",outgoing ? "bg-primary-subtle" : "bg-surface")}>
+            {reply.quote && <span className="text-body-xs text-fg-muted">{reply.quote}</span>}
+            {text}
+            {files?.map((file,i) => <ChatAttachment key={i} {...file}/>)}
+          </div>
+          <div className={cn("grid shrink-0 items-start justify-items-start gap-(--ds-space-1)",reply.receipt && "self-stretch pointer-fine:[&>*]:col-start-1 pointer-fine:[&>*]:row-start-1 [&>[data-slot=receipt]]:self-end pointer-fine:[&>[data-slot=receipt]]:group-hover/message:invisible pointer-fine:[&>[data-slot=receipt]]:group-focus-within/message:invisible")}>
+            <ChatMessageActions text={text || files?.map(f=>f.name).join(", ") || ""} labels={reply.labels} onReply={reply.onQuote}/>
+            {reply.receipt && <span data-slot="receipt" className="text-overline-2xs text-fg-muted">{reply.receipt}</span>}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+  return (
+    <article
+      data-slot="chat-message"
+      aria-label={author}
+      className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-2)", defaults)}
+    >
+      <div className={cn("flex flex-wrap items-center gap-(--ds-space-2)", outgoing && "justify-end")}>
+        <Typography variant="label">{author}</Typography>
+        {time && <Typography variant="caption">{time}</Typography>}
+      </div>
+      <Surface
+        tone={outgoing ? "subtle" : "surface"}
+        className={cn("max-w-full grid-cols-1", outgoing ? "justify-self-end" : "justify-self-start")}
+      >
+        {text && (outgoing ? <Typography>{text}</Typography> : <Markdown>{text}</Markdown>)}
+        {files?.map((file, i) => (
+          <ChatAttachment key={i} {...file} />
+        ))}
+        {source && <ChatSource {...source} />}
+        {actions}
+      </Surface>
+    </article>
+  );
+}
+type ThreadRow = {
+  id: string; title: string; preview?: string; time?: string; detail?: string; owner?: string;
+  unread?: number; wait?: string; section?: string;
+};
+function ThreadQueue({ threads, label, value, defaultValue = "", onValueChange, empty, unreadLabel }: {
+  threads: readonly ThreadRow[]; label: string; value?: string; defaultValue?: string;
+  onValueChange?: (id: string) => void; empty: string; unreadLabel?: string;
+}) {
+  const [selected, choose] = useControlState(value, defaultValue, onValueChange);
+  const defaults = useComponentClass("Chat list view");
+  return (
+    <nav data-slot="chat-list-view" aria-label={label} className={cn("grid min-w-0 grid-cols-1 content-start gap-(--ds-space-1) p-(--ds-space-2)",defaults)}>
+      {!threads.length && <EmptyState title={empty}/>}
+      {threads.map((t,index) => (
+        <React.Fragment key={t.id}>
+          {t.section && t.section !== threads[index-1]?.section && <span className="p-(--ds-space-2) text-ui-xs text-fg-muted">{t.section}</span>}
+          <Button type="button" variant="neutral" mode="ghost" layout="row" data-slot="thread-row" aria-current={selected === t.id || undefined}
+            onClick={()=>choose(t.id)}
+            onKeyDown={e=>{
+              if (!["ArrowUp","ArrowDown","Home","End"].includes(e.key)) return;
+              e.preventDefault();
+              const rows=e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("[data-slot=thread-row]");
+              const next=e.key==="Home"?0:e.key==="End"?rows.length-1:index+(e.key==="ArrowUp"?-1:1);
+              rows[next]?.focus();
+            }}
+            className="items-start gap-(--ds-space-2) rounded-xl p-(--ds-space-3) text-start text-fg active:bg-selected aria-current:bg-raised aria-current:shadow-sm aria-current:ring-(length:--ds-stroke) aria-current:ring-inset aria-current:ring-line-strong">
+            <ThreadAvatar name={t.title}/>
+            <span className="grid min-w-0 flex-1 grid-cols-1 gap-(--ds-space-1)">
+              <span className="flex min-w-0 items-center gap-(--ds-space-2)">
+                <span className="truncate text-ui-md">{t.title}</span>
+                {!!t.unread && <Badge status="primary" variant="solid" size="small" className={cn("h-auto min-w-max px-(--ds-space-1) text-ui-xs",t.unread < 10 && "aspect-square")}>
+                  <span className="sr-only">{unreadLabel} </span>{t.unread}
+                </Badge>}
+                <span className="ms-auto shrink-0 text-body-xs text-fg-muted tabular-nums">{t.time}</span>
+              </span>
+              {t.preview && <span className="truncate text-body-sm text-fg-muted">{t.preview}</span>}
+              {t.detail && <span className="flex flex-wrap items-center gap-(--ds-space-2) pt-(--ds-space-1) text-body-xs text-fg-muted">
+                {t.detail}
+                {t.wait && <Badge status="warning" variant="soft" size="small" className="h-auto text-ui-xs">{t.wait}</Badge>}
+                {t.owner && <span className="ms-auto inline-flex items-center gap-(--ds-space-1)"><UserRound className="size-(--ds-icon-size)"/>{t.owner}</span>}
+              </span>}
+            </span>
+          </Button>
+        </React.Fragment>
+      ))}
+    </nav>
+  );
+}
+
+function ChatListView({
+  threads,
+  label = "Conversations",
+  queue,
+  ...props
+}: {
+  threads: readonly ThreadRow[];
+  queue?: { empty: string; unreadLabel?: string };
+} & Omit<React.ComponentProps<typeof ListView>, "items" | "label"> & { label?: string }) {
+  const defaults = useComponentClass("Chat list view");
+  if (queue) return <ThreadQueue label={label} threads={threads} {...queue} {...props}/>;
+  return (
+    <div data-slot="chat-list-view" className={cn("grid min-w-0 grid-cols-1", defaults)}>
+      <ListView
+        label={label}
+        items={threads.map((t) => ({ value: t.id, label: t.title, description: t.preview }))}
+        {...props}
+      />
+    </div>
+  );
+}
+function ChatConversation({
+  label = "Conversation",
+  threadId,
+  empty,
+  messages,
+  busy,
+  onStop,
+  children,
+}: React.PropsWithChildren<{
+  label?: string;
+  threadId?: string; empty?: string;
+  messages: readonly (Message & { id: string })[];
+  busy?: boolean;
+  onStop?: () => void;
+}>) {
+  const defaults = useComponentClass("Chat conversation");
+  const ref = React.useRef<HTMLDivElement>(null);
+  const stick = React.useRef(true);
+  const previous = React.useRef(threadId);
+  React.useLayoutEffect(() => {
+    if (previous.current !== threadId) {
+      previous.current = threadId;
+      stick.current = true;
+    }
+  }, [threadId]);
+  React.useLayoutEffect(() => {
+    const host = ref.current;
+    if (host && stick.current) host.scrollTop = host.scrollHeight;
+  }, [messages, busy, threadId]);
+  return (
+    <div
+      ref={ref}
+      role="log"
+      aria-label={label}
+      data-slot="chat-conversation"
+      tabIndex={0}
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+      }}
+      className={cn(
+        "grid max-h-96 min-w-0 grid-cols-1 gap-(--ds-space-4) overflow-y-auto overscroll-contain p-(--ds-space-2)",
+        threadId && "@container/log min-h-0 max-h-none flex-1 content-start gap-(--ds-space-7) bg-subtle p-(--ds-space-4)",
+        defaults,
+      )}
+    >
+      {!busy && !messages.length && <EmptyState title={empty ?? "Start a conversation"} />}
+      {messages.map(({ id, ...item }) => (
+        <ChatMessage key={id} {...item} />
+      ))}
+      {busy && <ChatLoader onStop={onStop} />}
+      {children}
+    </div>
+  );
+}
+
+type Activity = { id: string; title: string; description?: string; state: "waiting" | "running" | "done" | "failed" };
+function ChainOfThought({ steps, label = "Activity" }: { steps: Activity[]; label?: string }) {
+  const defaults = useComponentClass("Chain of thought");
+  return (
+    <div data-slot="chain-of-thought" className={cn("grid min-w-0", defaults)}>
+      <Timeline
+        label={label}
+        items={steps.map(({ state, ...s }) => ({
+          ...s,
+          time: state,
+          status:
+            state === "failed" ? "danger" : state === "done" ? "success" : state === "running" ? "info" : "neutral",
+        }))}
+      />
+    </div>
+  );
+}
+function Reasoning({
+  summary,
+  children,
+  defaultOpen = false,
+}: React.PropsWithChildren<{ summary: string; defaultOpen?: boolean }>) {
+  const defaults = useComponentClass("Reasoning");
+  return (
+    <Disclosure label={summary} defaultOpen={defaultOpen}>
+      <div data-slot="reasoning" className={cn("grid min-w-0 gap-(--ds-space-2)", defaults)}>
+        {children}
+      </div>
+    </Disclosure>
+  );
+}
+function AgentProgress({
+  label = "Task progress",
+  steps,
+  onCancel,
+}: {
+  label?: string;
+  steps: Activity[];
+  onCancel?: () => void;
+}) {
+  const defaults = useComponentClass("Agent progress");
+  const complete = steps.filter((s) => s.state === "done").length;
+  return (
+    <div data-slot="agent-progress" className={cn("grid min-w-0 gap-(--ds-space-3)", defaults)}>
+      <Meter label={label} max={steps.length} value={complete} />
+      <ChainOfThought steps={steps} />
+      {onCancel && steps.some((s) => s.state === "running") && (
+        <Button type="button" variant="neutral" mode="outline" size="small" onClick={onCancel}>
+          Cancel
+        </Button>
+      )}
+    </div>
+  );
+}
+function ChatTool({
+  name,
+  state,
+  output,
+  onRetry,
+}: {
+  name: string;
+  state: Activity["state"];
+  output?: string;
+  onRetry?: () => void;
+}) {
+  const defaults = useComponentClass("Chat tool");
+  return (
+    <Surface data-slot="chat-tool" tone="subtle" className={cn("grid-cols-1", defaults)}>
+      <Typography variant="label">
+        {name} · {state}
+      </Typography>
+      {state === "running" && <Spinner label={name} />}
+      {output && (
+        <Reasoning summary="Result" defaultOpen={state === "failed"}>
+          <Typography>{output}</Typography>
+        </Reasoning>
+      )}
+      {state === "failed" && onRetry && (
+        <Button type="button" variant="neutral" mode="outline" onClick={onRetry}>
+          Retry
+        </Button>
+      )}
+    </Surface>
+  );
+}
+function ApprovalCard({
+  title,
+  description,
+  onDecision,
+  disabled,
+}: {
+  title: string;
+  description: string;
+  onDecision: (accepted: boolean) => void | Promise<void>;
+  disabled?: boolean;
+}) {
+  const defaults = useComponentClass("Approval card");
+  const [state, set] = React.useState<"pending" | "saving" | "approved" | "declined" | "error">("pending");
+  async function decide(yes: boolean) {
+    if (state === "saving") return;
+    set("saving");
+    try {
+      await onDecision(yes);
+      set(yes ? "approved" : "declined");
+    } catch {
+      set("error");
+    }
+  }
+  return (
+    <Card data-slot="approval-card">
+      <CardHeader title={title} description={description} />
+      <CardContent className={cn("grid min-w-0 gap-(--ds-space-2)", defaults)}>
+        {state !== "pending" && (
+          <Typography role="status">{state === "error" ? "Could not save. Try again." : state}</Typography>
+        )}
+        {state !== "approved" && state !== "declined" && (
+          <ButtonGroup>
+            <Button
+              type="button"
+              size="small"
+              disabled={disabled || state === "saving"}
+              variant="neutral"
+              mode="outline"
+              onClick={() => decide(false)}
+            >
+              Decline
+            </Button>
+            <Button type="button" size="small" disabled={disabled || state === "saving"} onClick={() => decide(true)}>
+              Approve
+            </Button>
+          </ButtonGroup>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+export {
+  ConversationIdentity, QueueFilters, ThreadAvatar,
+  ChatLoader,
+  TextShimmer,
+  ChatConversation,
+  ChatListView,
+  ChatMessage,
+  ChatMessageActions,
+  ChatSource,
+  ChatTool,
+  ChainOfThought,
+  Reasoning,
+  ApprovalCard,
+  AgentProgress,
+};
+export type { Activity, Message };

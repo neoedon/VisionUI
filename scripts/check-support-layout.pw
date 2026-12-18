@@ -1,0 +1,102 @@
+async current=>{
+  const context=await current.context().browser().newContext({viewport:{width:1509,height:1000}});
+  const p=await context.newPage(),app=p.locator('main [data-slot=app-layout]'),panel=p.locator("#studio-controls"),report=[],errors=[];
+  const b=(name,root=p)=>root.getByRole("button",{name,exact:true}),combo=(name)=>app.getByRole("combobox",{name,exact:true});
+  const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+  const snap=async name=>p.screenshot({path:name+".png"});
+  const origin=new URL(current.url()).origin;
+  const resize=async (width,height=850)=>{await p.setViewportSize({width,height});await stable()};
+  const stable=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
+  const check=async label=>{
+    await stable();
+    const stats=await app.evaluate(root=>{
+      const all=selector=>[...root.querySelectorAll(selector)].filter(e=>e.offsetWidth);
+      const overflow=all('[data-slot=workbar],[data-slot=queue-footer],[data-slot=thread-heading],[data-slot=chat-list-view],[data-slot=chat-conversation],[data-slot=prompt-input],[data-slot=thread-row],[data-slot=split-view],aside').filter(e=>e.scrollWidth-e.clientWidth>1).map(e=>[e.dataset.slot,e.clientWidth,e.scrollWidth]);
+      const line=all('[data-slot=segmented] [role=tab]').map(e=>e.getBoundingClientRect().top);
+      const rows=all('[data-slot=thread-row]').map(e=>{const c=getComputedStyle(e);return ["Top","Bottom","Left","Right"].map(side=>c["padding"+side]+" "+c["border"+side+"Width"]+" "+c["border"+side+"Color"])});
+      const selected=all('[data-slot=thread-row][aria-current=true]').length;
+      const headings=all('[data-slot=queue-heading],[data-slot=thread-heading],[data-slot=inspector-heading]').map(e=>{const r=e.getBoundingClientRect();return r.y+r.height/2});
+      const log=all('[role=log]')[0],edit=all('[data-slot=prompt-input]')[0];
+      return {overflow,line,selected,uniform:rows.every(row=>new Set(row).size===1),headings,log:log?.clientHeight,edit:edit?.getBoundingClientRect().bottom,bottom:root.getBoundingClientRect().bottom};
+    });
+    assert(!stats.overflow.length&&new Set(stats.line).size<=1&&stats.uniform&&stats.selected<=1&&Math.max(...stats.headings)-Math.min(...stats.headings)<1&&(!stats.edit||stats.edit<stats.bottom)&&stats.log!==0,label+" "+JSON.stringify(stats));
+    report.push([label,stats.log]);
+  };
+  const contrast=async(mode,state)=>{
+    const colors=await b("发送给客户").evaluate(async el=>{
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished));
+      const c=getComputedStyle(el),bg=c.backgroundColor,fg=c.color;
+      const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(n=>n/255).map(n=>n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4)).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+      const a=lum(bg),b=lum(fg);
+      return {bg,fg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),focus:el.matches(":focus-visible"),down:el.matches(":active")};
+    });
+    const special=colors.bg==="rgb(255, 59, 15)"&&colors.fg==="rgb(255, 255, 255)";
+    assert((special||colors.ratio>=4.5)&&(state!=="focus"||colors.focus)&&(state!=="press"||colors.down),state+" "+JSON.stringify(colors));
+    report.push([mode,state,colors.ratio.toFixed(2),special?"brand exception":"AA"]);
+  };
+  p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(5500);
+  try{
+    await p.goto(origin+"/#pages/customer-support",{waitUntil:"domcontentloaded",timeout:45000});
+    await app.waitFor({timeout:35000});await check("Embedded");
+    for(const mode of ["Light","Dark"]){
+      await b(mode+" --primary",panel).click();
+      const color=p.getByRole("textbox",{name:"Hex color"});
+      await color.fill("#FF3B0F");await color.press("Enter");await color.press("Escape");
+      await p.locator("[data-slot=popover]").waitFor({state:"hidden"});
+    }
+    await app.getByRole("textbox",{name:"回复消息"}).fill("可以的。建议先分别完成配对，再从两台设备的蓝牙设置中确认连接。");
+    for(const mode of ["Light","Dark"]){
+      if(mode==="Dark")await b("Dark").click();
+      await b("展开案例").click();await b("返回 Vision UI").waitFor();
+      const primary=b("发送给客户");
+      await p.mouse.move(10,10);await contrast(mode,"default");
+      await primary.hover();await contrast(mode,"hover");await p.mouse.down();await contrast(mode,"press");
+      await p.mouse.move(10,10);await p.mouse.up();
+      await primary.focus();await p.keyboard.press("Shift+Tab");await p.keyboard.press("Tab");await contrast(mode,"focus");
+      await b("会话资料").click();await p.mouse.move(0,0);await check(mode);await snap("07-"+mode);
+      await b("关闭资料").click();await b("返回 Vision UI").click();
+    }
+    await b("Light").click();
+    const set=async key=>{
+      for(const s of ["Typography","Spacing","Radius"]){
+        const trigger=panel.locator('[data-section="'+s+'"] button[aria-expanded]').first();
+        if(await trigger.getAttribute("aria-expanded")==="false")await trigger.click();
+      }
+      for(const n of ["Base unit","Type scale"])await panel.getByRole("slider",{name:n,exact:true}).press(key);
+      await panel.getByRole("radio",{name:"Radius "+(key==="Home"?0:16)+"px",exact:true}).click();
+    };
+    for(const key of ["Home","End"]){
+      await set(key);await check(key+" embedded");
+      await b("展开案例").click();await b("返回 Vision UI").waitFor();
+      await combo("语言").click();const menu=p.locator("[role=listbox]:visible");
+      await p.keyboard.press("End");
+      assert(await menu.evaluate(el=>{const view=el.querySelector("[data-slot=menu-viewport]"),item=el.querySelector("[role=option]"),px=parseFloat;
+        const inset=px(getComputedStyle(el).paddingLeft)+px(getComputedStyle(view).paddingLeft);
+        return inset<=8&&Math.abs(px(getComputedStyle(item).borderTopLeftRadius)-Math.max(0,px(getComputedStyle(el).borderTopLeftRadius)-inset))<=1;
+      }),"Corners "+key);
+      await menu.getByRole("option",{name:"English"}).click();
+      for(const w of [1509,1180,880,720,390,320]){
+        await resize(w);await check(key+" EN "+w);
+        if(w===320){
+          await app.locator('[data-slot=thread-row]').filter({hasText:"陈亦然"}).click();
+          await check(key+" EN narrow chat");
+          await snap("08-"+key+"-phone");
+          await b("Issues").click();await b("Add issue").click();await dialogDate();
+          await p.keyboard.press("Escape");await p.keyboard.press("Escape");await b("Close panel").click();await b("Back to list").click();
+        }
+      }
+      await resize(1509,1000);await combo("Language").click();await p.getByRole("option",{name:"中文"}).click();await b("返回 Vision UI").click();
+    }
+    async function dialogDate(){
+      const dialog=p.locator("[data-slot=dialog-content]");
+      await dialog.locator("[data-slot=date-picker] button").click();const cal=p.locator("[data-slot=calendar]");
+      await cal.waitFor();await stable();const rect=await cal.boundingBox();
+      assert(rect.x>=0 && rect.x+rect.width<=321,"Narrow calendar "+JSON.stringify(rect));
+    }
+    await p.goto(origin+"/#pages/customer-support/native");
+    await app.locator("[data-slot=thread-row]").first().waitFor();
+    await check("Native");assert(!errors.length,errors.join(", "));return report;
+  }catch(e){await snap("layout-failure");throw Error(String(e)+" "+JSON.stringify(report)+" "+errors.join("/"))}
+  finally{await context.close()}
+}

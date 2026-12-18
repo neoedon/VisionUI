@@ -1,0 +1,12 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--floating",
+    "color": "--fg",
+    "boxShadow": "--ds-shadow-menu",
+    "fontSize": "--ds-text-ui-sm",
+    "padding": "--ds-space-3",
+    "gap": "--ds-space-2",
+    "borderRadius": "--ds-radius-lg"
+  }
+}

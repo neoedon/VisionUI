@@ -1,0 +1,21 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "AudioPlayer"
+        }
+      ]
+    },
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "SpeechInput"
+        }
+      ]
+    }
+  ]
+}

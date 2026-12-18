@@ -1,0 +1,31 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "SocialAuthButton"
+        },
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Divider"
+        },
+        {
+          "component": "Input"
+        },
+        {
+          "component": "Label"
+        },
+        {
+          "component": "Checkbox"
+        }
+      ]
+    }
+  ]
+}

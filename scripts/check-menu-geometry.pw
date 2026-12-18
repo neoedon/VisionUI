@@ -1,0 +1,120 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1509, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.locator('[data-radix-popper-content-wrapper] [role="listbox"]').waitFor({state:"hidden"});
+  };
+  try {
+    const report=[];
+    const menu=p.locator('[data-radix-popper-content-wrapper] [role="listbox"]');
+    const view=menu.locator('[data-slot="menu-viewport"]');
+    const checkList=async(label, tr, select=false)=>{
+      await tr.scrollIntoViewIfNeeded();
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const arrow=await tr.evaluate(el=>{
+        const trigger=el.getBoundingClientRect(),icon=el.lastElementChild.getBoundingClientRect();
+        return {right:trigger.right-icon.right,center:Math.abs(trigger.top+trigger.height/2-icon.top-icon.height/2),
+          step:parseFloat(getComputedStyle(el).getPropertyValue("--ds-spacing"))};
+      });
+      check(Math.abs(arrow.right-3*arrow.step)<.6 && arrow.center<.5,label+" arrow "+JSON.stringify(arrow));
+      await tr.press("ArrowDown");
+      await view.waitFor();
+      await menu.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+      const options=menu.getByRole("option");
+      const sample=async(target,stage)=>{
+        const r=await target.evaluate(el=>{
+          const v=el.closest('[data-slot="menu-viewport"]'), menu=el.closest('[role=listbox]');
+          const outer=getComputedStyle(menu), inner=getComputedStyle(el), viewport=getComputedStyle(v);
+          const px=parseFloat, f=getComputedStyle(el,"::after");
+          const m=menu.getBoundingClientRect(), i=el.getBoundingClientRect();
+          const padding=["Top","Right","Bottom","Left"].map(s=>px(outer["padding"+s])+px(viewport["padding"+s]));
+          const corners=["TopLeft","TopRight","BottomRight","BottomLeft"].map(side=>[px(outer["border"+side+"Radius"]),px(inner["border"+side+"Radius"])]);
+          const focusExtra=px(f.outlineWidth)+px(f.outlineOffset)-px(f.top);
+          const fits= i.left-focusExtra>=m.left-.5 && i.right+focusExtra<=m.right+.5 && i.top-focusExtra>=m.top-.5 && i.bottom+focusExtra<=m.bottom+.5;
+          return {shortest:Math.min(...[...menu.querySelectorAll("[role=option]")].map(item=>item.offsetHeight)),padding,corners,left:i.left-m.left,right:m.right-i.right,scroll:px(viewport.scrollPaddingLeft),
+            keyboard:el.matches(':focus-visible') && f.outlineStyle==='solid',fits,active:document.activeElement===el,
+            visible:m.x>=-.5&&m.y>=-.5&&m.right<=innerWidth+.5&&m.bottom<=innerHeight+.5,
+            width:v.scrollWidth-v.clientWidth, focusExtra, outline:f.outline, offset:f.outlineOffset};
+        });
+        const desc=label+" "+stage+" "+JSON.stringify(r);
+        check(r.padding.every(value=>value>0 && value<=8 && value===r.padding[0])&&r.scroll===r.padding[0],desc);
+        check(Math.abs(r.left-r.padding[0])<.6 && Math.abs(r.right-r.padding[0])<.6,desc);
+        check(r.corners.every(([outer,inner])=>Math.abs(Math.max(0,outer-r.padding[0])-inner)<.1),desc);
+        check(r.corners[0][1]*2<=r.shortest+.5,desc);
+        check(r.visible && r.width<=1,desc);
+        if(stage==="Home"||stage==="End") check(r.keyboard && r.fits && r.active,desc);
+        return [r.padding[0],...r.corners[0]];
+      };
+      for(const key of ["End","Home"]){
+        const dest=key==="Home"?options.first():options.last();
+        await p.keyboard.press(key);
+        await p.waitForFunction(key=>{
+          const options=document.querySelectorAll('[data-radix-popper-content-wrapper] [role=listbox] [role=option]');
+          return document.activeElement===options[key==="Home"?0:options.length-1];
+        },key).catch(async()=>{ throw Error(label+" "+key+" "+await p.evaluate(()=>document.activeElement.outerHTML.slice(0,155))) });
+        const values=await sample(dest,key);
+        if(key==="Home")report.push([label,...values]);
+      }
+      const item=options.nth(1);
+      await item.hover();
+      await sample(item,"hover");
+      if(select)await item.click(); else await p.keyboard.press("Escape");
+      await menu.waitFor({state:"hidden"});
+      await p.waitForFunction(()=>document.activeElement?.role==="combobox" || document.activeElement?.getAttribute("role")==="combobox").catch(async()=>{throw Error("Restore focus "+label+" "+await p.evaluate(()=>document.activeElement.outerHTML.slice(0,140)))});
+      check(await focused(tr),"Focus did not return to "+label);
+    };
+    await open("components/all-components");
+    for (const section of ["Spacing","Stroke","Radius","Typography"]) {
+      const head=side.locator('[data-section="'+section+'"] button[aria-expanded]').first();
+      if (await head.getAttribute("aria-expanded")!=="true") await head.click();
+    }
+    for(const key of ["Interface","Headings","Mono"])await checkList(key,trigger(side,key));
+    await checkList("Preview",trigger(main,"Select preview background"),true);
+    await checkList("Role",trigger(main,"Role"),true);
+    check((await trigger(main,"Role").innerText()).includes("Admin"),"Role change");
+    const adjust=async(name,key)=>await side.getByRole("slider",{name,exact:true}).press(key);
+    for (const key of ["Home","End"]) {
+      await adjust("Base unit",key);
+      await adjust("Type scale",key);
+      await adjust("Focus outline","End");
+      for(const offset of ["Home","End"]){
+        await adjust("Focus offset",offset);
+        for (const radius of [0,16]) {
+          await side.getByRole("radio",{name:"Radius "+radius+"px",exact:true}).click();
+          await checkList([key,offset,radius].join("-"),trigger(side,"Headings"));
+        }
+      }
+      if(key==="Home")await button(p,"Dark").click();
+    }
+    await open("components/select");
+    await checkList("Select token",trigger(side,"Corner radius"));
+    for(const width of [1085,768,390,320]){
+      await p.setViewportSize({width,height:880});
+      await checkList("Long role "+width,trigger(main,"Workspace role"),true);
+    }
+    await open("components/select/native");
+    await checkList("Native",trigger(main,"Role"));
+    check(report.some(row=>row[1]===3)&&report.some(row=>row[1]===5),"Density did not change");
+    check(!errors.length,errors.join(", "));
+    return report;
+  } finally { await context.close(); }
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--field",
+    "color": "--fg",
+    "padding": "--ds-space-3",
+    "gap": "--ds-space-2",
+    "fontSize": "--ds-text-body-sm",
+    "borderRadius": "--ds-radius-xl",
+    "boxShadow": "--ds-shadow-field",
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--field-line",
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset"
+  }
+}

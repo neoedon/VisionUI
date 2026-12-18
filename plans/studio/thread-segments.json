@@ -1,0 +1,12 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--tray",
+    "selectedBackground": "--raised",
+    "padding": "--ds-space-1",
+    "gap": "--ds-space-1",
+    "fontSize": "--ds-text-ui-xs",
+    "color": "--fg-muted",
+    "borderRadius": "--ds-radius-lg"
+  }
+}

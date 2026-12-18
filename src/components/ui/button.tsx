@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { X } from "lucide-react";
 import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn, focus } from "@/lib/utils";
@@ -38,12 +39,13 @@ const buttonBase = cva(
     compoundVariants: [
       // primary
       { variant: "primary", mode: "solid", class: cn("bg-primary-action text-primary-foreground shadow-primary hover:bg-primary-action-hover", solidDisabledDark) },
-      { variant: "primary", mode: "solid", iconOnly: true, class: "not-disabled:[&_svg]:text-inherit" },
+      { variant: ["primary", "neutral", "danger"], mode: "solid", iconOnly: true, class: "not-disabled:[&_svg]:text-inherit" },
       { variant: "primary", mode: ["outline", "soft"], class: "bg-control text-primary shadow-button hover:bg-control-hover" },
       { variant: "primary", mode: "ghost", class: "bg-transparent text-primary hover:bg-primary-subtle" },
       // neutral
       { variant: "neutral", mode: "solid", class: cn("bg-inverse text-fg-inverse shadow-inverse hover:bg-inverse-hover", solidDisabledDark) },
       { variant: "neutral", mode: ["outline", "soft"], class: secondary },
+      { variant: "neutral", mode: ["outline", "soft", "raised"], iconOnly: true, class: "not-disabled:[&_svg]:text-fg-muted" },
       { variant: "neutral", mode: "ghost", class: "bg-transparent text-fg-muted hover:bg-hover hover:text-fg" },
       // danger: solid is the final confirm, outline the softer trigger that opens it
       { variant: "danger", mode: "solid", class: "bg-danger text-white shadow-danger hover:brightness-95" },
@@ -148,4 +150,10 @@ function Button({ className, variant, mode, size, iconOnly, flat, asChild, layou
   return tooltip ? <Tooltip content={tooltip}>{button}</Tooltip> : button;
 }
 
-export { Button, buttonVariants };
+function CloseButton({ size = "xsmall", className, ...props }: Omit<ButtonProps, "children" | "iconOnly" | "asChild">) {
+  const defaults = useComponentClass("Close button");
+  return <Button type="button" aria-label="Close" variant="neutral" mode="ghost" data-slot="close-button"
+    size={size} iconOnly {...props} className={cn(className, defaults)}><X /></Button>;
+}
+
+export { Button, buttonVariants, CloseButton };

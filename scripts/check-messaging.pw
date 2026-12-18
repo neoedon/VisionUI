@@ -1,0 +1,82 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({state:"hidden"});
+  };
+  try {
+    await open("pages/chat");
+    const message=main.getByRole("textbox",{name:"Message",exact:true});
+    await button(main,"New conversation").click();
+    await button(main,"How do I schedule a visit?").click();
+    await choose(main,"Model","Detailed");
+    await button(main,"Choose emoji").click();
+    await p.getByRole("menuitem",{name:/Celebrate/}).click();
+    check((await message.inputValue()).endsWith("🎉"),"Insert emoji");
+    const file={name:"preview.txt",mimeType:"text/plain",buffer:Buffer.from("Preview")};
+    await main.locator("input[type=file]").setInputFiles(file);
+    await button(main,"Remove preview.txt").click();
+    await button(main,"Send message").click();
+    await main.getByText("Compare the date and time fields.").waitFor();
+    await message.fill("Unsent");
+    await main.getByRole("option",{name:/Palette review/}).click();
+    check(await message.inputValue()==="","Other draft");
+    await main.getByRole("option").first().click();check(await message.inputValue()==="Unsent","Keep draft");
+    await message.press("Shift+Enter");check((await message.inputValue()).includes("\n"),"Multiline");
+    await open("components/prompt-input");
+    const failure=main.locator("[data-topic=examples]");
+    const draft=failure.getByRole("textbox",{name:"Message"});
+    await draft.fill("Keep this text");await draft.press("Enter");
+    await failure.getByText(/Could not send/).waitFor();
+    check(await draft.inputValue()==="Keep this text","Failed draft");
+    await open("components/drop-zone");
+    await failure.locator("input[type=file]").setInputFiles(file);
+    await failure.getByText(/Unsupported file/).waitFor();
+    await open("components/copy-button");
+    await context.grantPermissions(["clipboard-write","clipboard-read"]);
+    await button(usage,"Copy text").click();
+    await button(usage,"Copied").waitFor();
+    check(await p.evaluate(()=>navigator.clipboard.readText())==="Hello","Clipboard");
+    await p.evaluate(()=>{Object.defineProperty(navigator,"clipboard",{value:{writeText:()=>Promise.reject(Error("Blocked"))},configurable:true});});
+    await button(usage,"Copied").click();
+    await button(usage,"Copy failed").waitFor();
+    await open("patterns/draft-review");
+    const input=main.getByRole("textbox",{name:"Draft"});
+    await input.fill("Ready");await input.selectText();await input.press("Control+b");
+    check(await input.inputValue()==="**Ready**","Bold shortcut");
+    await button(main,"Preview").click();await main.locator("strong").getByText("Ready").waitFor();
+    await button(main,"Request review").click();await button(main,"Decline").click();
+    check(await input.inputValue()==="**Ready**","Reject preserves draft");
+    await button(main,"Request review").click();await button(main,"Approve").click();
+    await button(main,"Edit draft").waitFor();
+    await open("components/chat-tool");
+    await button(failure,"Retry").click();await failure.getByText(/Read document · done/).waitFor();
+    await open("components/approval-card");
+    await button(failure,"Approve").click();await failure.getByText(/Could not save/).waitFor();
+    await open("pages/chat/native");
+    await p.setViewportSize({width:320,height:720});await button(main,"Conversations").click();
+    await main.getByRole("option").last().click();await message.waitFor();
+    check(await main.evaluate(e=>e.scrollWidth<=e.clientWidth+1),"Narrow chat overflow");
+    check(!errors.length,errors.join(", "));
+    return "messaging passed";
+  } finally { await context.close(); }
+}

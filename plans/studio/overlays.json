@@ -1,0 +1,76 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "Dialog",
+      "children": [
+        {
+          "component": "DialogTrigger",
+          "children": [
+            {
+              "component": "Button"
+            }
+          ]
+        },
+        {
+          "component": "DialogContent",
+          "children": [
+            {
+              "component": "DialogHeader"
+            },
+            {
+              "component": "DialogBody",
+              "children": [
+                {
+                  "component": "TextField"
+                }
+              ]
+            },
+            {
+              "component": "DialogFooter",
+              "children": [
+                {
+                  "component": "DialogClose"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Button"
+        },
+        {
+          "component": "CloseButton"
+        }
+      ]
+    },
+    {
+      "component": "HoverCard",
+      "children": [
+        {
+          "component": "Link"
+        },
+        {
+          "component": "Surface"
+        }
+      ]
+    }
+  ]
+}

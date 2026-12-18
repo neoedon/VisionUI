@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Check, Search, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card } from "@/components/ui/card";
 import { FieldMessage } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/field-controls";
 import { SegmentedList, SegmentedTrigger, Tabs } from "@/components/ui/tabs";
 import { ComponentSettings } from "@/components/studio/component-settings";
 import type { ComponentName } from "@/design-system/component-docs";
@@ -46,9 +46,8 @@ function VariablePanel({ entries }: { entries: Entry[] }) {
   return (
     <>
       <div className="grid gap-(--ds-space-2) p-(--ds-space-1)">
-        <Input size="small" aria-label="Find a variable" placeholder="Find a variable" value={query} leading={<Search />}
-          onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}
-          trailing={query && <Button type="button" variant="neutral" mode="ghost" size="xxsmall" iconOnly aria-label="Clear filter" onClick={() => setQuery("")}><X /></Button>} />
+        <SearchField size="small" aria-label="Find a variable" placeholder="Find a variable" value={query}
+          onValueChange={setQuery} clearLabel="Clear filter" />
         <div className="flex items-center justify-between gap-(--ds-space-2)">
           <span className={muted} aria-live="polite">{total} variables</span>
           <Button type="button" variant="neutral" mode="ghost" size="xxsmall"

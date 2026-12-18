@@ -1,0 +1,69 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-sans",
+    "selectedBackground": "--selected",
+    "focusColor": "--line-focus",
+    "iconSize": "--ds-icon-size"
+  },
+  "children": [
+    {
+      "component": "AudioPlayer",
+      "children": [
+        {
+          "component": "Button"
+        },
+        {
+          "component": "ToggleButton"
+        },
+        {
+          "component": "ButtonGroup"
+        },
+        {
+          "component": "Slider"
+        },
+        {
+          "component": "FieldError"
+        },
+        {
+          "component": "Typography"
+        }
+      ]
+    },
+    {
+      "component": "SpeechInput",
+      "children": [
+        {
+          "component": "VoiceVisualizer"
+        },
+        {
+          "component": "Waveform"
+        },
+        {
+          "component": "MicSelector"
+        },
+        {
+          "component": "InlineSelect"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "AudioPlayer"
+        },
+        {
+          "component": "Text"
+        },
+        {
+          "component": "FieldError"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"), usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"), side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await p.goto("http://127.0.0.1:3000/#"+path,{waitUntil:"domcontentloaded",timeout:55000});
+    await p.waitForFunction(path => {
+      const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+      return name?.toLowerCase().replace(/[^a-z0-9]+/g,"-") === path.split("/")[1] &&
+        document.querySelector("main").dataset.platform === (path.split("/")[2] || "web");
+    }, path, { timeout: 50000 });
+  };
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const button = (root, name) => root.getByRole("button", {name,exact:true});
+  const focused = async el => el.evaluate(e=>e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const choose = async (root, name, text) => {
+    await trigger(root,name).click();
+    await p.getByRole("option",{name:text,exact:true}).click();
+    await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({state:"hidden"});
+  };
+  try {
+    const drag=async(el,from,to,dy=0)=>{
+      await el.scrollIntoViewIfNeeded();
+      const box=await el.boundingBox();
+      await p.mouse.move(box.x+box.width*from,box.y+box.height/2);await p.mouse.down();
+      await p.mouse.move(box.x+box.width*to,box.y+box.height/2+dy,{steps:12});await p.mouse.up();
+    };
+    await open("patterns/mobile-check-in/native");
+    const wheel=name=>main.getByRole("spinbutton",{name,exact:true});
+    const confirm=main.getByRole("slider",{name:"Confirm visit"});
+    check(await confirm.isDisabled(),"Disable empty number");
+    await choose(main,"Calling code","+86");
+    await main.getByRole("textbox",{name:/Phone number/}).fill("13900000000");
+    await wheel("Month").press("ArrowDown");
+    await main.getByText("2028-02-29 at 09:00").waitFor();
+    await wheel("Year").press("ArrowUp");
+    await wheel("Minute").press("ArrowUp");
+    await main.getByText("2027-02-28 at 09:45").waitFor();
+    await confirm.press("End");await main.getByText("Visit confirmed").waitFor();
+    await button(main,"Change visit").click();
+    await drag(main.locator("[data-slot=slider]"),.01,.50);
+    check(await confirm.getAttribute("aria-valuenow")==="0","Slide cancel");
+    await drag(main.locator("[data-slot=slider]"),.01,1);
+    await main.getByText("Visit confirmed").waitFor();
+    await open("components/wheel-picker");
+    const size=usage.getByRole("spinbutton");
+    await drag(size,.5,.5,-(await size.boundingBox()).height/3);
+    check(await size.getAttribute("aria-valuetext")==="Large","Drag wheel");
+    await size.press("Home");check(await size.getAttribute("aria-valuetext")==="Small","Home wheel");
+    await open("components/number-pad");
+    for(const key of ["1","2","3","Backspace"])await button(usage,key).click();
+    check(await usage.locator("output").textContent()==="12","Number pad");
+    await open("components/fab");await button(usage,"Add item").click();await button(usage,"Folder").click();
+    await usage.getByText("Folder added").waitFor();
+    await open("components/flip-card");await button(usage,"Show back").click();await button(usage,"Show front").click();
+    await open("components/morph-button");await button(usage,"Follow").click();await button(usage,"Following").waitFor();
+    await open("components/morph-tabs");await usage.getByRole("tab",{name:"Saved"}).click();await usage.getByText("Your saved items").waitFor();
+    await open("components/swipeable-tabs");await drag(usage.getByRole("tabpanel"),.8,.2);await usage.getByText("Search for topics").waitFor();
+    await open("components/swipeable-row");await drag(usage.locator("[data-slot=swipeable-row]"),.65,.2);
+    await button(usage,"Archive").click();await usage.getByText("Archived",{exact:true}).waitFor();
+    await open("components/social-auth-button");await button(usage,"Continue with Google").click();
+    await usage.getByText("Google selected · Demo only").waitFor();
+    await open("components/progress-button");await button(usage,"Export sample").click();
+    await button(usage,"Export again").waitFor();
+    await open("components/holo-card");const card=usage.locator("[data-slot=holo-card]");
+    await card.hover();check(await card.evaluate(e=>!!e.style.transform),"Tilt on hover");
+    await p.mouse.move(1,1);check(await card.evaluate(e=>!e.style.transform),"Return card");
+    check(!errors.length,errors.join(", "));
+    return "touch passed";
+  } finally { await context.close(); }
+}

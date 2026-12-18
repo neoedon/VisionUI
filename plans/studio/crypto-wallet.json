@@ -1,0 +1,38 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Widget",
+          "children": [
+            {
+              "component": "AreaChart"
+            },
+            {
+              "component": "InlineSelect"
+            },
+            {
+              "component": "NumberValue"
+            }
+          ]
+        },
+        {
+          "component": "Widget",
+          "children": [
+            {
+              "component": "PieChart"
+            },
+            {
+              "component": "Table"
+            },
+            {
+              "component": "Switch"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

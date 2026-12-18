@@ -1,0 +1,53 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "AppLayout",
+      "children": [
+        {
+          "component": "SplitView"
+        },
+        {
+          "component": "ChatListView"
+        },
+        {
+          "component": "ChatConversation",
+          "children": [
+            {
+              "component": "ChatMessage"
+            },
+            {
+              "component": "PromptSuggestion"
+            },
+            {
+              "component": "ChatLoader"
+            },
+            {
+              "component": "ChatSource"
+            },
+            {
+              "component": "ChatMessageActions"
+            },
+            {
+              "component": "ChatAttachment"
+            }
+          ]
+        },
+        {
+          "component": "PromptInput",
+          "children": [
+            {
+              "component": "ModelSelector"
+            },
+            {
+              "component": "EmojiPicker"
+            },
+            {
+              "component": "DropZone"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

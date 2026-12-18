@@ -4,8 +4,19 @@
     "focusWidth": "--ds-focus-width",
     "focusOffset": "--ds-focus-offset",
     "focusColor": "--line-focus",
-    "padding": "--ds-space-3",
-    "duration": "--ds-duration-fast"
+    "padding": "--ds-space-1",
+    "duration": "--ds-duration-fast",
+    "borderRadius": "--ds-radius-2xl"
   },
-  "children": [{ "component": "SelectContent", "children": [{ "component": "SelectItem", "text": "Editor" }] }]
+  "children": [
+    {
+      "component": "SelectContent",
+      "children": [
+        {
+          "component": "SelectItem",
+          "text": "Editor"
+        }
+      ]
+    }
+  ]
 }

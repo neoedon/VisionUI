@@ -1,0 +1,406 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "AppLayout",
+      "children": [
+        {
+          "component": "Navbar",
+          "children": [
+            {
+              "component": "Button"
+            },
+            {
+              "component": "Select"
+            },
+            {
+              "component": "Dropdown"
+            }
+          ]
+        },
+        {
+          "component": "ToastProvider",
+          "children": [
+            {
+              "component": "Toast"
+            }
+          ]
+        },
+        {
+          "component": "SplitView",
+          "children": [
+            {
+              "component": "Resizable",
+              "children": [
+                {
+                  "component": "Navbar"
+                },
+                {
+                  "component": "Select",
+                  "children": [
+                    {
+                      "component": "SelectTrigger",
+                      "children": [
+                        {
+                          "component": "SelectValue"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "SelectContent",
+                      "children": [
+                        {
+                          "component": "SelectItem"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "ChatListView",
+                  "children": [
+                    {
+                      "component": "Avatar"
+                    },
+                    {
+                      "component": "Badge",
+                      "props": {
+                        "status": "primary",
+                        "variant": "solid"
+                      }
+                    },
+                    {
+                      "component": "Badge",
+                      "props": {
+                        "status": "warning",
+                        "variant": "soft"
+                      }
+                    },
+                    {
+                      "component": "EmptyState"
+                    }
+                  ]
+                },
+                {
+                  "component": "Avatar"
+                },
+                {
+                  "component": "Badge"
+                },
+                {
+                  "component": "CopyButton"
+                },
+                {
+                  "component": "ButtonGroup",
+                  "children": [
+                    {
+                      "component": "Button"
+                    }
+                  ]
+                },
+                {
+                  "component": "ChatConversation",
+                  "children": [
+                    {
+                      "component": "SearchField"
+                    },
+                    {
+                      "component": "ChatMessage",
+                      "children": [
+                        {
+                          "component": "Avatar"
+                        },
+                        {
+                          "component": "ChatAttachment"
+                        },
+                        {
+                          "component": "ChatMessageActions",
+                          "children": [
+                            {
+                              "component": "CopyButton"
+                            },
+                            {
+                              "component": "Button",
+                              "props": {
+                                "variant": "neutral",
+                                "mode": "ghost",
+                                "size": "xsmall"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "PromptInput",
+                  "children": [
+                    {
+                      "component": "Textarea"
+                    },
+                    {
+                      "component": "CloseButton"
+                    },
+                    {
+                      "component": "DropZone"
+                    },
+                    {
+                      "component": "ChatAttachment"
+                    },
+                    {
+                      "component": "Button",
+                      "props": {
+                        "variant": "primary",
+                        "mode": "solid",
+                        "size": "small"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "Button"
+                }
+              ]
+            },
+            {
+              "component": "DisclosureGroup",
+              "children": [
+                {
+                  "component": "Typography"
+                },
+                {
+                  "component": "CopyButton"
+                },
+                {
+                  "component": "Button",
+                  "props": {
+                    "variant": "neutral",
+                    "mode": "outline",
+                    "size": "small"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "Dialog",
+              "children": [
+                {
+                  "component": "DialogContent",
+                  "children": [
+                    {
+                      "component": "DialogHeader"
+                    },
+                    {
+                      "component": "DialogBody",
+                      "children": [
+                        {
+                          "component": "Form",
+                          "children": [
+                            {
+                              "component": "TextField"
+                            },
+                            {
+                              "component": "FieldError"
+                            },
+                            {
+                              "component": "Select"
+                            },
+                            {
+                              "component": "DatePicker"
+                            },
+                            {
+                              "component": "TimePicker"
+                            },
+                            {
+                              "component": "Button",
+                              "props": {
+                                "variant": "primary",
+                                "mode": "solid",
+                                "size": "small"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "Navbar"
+                    },
+                    {
+                      "component": "SearchField"
+                    },
+                    {
+                      "component": "ChatListView",
+                      "children": [
+                        {
+                          "component": "Avatar"
+                        },
+                        {
+                          "component": "Badge",
+                          "props": {
+                            "status": "primary",
+                            "variant": "solid"
+                          }
+                        },
+                        {
+                          "component": "Badge",
+                          "props": {
+                            "status": "warning",
+                            "variant": "soft"
+                          }
+                        },
+                        {
+                          "component": "EmptyState"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "PromptSuggestion"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "SearchField"
+                    },
+                    {
+                      "component": "PromptSuggestion"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "Form",
+                      "children": [
+                        {
+                          "component": "Select"
+                        },
+                        {
+                          "component": "Textarea"
+                        },
+                        {
+                          "component": "CopyButton"
+                        },
+                        {
+                          "component": "Button"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "Form",
+                      "children": [
+                        {
+                          "component": "TextField"
+                        },
+                        {
+                          "component": "Avatar"
+                        },
+                        {
+                          "component": "Button"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "CopyButton"
+                    },
+                    {
+                      "component": "Button"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

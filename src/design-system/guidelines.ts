@@ -13,7 +13,7 @@ export const aesthetic =
   "Quiet, precise and tactile, and card-based. Every screen is a very light grey canvas with content grouped into white cards; hairline strokes and generous whitespace do the rest, and color is reserved for intent (actions, status, focus) so it always means something. Depth comes from one crisp, small shadow rather than borders or heavy drop shadows. Typography does the heavy lifting: tight tracking, medium-weight labels and a clear size hierarchy.";
 
 export const concentricRule =
-  "Nested corners must share a center. At each evenly inset corner, the inner radius equals the outer radius minus the actual inset, down to zero. Never repeat a positive outer radius across a positive inset.";
+  "Dropdown lists must use one shared spacing step for viewport and scroll padding at every density. Keep the combined inset from the menu to the option within eight CSS pixels per side. Never add a second layer of padding. Nested corners must share a center. At each evenly inset corner, the inner radius equals the outer radius minus the actual inset, down to zero. Never repeat a positive outer radius across a positive inset.";
 
 export const labelRowRule =
   "Label rows must hug their content. The tallest item plus vertical padding sets the row height. Keep padding as type scales or wraps. On a single line, use one spacing token for the left item’s top, bottom and left insets, and one for the right item’s top, bottom and right insets. Preserve these rules in nested components, patterns and pages.";
@@ -168,13 +168,13 @@ message: flex items-center gap-(--ds-space-2) text-body-xs text-fg-muted [&_svg]
          focus-visible:ring-line-focus data-[state=open]:ring-line-focus active:scale-(--ds-press-scale)
          focus-visible:outline-(length:--ds-focus-width) focus-visible:outline-solid focus-visible:outline-offset-(--ds-focus-offset) focus-visible:outline-line-focus
          chevron: size-(--ds-icon-size) text-fg-muted, turns over while open: group-data-[state=open]:rotate-180 duration-(--ds-duration-fast) ease-tactile
-menu (select, dropdown): rounded-parent-2xl bg-floating shadow-menu
-         scrolling viewport: p-3 scroll-p-3 to keep keyboard focus visible at both ends
+menu (select, dropdown): shared MenuSurface with bg-floating shadow-menu. Start at rounded-parent-2xl and use a smaller parent radius step when two option corners cannot fit the row.
+         scrolling viewport: p-1 scroll-p-1 (one spacing step, maximum 8px on every side). Use the shared inward menu focus outline at both ends.
          origin-(--radix-select-content-transform-origin) animate-menu-in data-[state=closed]:animate-menu-out
          (--ds-duration-fast in, --ds-duration-exit out, from --ds-press-scale; reduced motion: motion-reduce:animate-menu-fade-in, fade only)
-item:    flex items-center gap-2 rounded-concentric-3 p-2 text-body-sm text-fg-muted not-first:mt-1
+item:    flex items-center gap-2 rounded-concentric-1 p-2 text-body-sm text-fg-muted not-first:mt-1
          highlighted: bg-hover text-fg       chosen: bg-selected text-fg, no tick; a highlight stays a step below chosen
-other floating layers (popover, combobox): rounded-parent-2xl bg-floating p-2 shadow-md
+combobox results use the same scrolling viewport and option corners as Select
 group label: px-2 py-1 text-overline-xs text-fg-subtle`,
   },
   {

@@ -1,0 +1,25 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "SearchField"
+        },
+        {
+          "component": "Kanban"
+        },
+        {
+          "component": "TextField"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Form"
+        }
+      ]
+    }
+  ]
+}

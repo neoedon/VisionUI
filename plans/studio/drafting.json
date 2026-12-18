@@ -1,0 +1,31 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Widget",
+      "children": [
+        {
+          "component": "RichTextEditor"
+        },
+        {
+          "component": "Markdown"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "ApprovalCard"
+        },
+        {
+          "component": "AgentProgress"
+        },
+        {
+          "component": "Reasoning"
+        },
+        {
+          "component": "Typography"
+        }
+      ]
+    }
+  ]
+}

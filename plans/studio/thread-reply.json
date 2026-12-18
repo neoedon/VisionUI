@@ -1,0 +1,11 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--primary-subtle",
+    "padding": "--ds-space-2",
+    "gap": "--ds-space-2",
+    "color": "--fg",
+    "fontSize": "--ds-text-body-sm",
+    "borderRadius": "--ds-radius-xl"
+  }
+}
