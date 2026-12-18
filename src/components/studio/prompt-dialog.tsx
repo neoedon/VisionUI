@@ -45,9 +45,9 @@ export function PromptDialog({ children, defaultTab = "prompt" }: { children: Re
                 <pre className="overflow-x-auto rounded-xl bg-subtle p-4 font-mono text-body-xs whitespace-pre-wrap break-all text-fg-muted ring-1 ring-inset ring-line">{command}</pre>
                 <ul className="list-disc space-y-2 pl-5 text-body-sm text-fg-muted">
                   <li>Saves the same rules as the prompt to <code className="font-mono">.claude/skills/visionui/SKILL.md</code>.</li>
-                  <li>Your agent loads it whenever it works on UI, so you don&apos;t have to paste the prompt each time.</li>
+                  <li>The skill covers both new interfaces and changes to existing projects.</li>
                   <li>For Codex, Cursor and other agents, save it to <code className="font-mono">.agents/skills/visionui/SKILL.md</code> instead.</li>
-                  <li>Run it again after changing your settings to update it.</li>
+                  <li>Run the command again to refresh an installed copy after settings or VisionUI guidance change.</li>
                 </ul>
               </div>
             </TabsContent>

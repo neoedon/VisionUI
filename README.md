@@ -44,6 +44,8 @@ Use **Export JSON** in a component panel for that component, or **Export → JSO
 
 **Label rows hug their content.** The tallest text line box, wrapped label, count or icon sets the content height. Preserve the vertical insets as type scales. For a single line, measure from the row's inner edges to each content box independently. The left item needs equal top, bottom and left insets. The right item needs equal top, bottom and right insets. Keep these rules at every nesting level in components, patterns and pages.
 
+**Leave room inside colored backgrounds.** For visible fills and tints other than pure black or pure white, keep at least 2 CSS pixels on every side between the inner border (or fill edge) and the content layout box. Include text line boxes, counts and icons. Use approved spacing tokens and recheck at each density, type scale and interaction state.
+
 **Align across components.** Share a layout column and spacing for items on the same axis. In [Foundations](http://127.0.0.1:3000/#foundations/color/native), check that the logo and workspace icons stay centered on the same vertical axis as density changes. Adjust Type scale and verify that the Stroke row follows the rendered line height.
 
 **Check adjacent elements.** Measure both leading and trailing icon gaps, including controls nested inside cards. At the default density, [Share](http://127.0.0.1:3000/#components/tooltip) uses a 12 px gap and the small Export JSON button uses 8 px. Keep at least 4 px between small buttons’ icons and labels at every density.
@@ -95,7 +97,7 @@ Copy the rules for the installed design system. Agents return declarative JSON p
 
 ### Option 3: Use the generated skill
 
-The Skill tab gives a command for your host. The default copy in `skills/visionui/SKILL.md` includes the policy from `src/design-system/ai-policy.ts` and the geometry guidance from `guidelines.ts` through `prompt.ts`. Run `pnpm check:foundations` to check component references, property restrictions and generated bindings. Run `pnpm skill` to refresh the default skill.
+The Skill tab gives a command for your host. Rerun it to refresh an installed copy when the guidance or settings change. Both the skill and copied prompts cover new work and migrations, with separate checks for components, composed patterns and complete tasks. The default copy in `skills/visionui/SKILL.md` includes the policy from `src/design-system/ai-policy.ts` and the geometry guidance from `guidelines.ts` through `prompt.ts`. Run `pnpm check:foundations` to check component references, property restrictions and generated bindings. Run `pnpm skill` to refresh the default skill.
 
 ## Running the studio locally
 
@@ -151,7 +153,7 @@ VisionUI is a standard Next.js app (`pnpm build` then `pnpm start`), so it runs 
 - Change `siteUrl` and `repoUrl` in `src/design-system/guidelines.ts`.
 - Remove or replace the Plausible analytics tag in `src/app/layout.tsx`. It currently reports to cards.uidesigncourse.com.
 
-Every response sends `Cache-Control` headers, so a CDN in front can serve almost all traffic: pages are static, and `/r/*` and `/skill/*` are pure functions of the URL.
+Pages are static. Registry responses support CDN caching. Skill downloads require revalidation because instructions can change while the theme URL stays the same.
 
 ## Contributing
 

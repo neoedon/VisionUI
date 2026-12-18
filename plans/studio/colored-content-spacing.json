@@ -1,0 +1,15 @@
+{
+  "kind": "component",
+  "tokens": {
+    "padding": "--ds-space-1",
+    "fontSize": "--ds-text-overline-2xs"
+  },
+  "children": [
+    { "component": "Badge", "props": { "variant": "soft", "status": "success" } },
+    { "component": "Badge", "props": { "variant": "soft", "status": "warning" } },
+    { "component": "Badge", "props": { "variant": "solid", "status": "primary" } },
+    { "component": "Badge", "props": { "variant": "tint", "status": "info" } },
+    { "component": "Button", "props": { "variant": "primary", "mode": "solid", "size": "small" } },
+    { "component": "Button", "props": { "variant": "danger", "mode": "soft", "size": "xxsmall" } }
+  ]
+}

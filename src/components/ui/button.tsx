@@ -37,6 +37,9 @@ const buttonBase = cva(
       iconOnly: { true: "px-0 not-disabled:[&_svg]:text-fg-muted has-[>svg:first-child]:pl-0 active:scale-(--ds-icon-press-scale) disabled:opacity-40", false: "active:scale-(--ds-press-scale)" },
     },
     compoundVariants: [
+      // Allow colored controls to grow when type or icons outgrow the preset size.
+      { variant: ["primary", "danger"], mode: ["solid", "soft", "outline", "ghost"], class: "min-h-min py-(--ds-space-1)" },
+      { variant: ["primary", "danger"], iconOnly: true, class: "min-w-min px-(--ds-space-1) has-[>svg:first-child]:pl-(--ds-space-1)" },
       // primary
       { variant: "primary", mode: "solid", class: cn("bg-primary-action text-primary-foreground shadow-primary hover:bg-primary-action-hover", solidDisabledDark) },
       { variant: ["primary", "neutral", "danger"], mode: "solid", iconOnly: true, class: "not-disabled:[&_svg]:text-inherit" },

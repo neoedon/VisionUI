@@ -5,6 +5,6 @@ import { generatePrompt } from "./prompt";
 
 /** The prompt as an Agent Skill: a SKILL.md an agent loads whenever it works on UI. */
 export function generateSkill(config: ThemeConfig, components: ComponentSettings = {}) {
-  const description = `Produces read-only ${systemName} component, pattern and page plans using registered components and semantic bindings.`;
+  const description = `Use for new ${systemName} interfaces and migrations of existing products. Plan components, patterns and pages with read-only Foundations and review behavior across states, languages and screen sizes.`;
   return `---\nname: visionui\ndescription: ${description}\n---\n\n${generatePrompt(config, components)}`;
 }

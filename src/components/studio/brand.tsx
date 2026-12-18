@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/c
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldMessage, Label } from "@/components/ui/label";
 import { brandFields, brandText, brandTextLimit, type BrandField } from "@/design-system/brand-copy";
-import { alignmentRule, labelRowRule, primaryContrastExample, repoUrl, systemMark, systemName } from "@/design-system/guidelines";
+import { alignmentRule, coloredContentRule, labelRowRule, primaryContrastExample, repoUrl, systemMark, systemName } from "@/design-system/guidelines";
 import { brandFilename } from "@/design-system/theme-export";
 import { themeNameLimit } from "@/design-system/theme-library";
 import { semanticTokens } from "@/design-system/tokens";
@@ -221,7 +221,7 @@ function Guide() {
       <Group title="Concentric corners"><ConcentricCorners titled={false} /><Note title="Native">On supported SwiftUI platforms, use ConcentricRectangle. Its corners follow the enclosing shape, which can be the device edge or a custom container.</Note></Group>
       <Group title="Color usage">
         <div className="grid gap-(--ds-space-3) @xl/stage:grid-cols-2">
-          <Note title="Actions and surfaces">Use the action color with its matching foreground. Check contrast again in dark mode and on hover. Click a swatch to copy its variable.</Note>
+          <Note title="Actions and surfaces">{coloredContentRule} Use the action color with its matching foreground. Check contrast again in dark mode and on hover. Click a swatch to copy its variable.</Note>
           <Note title="Primary contrast">{primaryContrastExample}</Note>
         </div>
         <BrandColors />

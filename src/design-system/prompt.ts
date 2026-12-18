@@ -2,25 +2,29 @@ import type { ComponentSettings } from "@/lib/component-options";
 import { settingsPrompt } from "./component-settings";
 import { gradientGroups } from "@/lib/gradients";
 import { densities, fontStylesheets, radiusStopNumber, radiusStops, resolveHeadingWeight, scaleFor, spacingFor, type ThemeConfig } from "./config";
-import { aesthetic, alignmentRule, colorRules, concentricRule, doAndDont, labelRowRule, primaryContrastGuidance, principles, recipes, systemName } from "./guidelines";
+import { aesthetic, alignmentRule, coloredContentRule, colorRules, concentricRule, doAndDont, labelRowRule, primaryContrastGuidance, principles, recipes, systemName } from "./guidelines";
 import { tailwindTheme, typeScale } from "./theme";
 import { generateThemeCss, primaryFor, radiusScale, shadowLevels, shadowValue } from "./tokens";
 import { aiContract, examples } from "./ai-policy";
+import { workflowGuidance, type ProjectMode } from "./workflow-guidance";
 
 // AI consumers receive names and capabilities, never source values.
 export function generatePrompt(config: ThemeConfig, components: ComponentSettings = {}, target?: {
-  kind: "page" | "pattern"; name: string; native: boolean;
+  kind: "page" | "pattern"; name: string; native: boolean; project?: ProjectMode;
 }) {
   const task = target
     ? `Compose the ${systemName} ${target.name} ${target.kind} for the ${target.native ? "Native-sized React" : "Web"} preview. Return a JSON plan of kind "${target.kind}" with children. Validate with pnpm check:ai before use.`
-    : 'Return a JSON plan only. Use kind "page" or "pattern" with children, or kind "component" with tokens and optional children.';
+    : 'Return a JSON plan only. Use kind "page" or "pattern" with children, or kind "component" with tokens and optional children. Validate with pnpm check:ai before use.';
   const settings = settingsPrompt(components);
   return `# ${systemName} — read-only design system
 Use the installed ${systemName} theme (${config.mode} mode). The maintainer owns all theme settings and raw values.
 ${aiContract.rules.map((rule) => "- " + rule).join("\n")}
 
+${workflowGuidance(target?.project)}
+
 Required geometry
 ${labelRowRule}
+${coloredContentRule}
 ${alignmentRule}
 ${concentricRule}
 Reuse approved components that already implement this behavior. The formula is a review criterion only. Never compute styles, bind spacing or type to a radius, or invent a token. Request maintainer support if the approved components cannot express the nesting.

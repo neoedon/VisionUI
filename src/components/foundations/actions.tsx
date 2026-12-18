@@ -5,7 +5,7 @@ import * as React from "react";
 import { Download, LockKeyhole, ShieldCheck } from "lucide-react";
 import { examples, validatePlan, aiContract } from "@/design-system/ai-policy";
 import { themeFilename, themeJson } from "@/design-system/theme-export";
-import { alignmentRule, concentricRule, labelRowRule } from "@/design-system/guidelines";
+import { alignmentRule, coloredContentRule, concentricRule, labelRowRule } from "@/design-system/guidelines";
 import { generateMaintainerReference, generatePrompt } from "@/design-system/prompt";
 import { tailwindTheme } from "@/design-system/theme";
 import { generateThemeCss } from "@/design-system/tokens";
@@ -89,6 +89,7 @@ export function AiSummary() {
       <div className="space-y-2">
         <h3 className="text-ui-sm">Required geometry</h3>
         <p className="text-body-sm text-fg-muted">{labelRowRule}</p>
+        <p className="text-body-sm text-fg-muted">{coloredContentRule}</p>
         <p className="text-body-sm text-fg-muted">{alignmentRule}</p>
         <p className="text-body-sm text-fg-muted">{concentricRule} Check the rendered component after changing radius or spacing.</p>
       </div>

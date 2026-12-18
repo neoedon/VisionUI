@@ -5,8 +5,11 @@ import { checkComponentUsage } from "./check-component-usage.mts";
 const { componentFile, fields, readComponentFile, resolveComponentClasses } = await import("../src/lib/component-options.ts");
 const { componentId, componentsFromId } = await import("../src/design-system/component-settings.ts");
 const { componentNames, componentPrompt } = await import("../src/design-system/component-docs.ts");
-const { defaultConfig } = await import("../src/design-system/config.ts");
+const { configId, defaultConfig } = await import("../src/design-system/config.ts");
 const { generatePrompt } = await import("../src/design-system/prompt.ts");
+const { coloredContentRule } = await import("../src/design-system/guidelines.ts");
+const { workflowGuidance } = await import("../src/design-system/workflow-guidance.ts");
+const { GET: downloadSkill } = await import("../src/app/skill/[item]/route.ts");
 const { generateSkill } = await import("../src/design-system/skill.ts");
 const { registryItem, registryFiles } = await import("../src/design-system/registry.ts");
 
@@ -74,7 +77,41 @@ for (const text of [
 ]) {
   assert.ok(text.includes(json));
   assert.ok(text.includes("read-only"));
+  assert.ok(text.includes(workflowGuidance()));
+  assert.ok(text.includes(coloredContentRule));
 }
+
+assert.match(coloredContentRule, /at least 2 CSS pixels on all four sides/);
+assert.match(coloredContentRule, /[Pp]ure black and pure white/);
+for (const target of [
+  { name: "Profile", kind: "page", native: false },
+  { name: "Travel", kind: "pattern", native: true },
+]) {
+  for (const project of ["new", "existing"]) {
+    const text = generatePrompt(defaultConfig, settings, { ...target, project });
+    assert.ok(text.includes(workflowGuidance(project)));
+    assert.equal(text.includes("Start a new project."), project === "new");
+    assert.equal(text.includes("Adapt the existing project."), project === "existing");
+    assert.ok(text.includes(coloredContentRule));
+  }
+}
+
+const dark = { ...defaultConfig, mode: "dark" };
+for (const [item, theme, choices] of [
+  ["visionui.md", defaultConfig, {}],
+  ["cards.md", defaultConfig, {}],
+  [configId(dark) + ".md", dark, shortcut],
+]) {
+  const url = new URL("https://example.test/skill/" + item);
+  if (Object.keys(choices).length) url.searchParams.set("c", componentId(choices));
+  const response = await downloadSkill(new Request(url), { params: Promise.resolve({ item }) });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Cache-Control"), /no-cache/);
+  const skill = await response.text();
+  assert.equal(skill, generateSkill(theme, choices));
+  assert.equal(skill.split("\n---\n\n")[1], generatePrompt(theme, choices));
+}
+
 const files = await registryFiles();
 const custom = registryItem(defaultConfig, files, settings);
 const original = registryItem(defaultConfig, files);

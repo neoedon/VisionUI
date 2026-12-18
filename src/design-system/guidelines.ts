@@ -15,6 +15,9 @@ export const aesthetic =
 export const concentricRule =
   "Dropdown lists must use one shared spacing step for viewport and scroll padding at every density. Keep the combined inset from the menu to the option within eight CSS pixels per side. Never add a second layer of padding. Nested corners must share a center. At each evenly inset corner, the inner radius equals the outer radius minus the actual inset, down to zero. Never repeat a positive outer radius across a positive inset.";
 
+export const coloredContentRule =
+  "On every visibly colored background, including tints and interaction states, leave at least 2 CSS pixels on all four sides. Pure black and pure white backgrounds are exempt from this minimum. Measure each side from the inner border or fill edge to the nearest content layout box, including text lines, numbers and icons. Zero inset is forbidden. Use approved spacing tokens, preserve larger insets and let the container grow. Recheck nested controls at every density and type scale.";
+
 export const labelRowRule =
   "Label rows must hug their content. The tallest item plus vertical padding sets the row height. Keep padding as type scales or wraps. On a single line, use one spacing token for the left item’s top, bottom and left insets, and one for the right item’s top, bottom and right insets. Preserve these rules in nested components, patterns and pages.";
 
@@ -49,6 +52,10 @@ export const principles = [
   {
     title: "Required · Label rows hug content",
     body: labelRowRule,
+  },
+  {
+    title: "Required · Padding on colored backgrounds",
+    body: coloredContentRule,
   },
   {
     title: "Required · Alignment across components",
@@ -130,6 +137,7 @@ medium:  h-(--ds-size-control) max-md:h-(--ds-size-touch) gap-(--ds-space-3) rou
 small:   h-(--ds-size-sm) gap-(--ds-space-2) rounded-button-sm px-4
 xsmall:  h-(--ds-size-xs) gap-(--ds-space-2) rounded-button-sm px-2
 xxsmall: h-(--ds-size-2xs) gap-(--ds-space-2) rounded-button-sm px-2
+primary and danger: allow the preset height to grow with min-h-min py-(--ds-space-1). Keep one step on each side of icon-only controls.
 leading icon: the icon side is tighter, has-[>svg:first-child]:pl-3
 primary/solid:   bg-primary-action text-primary-foreground shadow-primary hover:bg-primary-action-hover
                  icon-only SVGs inherit the foreground
@@ -230,7 +238,8 @@ line:      list flex gap-6 border-b border-line; trigger h-12 text-ui-sm text-fg
   },
   {
     name: "Badge & status",
-    code: `badge:   inline-flex h-5 items-center gap-(--ds-space-2) rounded-full px-2 text-ui-xs tabular-nums, in every size and at every radius
+    code: `badge:   inline-flex items-center gap-(--ds-space-2) rounded-full px-2 text-ui-xs tabular-nums
+         filled badges: h-auto py-(--ds-space-1), including small badges and counters
          tint (default): bg-{state}-line text-{state}-fg
          soft: bg-{state}-subtle text-{state}-fg shadow-badge (its edge is drawn from its own text color)
          neutral soft: bg-control text-fg-muted shadow-button (never a grey fill)

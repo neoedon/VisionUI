@@ -97,15 +97,38 @@ async (current) => {
         }),
       );
     await mockCopy();
+    const copied = () => p.evaluate(() => window.testCopy);
+    const verifyPrompt = (text, mode = "auto") => {
+      check(text.includes("Start a new project.") === (mode !== "existing"), "New project guidance");
+      check(text.includes("Adapt the existing project.") === (mode !== "new"), "Migration guidance");
+      check(text.includes("Three review passes") && text.includes("at least 2 CSS pixels"), "Review rules");
+    };
+    await b("Copy prompt", p.locator("main")).click();
+    verifyPrompt(await copied());
+    check((await copied()).includes("Validated reference structure"), "Page plan");
+    await b("Connect AI").click();
+    await b("Copy prompt", dialog).click();
+    const prompt = await copied();
+    verifyPrompt(prompt);
+    await dialog.getByRole("tab", { name: "Skill", exact: true }).click();
+    await b("Copy command", dialog).click();
+    const url = (await copied()).match(/https?:\/\/[^'\s]+/)?.[0];
+    check(url?.startsWith(origin + "/skill/"), "Skill download command");
+    const response = await p.request.get(url);
+    check(response.ok() && (await response.text()).endsWith("\n\n" + prompt), "Downloaded skill and prompt differ");
+    await key("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    results.push("Page prompt", "Connect AI prompt and skill");
     await b("Reuse").click();
     for (const [action, expected] of [
-      ["New project prompt", "Start a new project."],
-      ["Existing project prompt", "Adapt the existing project."],
+      ["New project prompt", "new"],
+      ["Existing project prompt", "existing"],
       ["Copy JSON plan", "page"],
     ]) {
       await b(action, dialog).click();
-      const value = await p.evaluate(() => window.testCopy);
-      check(expected === "page" ? JSON.parse(value).kind === "page" : value.includes(expected), action);
+      const value = await copied();
+      if (expected === "page") check(JSON.parse(value).kind === "page", action);
+      else verifyPrompt(value, expected);
       results.push(action);
     }
     await key("Escape");

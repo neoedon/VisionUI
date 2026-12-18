@@ -62,7 +62,14 @@ type BadgeVariantOptions = {
 /** Accepts the VisionUI variants (solid, tint, soft, outline + status) and the stock shadcn ones (default, secondary, destructive, outline, ghost, link). */
 function badgeVariants({ size, variant, status, className }: BadgeVariantOptions = {}) {
   const r = resolveBadge(variant, status);
-  return cn(badgeBase({ size, variant: r.variant }), tones[r.status][r.variant], r.extra, className);
+  const filled = r.variant !== "outline" && variant !== "ghost" && variant !== "link";
+  return cn(
+    badgeBase({ size, variant: r.variant }),
+    tones[r.status][r.variant],
+    r.extra,
+    filled && "h-auto py-(--ds-space-1)",
+    className,
+  );
 }
 
 function Badge({

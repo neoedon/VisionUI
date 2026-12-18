@@ -13,9 +13,10 @@ import { temporalDocs } from "./docs/dates";
 import type { ComponentSettings } from "@/lib/component-options";
 import { settingsPrompt } from "./component-settings";
 import { aiContract } from "./ai-policy";
+import { workflowGuidance } from "./workflow-guidance";
 import type { Section } from "./catalog";
 import type { Mode } from "./config";
-import { alignmentRule, concentricRule, labelRowRule, primaryContrastGuidance, systemName } from "./guidelines";
+import { alignmentRule, coloredContentRule, concentricRule, labelRowRule, primaryContrastGuidance, systemName } from "./guidelines";
 
 // This order is shared by the index, the navigation rail and both pagers.
 export const componentGroups = {
@@ -278,7 +279,7 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
   Badge: {
     description: "Attach a compact category, count or state to nearby content.",
     source: "badge", parts: ["Badge"],
-    anatomy: "Badge wraps its label in a compact pill. Turn on dot to add a leading status marker.",
+    anatomy: "Filled badges grow with their text or icon and keep one spacing step above and below the content. Turn on dot to add a leading status marker.",
     code: '<Badge status="success" variant="tint">Published</Badge>',
     customize: "Choose status for meaning and variant for emphasis. Include the meaning in the text so the label works without color.",
     foundations: ["Color", "Typography", "Elevation"],
@@ -449,7 +450,9 @@ export function componentPrompt(name: ComponentName, mode: Mode, native: boolean
     doc.anatomy,
     ...(Object.keys(components).length ? [settingsPrompt(components)] : []),
     ...aiContract.rules,
+    workflowGuidance(),
     labelRowRule,
+    coloredContentRule,
     alignmentRule,
     concentricRule,
     "Use built-in treatments only. Never calculate or override styles.",

@@ -39,6 +39,20 @@ async (current) => {
           (side) => c["padding" + side] + " " + c["border" + side + "Width"] + " " + c["border" + side + "Color"],
         );
       });
+      const badges = all("[data-slot=thread-heading] [data-slot=badge], [data-slot=thread-row] [data-slot=badge]");
+      const padded = badges.length > 0 && badges.every((badge) => {
+        const style = getComputedStyle(badge);
+        const step = parseFloat(style.getPropertyValue("--ds-space-1"));
+        const { width, height } = badge.getBoundingClientRect();
+        const singleDigit = badge.dataset.variant === "solid" && /^\d$/.test(badge.lastChild.textContent);
+        return (
+          ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(style["padding" + side]) >= 2) &&
+          parseFloat(style.paddingTop) === step &&
+          style.paddingTop === style.paddingBottom &&
+          Math.abs(height - (parseFloat(style.lineHeight) + 2 * step)) < 1 &&
+          (!singleDigit || Math.abs(width - height) < 1)
+        );
+      });
       const selected = all("[data-slot=thread-row][aria-current=true]").length;
       const headings = all("[data-slot=queue-heading],[data-slot=thread-heading],[data-slot=inspector-heading]").map(
         (e) => {
@@ -52,6 +66,7 @@ async (current) => {
         overflow,
         line,
         selected,
+        padded,
         uniform: rows.every((row) => new Set(row).size === 1),
         headings,
         log: log?.clientHeight,
@@ -63,6 +78,7 @@ async (current) => {
       !stats.overflow.length &&
         new Set(stats.line).size <= 1 &&
         stats.uniform &&
+        stats.padded &&
         stats.selected <= 1 &&
         Math.max(...stats.headings) - Math.min(...stats.headings) < 1 &&
         (!stats.edit || stats.edit < stats.bottom) &&
@@ -152,6 +168,24 @@ async (current) => {
       for (const n of ["Base unit", "Type scale"]) await panel.getByRole("slider", { name: n, exact: true }).press(key);
       await panel.getByRole("radio", { name: "Radius " + (key === "Home" ? 0 : 16) + "px", exact: true }).click();
     };
+    // Cross the independent scales. A fixed small button used to have no room above its text here.
+    await set("Home");
+    await panel.getByRole("slider", { name: "Type scale", exact: true }).press("End");
+    await b("展开案例").click();
+    await b("返回 Vision UI").waitFor();
+    await check("Minimum spacing with maximum type");
+    assert(
+      await b("发送给客户").evaluate((el) => {
+        const style = getComputedStyle(el);
+        const content = Math.max(parseFloat(style.lineHeight), el.querySelector("svg").getBoundingClientRect().height);
+        return (
+          ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(style["padding" + side]) >= 2) &&
+          (el.getBoundingClientRect().height - content) / 2 >= 2
+        );
+      }),
+      "Primary content touches an edge",
+    );
+    await b("返回 Vision UI").click();
     for (const key of ["Home", "End"]) {
       await set(key);
       await check(key + " embedded");

@@ -128,7 +128,7 @@ function ConversationIdentity({name, avatar, info, status,photo}:{
   return <>
     {photo?<Avatar size="default" src={photo} alt={name}/>:<ThreadAvatar name={avatar ?? name} large={!avatar}/>}
     <div className="grid min-w-0 grid-cols-1">
-      <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2) [&>[data-slot=badge]]:h-auto">
+      <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2)">
         <span className="truncate text-ui-md">{name}</span>
         {status}
       </div>
@@ -232,15 +232,20 @@ function ThreadQueue({ threads, label, value, defaultValue = "", onValueChange, 
             <span className="grid min-w-0 flex-1 grid-cols-1 gap-(--ds-space-1)">
               <span className="flex min-w-0 items-center gap-(--ds-space-2)">
                 <span className="truncate text-ui-md">{t.title}</span>
-                {!!t.unread && <Badge status="primary" variant="solid" size="small" className={cn("h-auto min-w-max px-(--ds-space-1) text-ui-xs",t.unread < 10 && "aspect-square")}>
-                  <span className="sr-only">{unreadLabel} </span>{t.unread}
-                </Badge>}
+                {!!t.unread && (
+                  // Size single digits from the padded line height, then allow longer counts to widen.
+                  <span className="flex shrink-0 flex-col">
+                    <Badge status="primary" variant="solid" size="small" className={cn("min-w-max px-(--ds-space-1)", t.unread < 10 && "aspect-square")}>
+                      <span className="sr-only">{unreadLabel} </span>{t.unread}
+                    </Badge>
+                  </span>
+                )}
                 <span className="ms-auto shrink-0 text-body-xs text-fg-muted tabular-nums">{t.time}</span>
               </span>
               {t.preview && <span className="truncate text-body-sm text-fg-muted">{t.preview}</span>}
               {t.detail && <span className="flex flex-wrap items-center gap-(--ds-space-2) pt-(--ds-space-1) text-body-xs text-fg-muted">
                 {t.detail}
-                {t.wait && <Badge status="warning" variant="soft" size="small" className="h-auto text-ui-xs">{t.wait}</Badge>}
+                {t.wait && <Badge status="warning" variant="soft" size="small" className="text-ui-xs">{t.wait}</Badge>}
                 {t.owner && <span className="ms-auto inline-flex items-center gap-(--ds-space-1)"><UserRound className="size-(--ds-icon-size)"/>{t.owner}</span>}
               </span>}
             </span>

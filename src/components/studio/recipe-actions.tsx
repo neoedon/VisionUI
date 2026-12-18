@@ -6,6 +6,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody } from "@/components/ui/dialog";
 import { Typography } from "@/components/ui/surface";
 import { generatePrompt } from "@/design-system/prompt";
+import type { ProjectMode } from "@/design-system/workflow-guidance";
 import { validatePlan } from "@/design-system/ai-policy";
 import support from "../../../plans/studio/customer-support.json";
 import queue from "../../../plans/studio/conversation-queue.json";
@@ -52,18 +53,14 @@ for (const { plan } of examples.values()) validatePlan(plan);
 export function RecipeActions({ view, kind }: { view: View; kind: "page" | "pattern" }) {
   const { config, components } = useTheme();
   const example = examples.get(view.item);
-  function prompt(adapt = false) {
-    const base = generatePrompt(config, components, { kind, name: view.item, native: view.native });
-    const task = adapt
-      ? "Adapt the existing project. Inspect all entry points and repeated instances first. Preserve existing permissions, URLs, state ownership, keyboard shortcuts, submissions, data formats, loading and failure paths. Map each role to one shared component and replace one workflow at a time. Check equivalent behavior with the same fixtures before and after."
-      : "Start a new project. Model the workflow, its owners and its empty, busy, failure and completed states. Compose from the installed controls, then reuse those patterns across pages.";
+  function prompt(project: ProjectMode = "auto") {
+    const base = generatePrompt(config, components, { kind, name: view.item, native: view.native, project });
+    if (!example) return base;
     return [
       base,
-      task,
-      "Use one structure for all locales. Check theme, type scale, spacing, corners, long content, narrow containers, keyboard focus, overlays and selection after composition. Keep host events and data outside the plan. Use only registered names and permitted props.",
-      ...(example
-        ? [example.behavior, "Validated reference structure for this view", JSON.stringify(example.plan)]
-        : []),
+      example.behavior,
+      "Validated reference structure for this view",
+      JSON.stringify(example.plan),
       "Return only the JSON plan. Run pnpm check:ai before use.",
     ].join("\n\n");
   }
@@ -84,7 +81,7 @@ export function RecipeActions({ view, kind }: { view: View; kind: "page" | "patt
           <DialogBody>
             <Typography>Start with the workflow and compose it from the installed components.</Typography>
             <CopyButton
-              text={() => prompt()}
+              text={() => prompt("new")}
               label="New project prompt"
               variant="neutral"
               mode="outline"
@@ -94,7 +91,7 @@ export function RecipeActions({ view, kind }: { view: View; kind: "page" | "patt
               Keep the existing behavior and permissions. Review every place that uses the same controls.
             </Typography>
             <CopyButton
-              text={() => prompt(true)}
+              text={() => prompt("existing")}
               label="Existing project prompt"
               variant="neutral"
               mode="outline"
