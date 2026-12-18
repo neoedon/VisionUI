@@ -11,7 +11,7 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer grid size-4 shrink-0 place-items-center rounded-xs bg-surface shadow-xs",
+        "peer grid size-4 shrink-0 grid-cols-1 grid-rows-1 place-items-center p-(--ds-space-1) rounded-xs bg-surface shadow-xs",
         "ring-1 ring-inset ring-line-strong transition duration-(--ds-duration-normal) ease-out",
         focus,
         "hover:ring-line-focus/40",
@@ -23,11 +23,11 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator className="text-primary-foreground">
+      <CheckboxPrimitive.Indicator className="grid size-full place-items-center text-primary-foreground [&>svg]:size-full!">
         {props.checked === "indeterminate" ? (
-          <svg viewBox="0 0 10 2" className="w-2" fill="none"><path d="M1 1h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+          <svg viewBox="0 0 10 2" fill="none"><path d="M1 1h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         ) : (
-          <svg viewBox="0 0 10 8" className="w-3" fill="none"><path d="M1 4.2 3.6 6.8 9 1.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg viewBox="0 0 10 8" fill="none"><path d="M1 4.2 3.6 6.8 9 1.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

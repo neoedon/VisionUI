@@ -16,7 +16,8 @@ const solidDisabledDark = "dark:disabled:bg-control dark:disabled:text-fg-disabl
 
 const buttonBase = cva(
   [
-    "group relative inline-flex shrink-0 items-center justify-center whitespace-nowrap",
+    // Rest, selection and hover share the same geometry, including nested toggles.
+    "group relative inline-flex min-h-min shrink-0 items-center justify-center py-(--ds-space-1) whitespace-nowrap",
     focus,
     "transition-[color,background-color,box-shadow,filter,scale] duration-(--ds-duration-fast) ease-tactile",
     "[&_svg]:pointer-events-none [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
@@ -34,12 +35,9 @@ const buttonBase = cva(
       },
       // The squeeze gets deeper as the target gets smaller.
       flat: { true: "", false: "" },
-      iconOnly: { true: "px-0 not-disabled:[&_svg]:text-fg-muted has-[>svg:first-child]:pl-0 active:scale-(--ds-icon-press-scale) disabled:opacity-40", false: "active:scale-(--ds-press-scale)" },
+      iconOnly: { true: "min-w-min px-(--ds-space-1) not-disabled:[&_svg]:text-fg-muted has-[>svg:first-child]:pl-(--ds-space-1) active:scale-(--ds-icon-press-scale) disabled:opacity-40", false: "active:scale-(--ds-press-scale)" },
     },
     compoundVariants: [
-      // Allow colored controls to grow when type or icons outgrow the preset size.
-      { variant: ["primary", "danger"], mode: ["solid", "soft", "outline", "ghost"], class: "min-h-min py-(--ds-space-1)" },
-      { variant: ["primary", "danger"], iconOnly: true, class: "min-w-min px-(--ds-space-1) has-[>svg:first-child]:pl-(--ds-space-1)" },
       // primary
       { variant: "primary", mode: "solid", class: cn("bg-primary-action text-primary-foreground shadow-primary hover:bg-primary-action-hover", solidDisabledDark) },
       { variant: ["primary", "neutral", "danger"], mode: "solid", iconOnly: true, class: "not-disabled:[&_svg]:text-inherit" },
@@ -142,8 +140,8 @@ function Button({ className, variant, mode, size, iconOnly, flat, asChild, layou
         !iconOnly && !layout && (size === "small" || size === "medium" || !size) && "has-[>svg:last-child]:pr-(--ds-space-3)",
         layout === "rail" && "h-auto flex-col rounded-xl px-(--ds-space-2) py-(--ds-space-3) text-ui-xs aria-[current=page]:bg-raised aria-[current=page]:shadow-sm aria-[current=page]:hover:bg-control-hover lg:aspect-square lg:p-0 [&_svg]:size-(--ds-icon-field)",
         layout === "row" && "aria-[current=page]:bg-selected aria-[current=page]:text-fg w-full justify-between rounded-lg p-(--ds-space-2) has-[>svg:first-child]:pl-(--ds-space-2) aria-[current=location]:bg-selected aria-[current=location]:text-fg",
-        layout === "content" && "p-0 text-fg has-[>svg:first-child]:pl-0",
-        layout === "stack" && "flex-col items-stretch justify-start p-0 text-fg has-[>svg:first-child]:pl-0",
+        layout === "content" && "px-0 text-fg has-[>svg:first-child]:pl-0 has-[>svg:last-child]:px-(--ds-space-1)",
+        layout === "stack" && "flex-col items-stretch justify-start p-(--ds-space-1) text-fg has-[>svg:first-child]:pl-(--ds-space-1)",
         className,
         defaults,
       )}

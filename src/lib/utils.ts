@@ -22,6 +22,12 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// Flat groups only need an inset when their settings paint a background.
+// Keep existing roomier component styles and explicit Padding settings.
+export function surfaceClasses(base: string, defaults?: string, className?: string) {
+  return cn(base, defaults?.includes("bg-") && "p-(--ds-space-1)", className, defaults);
+}
+
 export const focus = "outline-none focus-visible:outline-solid focus-visible:outline-(length:--ds-focus-width) focus-visible:outline-offset-(--ds-focus-offset) focus-visible:outline-line-focus";
 
 // An inward offset keeps keyboard focus inside the scrolling menu even with

@@ -246,7 +246,7 @@ function Resizable({ label, first, second, value, defaultValue = 40, onValueChan
             adjust((100 * (position - padding)) / (rect.width - 2 * padding));
           }}
           className={cn(
-            "hidden shrink-0 cursor-col-resize touch-none items-center justify-center rounded-md bg-subtle text-fg-muted hover:bg-hover active:bg-selected @md/panes:flex",
+            "hidden shrink-0 cursor-col-resize touch-none items-center justify-center rounded-md bg-subtle px-(--ds-space-1) text-fg-muted hover:bg-hover active:bg-selected @md/panes:flex",
             focus,
             workspace?.solo && "hidden!",
             workspace && "row-span-2 rounded-none bg-canvas @max-2xl/panes:hidden! focus-visible:z-10",

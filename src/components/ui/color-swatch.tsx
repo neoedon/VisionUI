@@ -30,7 +30,13 @@ function ColorSwatch({
       role={label ? "img" : undefined}
       aria-label={label}
       data-slot="color-swatch"
-      className={cn("block size-6 shrink-0 rounded-md", swatchEdge, className, defaults)}
+      className={cn(
+        "block size-6 shrink-0 rounded-md",
+        swatchEdge,
+        children && "grid grid-cols-1 grid-rows-1 place-items-center p-(--ds-space-1) [&>svg]:max-h-full [&>svg]:max-w-full",
+        className,
+        defaults,
+      )}
       style={{ backgroundColor: value, backgroundImage: image }}
     >
       {children}
@@ -76,11 +82,13 @@ function ColorSwatchPicker({
             mode="ghost"
             disabled={disabled}
             aria-label={label + " " + hex}
+            // The swatch paints the full target and owns the inset around the check.
+            className="p-0"
             tooltip={hex}
             aria-pressed={active}
             onClick={() => setSelected(hex)}
           >
-            <ColorSwatch value={hex} className="grid size-full place-items-center rounded-full">
+            <ColorSwatch value={hex} className="size-full rounded-full">
               {active && <Check className={wcagContrast(hex, "white") >= 3 ? "text-white" : "text-black"} />}
             </ColorSwatch>
           </Button>

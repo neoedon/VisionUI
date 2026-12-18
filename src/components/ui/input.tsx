@@ -10,7 +10,7 @@ const inputWrapper = cva(
     "group relative flex w-full items-center bg-field text-fg shadow-field",
     "ring-(length:--ds-stroke) ring-inset ring-field-line transition duration-(--ds-duration-normal) ease-out",
     // Leave room for either slot without changing the embedded control's own padding.
-    "min-h-min [&>:not(input)]:my-(--ds-space-1)",
+    "min-h-min py-(--ds-space-1)",
     "hover:ring-line-strong",
     "has-[>input:focus-visible]:outline-solid has-[>input:focus-visible]:outline-(length:--ds-focus-width) has-[>input:focus-visible]:outline-offset-(--ds-focus-offset) has-[>input:focus-visible]:outline-line-focus",
     "focus-within:ring-line-focus!",
@@ -53,7 +53,7 @@ function Input({ className, wrapperClassName, size, hasError, leading, trailing,
       {leading}
       <input
         className={cn(
-          "h-full w-full min-w-0 bg-transparent text-body-sm text-fg outline-none",
+          "min-h-min w-full min-w-0 self-stretch bg-transparent text-body-sm text-fg outline-none",
           "placeholder:text-fg-subtle group-hover:placeholder:text-fg-muted disabled:text-fg-disabled disabled:placeholder:text-fg-disabled",
           className,
           text,

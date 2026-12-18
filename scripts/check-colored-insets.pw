@@ -1,0 +1,341 @@
+async (current) => {
+  // Run against a live VisionUI tab with playwright-cli run-code --filename scripts/check-colored-insets.pw.
+  // All edits stay in this temporary browser context, including the two primary colors.
+  const { origin, searchParams } = new URL(current.url());
+  const profile = searchParams.get("insets");
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1600, height: 1050 }, reducedMotion: "reduce" });
+  const p = await ctx.newPage();
+  const errors = [],
+    results = [];
+  p.on("pageerror", (error) => errors.push(error.message));
+  p.setDefaultTimeout(35000);
+  const panel = p.locator("#studio-controls");
+  const go = (path) => p.goto(origin + "/#" + path, { waitUntil: "domcontentloaded" });
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  try {
+    await go("patterns/all-patterns");
+    const names = async (tab) => {
+      const buttons = p.getByRole("navigation", { name: tab + " sections", exact: true }).getByRole("button");
+      await buttons.first().waitFor();
+      return buttons.allTextContents();
+    };
+    const patterns = await names("Patterns");
+    await go("pages/customer-support");
+    const pages = await names("Pages");
+    await go("components/all-components");
+    const [, ...components] = await names("Components");
+    if (components.length < 183 || patterns.length < 15 || pages.length < 11) throw Error("Incomplete navigation");
+    const counts = [components.length, patterns.length, pages.length];
+    const routes = { components: ["All components", ...components], patterns, pages };
+    await go("pages/customer-support");
+    await button("展开案例").waitFor();
+    for (const mode of ["Light", "Dark"]) {
+      await button(mode + " --primary").click();
+      const field = p.getByRole("textbox", { name: "Hex color" });
+      await field.fill("#FF3B0F");
+      await field.press("Enter");
+      await field.press("Escape");
+      await p.locator("[data-slot=popover]").waitFor({ state: "hidden" });
+    }
+    for (const density of ["Default", "Compact", "Spacious", "Tinted"]) {
+      if (profile && profile !== density) continue;
+      if (density === "Tinted") {
+        // Exercise every settings panel with an optional background, including the segmented tray.
+        const tinted = [
+          "Input",
+          "Textarea",
+          "Segmented control",
+          "Toolbar",
+          "Kbd",
+          "Surface",
+          "Status badge",
+          "Color field",
+          "Calendar",
+          "Range calendar",
+          "Date picker",
+          "Date range picker",
+          "Time picker",
+          "Date and time picker",
+          "Agenda",
+          "Popover",
+          "Card",
+        ];
+        for (const name of tinted) {
+          await go("components/" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+          const group = panel.getByRole("region", { name: name + " settings", exact: true });
+          const t = group.getByRole("combobox", {
+            name: name === "Segmented control" ? "Tray" : "Background",
+            exact: true,
+          });
+          await t.click();
+          await p.getByRole("option", { name: "--primary-subtle", exact: true }).click();
+          await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({ state: "hidden" });
+          await t.press("ArrowDown");
+          const pop = p.locator("[data-radix-popper-content-wrapper] [role=listbox]");
+          await pop.getByRole("option").first().waitFor();
+          await p.keyboard.press("Escape");
+          await pop.waitFor({ state: "hidden" });
+          await p.waitForFunction(() => document.activeElement.getAttribute("role") === "combobox");
+          if (!(await t.evaluate((el) => el === document.activeElement))) throw Error("Lost focus in " + name);
+        }
+      }
+      if (density !== "Default") {
+        await go("pages/customer-support");
+        await button("展开案例").waitFor();
+        for (const group of ["Typography", "Spacing", "Sizing", "Icons"]) {
+          const toggle = panel.locator('[data-section="' + group + '"] button[aria-expanded]').first();
+          if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+        }
+        for (const name of ["Base unit", "Type scale", "Small", "Extra small", "Mini", "Medium", "Button & select"]) {
+          const large = ["Type scale", "Button & select"].includes(name);
+          const key = (density !== "Spacious") === large ? "End" : "Home";
+          await panel.getByRole("slider", { name, exact: true }).press(key);
+        }
+      }
+      for (const mode of ["Light", "Dark"]) {
+        if (await button(mode).isVisible()) await button(mode).click();
+        await p.waitForFunction(
+          (dark) => document.documentElement.classList.contains("dark") === dark,
+          mode === "Dark",
+        );
+        for (const platform of ["web", "native"]) {
+          const summary = await p.evaluate(
+            async ({ routes, platform }) => {
+              const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+              const problems = {},
+                checked = {},
+                seen = [];
+              const sides = ["Top", "Right", "Bottom", "Left"];
+              function inspect(root, route) {
+                const candidates = [root, ...root.querySelectorAll("*")];
+                for (const el of candidates) {
+                  if (!(el instanceof HTMLElement) || !el.offsetWidth) continue;
+                  const field = el.matches("textarea,input:not([type=hidden])");
+                  if (!field && !el.childNodes.length) continue;
+                  const s = getComputedStyle(el);
+                  const bg = s.backgroundColor;
+                  if (bg === "rgba(0, 0, 0, 0)" || bg === "rgb(0, 0, 0)" || bg === "rgb(255, 255, 255)") continue;
+                  const [r, g, b, a = 1] = (bg.match(/[\d.]+/g) || []).map(Number);
+                  const slot = el.dataset.slot || el.closest("[data-slot]")?.dataset.slot || el.localName;
+                  // Include neutral controls too. Uncolored scaffolding, track fills and two-axis cursors
+                  // have no independent text or icon inset.
+                  const tagged = el.matches(
+                    "button,[role=option],[role=radio],[role=tab],[data-slot=badge],[data-slot=avatar],[data-slot=avatar-group-count],[data-slot=chip],[data-slot=trend-chip],[data-slot=status-badge],[data-slot=color-swatch],.bg-selected",
+                  );
+                  if (
+                    slot === "color-area" ||
+                    s.opacity === "0" ||
+                    !a ||
+                    (!tagged && r === g && g === b) ||
+                    s.visibility === "hidden"
+                  )
+                    continue;
+                  const rect = el.getBoundingClientRect();
+                  // Subtract the inner stroke as well as any layout border. Outer focus rings do not count.
+                  const rings = [...s.boxShadow.matchAll(/0px 0px 0px ([\d.]+)px inset/g)].map((m) => +m[1]);
+                  const edge = sides.map((side) => parseFloat(s["border" + side + "Width"]) + Math.max(0, ...rings));
+                  const space = [Infinity, Infinity, Infinity, Infinity];
+                  // Adjacent avatars can obscure an initial even when its own padding is correct.
+                  if (
+                    el.matches("[data-slot=avatar-group]>[data-slot=avatar]:has([data-slot=avatar-fallback])") &&
+                    el.nextElementSibling
+                  ) {
+                    const next = el.nextElementSibling.getBoundingClientRect();
+                    if (
+                      next.left < rect.right &&
+                      next.right > rect.left &&
+                      next.top < rect.bottom &&
+                      next.bottom > rect.top
+                    )
+                      throw Error("Overlapping initials in " + route);
+                  }
+                  const record = (box, line = box.height) => {
+                    if (!box.width || !box.height) return;
+                    const y = box.top + (box.height - line) / 2;
+                    const d = [y - rect.top, rect.right - box.right, rect.bottom - y - line, box.left - rect.left];
+                    for (let i = 0; i < 4; i++) space[i] = Math.min(space[i], d[i] - edge[i]);
+                  };
+                  function walk(node) {
+                    if (node.nodeType === Node.TEXT_NODE) {
+                      if (!node.textContent.trim()) return;
+                      const parent = node.parentElement,
+                        style = getComputedStyle(parent);
+                      const range = document.createRange();
+                      range.selectNodeContents(node);
+                      const boxes = range.getClientRects();
+                      for (const box of boxes) {
+                        // A Range only returns glyph bounds. Center the computed line box in a single-line flex/grid row.
+                        const line = parseFloat(style.lineHeight) || box.height;
+                        if (
+                          boxes.length === 1 &&
+                          (Math.abs(parent.getBoundingClientRect().height - line) < 0.01 ||
+                            (style.alignItems === "center" &&
+                              ["flex", "inline-flex", "grid", "inline-grid"].includes(style.display) &&
+                              style.paddingTop === style.paddingBottom &&
+                              style.flexDirection !== "column" &&
+                              style.flexWrap !== "wrap"))
+                        ) {
+                          const cr = parent.getBoundingClientRect();
+                          record(
+                            { top: cr.top, height: cr.height, left: box.left, right: box.right, width: box.width },
+                            line,
+                          );
+                        } else record(box, line);
+                      }
+                      return;
+                    }
+                    if (
+                      !(node instanceof Element) ||
+                      node.matches(
+                        ".sr-only,[hidden],[data-preview-background],[data-slot=chart-crosshair],[data-slot=chart-indicator],[data-slot=chart-legend-dot]",
+                      ) ||
+                      !node.getClientRects().length
+                    )
+                      return;
+                    const css = getComputedStyle(node);
+                    if (node.matches("input:not([type=hidden]),textarea")) {
+                      if (node.value || node.placeholder) {
+                        const box = node.getBoundingClientRect();
+                        const line = parseFloat(css.lineHeight);
+                        if (node.matches("textarea"))
+                          record({
+                            top: box.top + parseFloat(css.paddingTop),
+                            height: line,
+                            left: box.left + parseFloat(css.paddingLeft),
+                            right: box.right - parseFloat(css.paddingRight),
+                            width: box.width,
+                          });
+                        else record(box, line);
+                      }
+                      return;
+                    }
+                    if (
+                      css.visibility === "hidden" ||
+                      css.opacity === "0" ||
+                      ((css.clip !== "auto" || css.clipPath !== "none") &&
+                        node.clientWidth <= 1 &&
+                        node.clientHeight <= 1)
+                    )
+                      return;
+                    if (node.matches(".truncate") && node.scrollWidth > node.clientWidth) {
+                      record(node.getBoundingClientRect(), parseFloat(css.lineHeight));
+                      return;
+                    }
+                    if (
+                      node.matches("svg,[data-slot=avatar-badge],[data-slot=checkbox],[data-slot=switch]") ||
+                      (!node.childNodes.length &&
+                        css.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+                        node.matches("[data-slot=color-swatch],.rounded-full,[data-state=checked]"))
+                    ) {
+                      record(node.getBoundingClientRect());
+                      return;
+                    }
+                    // Scrollable children have a visible viewport. Off-screen rows do not enlarge the parent.
+                    if (
+                      (css.overflowY === "auto" && node.scrollHeight > node.clientHeight) ||
+                      (css.overflowX === "auto" && node.scrollWidth > node.clientWidth)
+                    ) {
+                      record(node.getBoundingClientRect());
+                      return;
+                    }
+                    for (const child of node.childNodes) walk(child);
+                  }
+                  if (field) {
+                    // Native editing surfaces do not expose their line boxes as ordinary DOM children.
+                    // Their scrollable text viewport must be inside all four strokes even when empty.
+                    for (const [i, side] of sides.entries()) {
+                      space[i] = parseFloat(s["padding" + side]) + parseFloat(s["border" + side + "Width"]) - edge[i];
+                    }
+                  } else {
+                    for (const child of el.childNodes) walk(child);
+                  }
+                  if (!Number.isFinite(space[0])) continue;
+                  checked[slot] = (checked[slot] || 0) + 1;
+                  if (Math.min(...space) < 2) {
+                    const key = slot + " " + [...el.classList].filter((c) => c.includes("bg-")).join(" ");
+                    const fail = (problems[key] ??= { count: 0, routes: [], min: 2 });
+                    fail.count++;
+                    if (!fail.routes.includes(route)) fail.routes.push(route);
+                    if (Math.min(...space) < fail.min) {
+                      fail.min = Math.min(...space);
+                      fail.example = [
+                        route,
+                        el.textContent.trim().slice(0, 36),
+                        bg,
+                        rect.width,
+                        rect.height,
+                        space,
+                        s.padding,
+                        el.className.slice(0, 140),
+                      ];
+                    }
+                  }
+                }
+              }
+              await document.fonts.ready;
+              for (const [section, names] of Object.entries(routes))
+                for (const name of names) {
+                  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                  const path = section + "/" + slug + (platform === "native" ? "/native" : "");
+                  location.hash = path;
+                  const detail = section === "components" && name !== "All components";
+                  const ready = () => {
+                    const main = document.querySelector("main");
+                    if (
+                      main?.dataset.platform !== platform ||
+                      main.querySelector("h2")?.textContent !== (name === "All components" ? "Components" : name)
+                    )
+                      return false;
+                    if (detail)
+                      return (
+                        main.querySelector('[data-topic=usage] [aria-label$=" preview background"]')?.ariaLabel ===
+                          name + " preview background" &&
+                        main.querySelector("[data-topic=examples] [data-preview-background]")
+                      );
+                    if (name === "All components")
+                      return main.querySelectorAll("[data-preview-background]").length === routes.components.length - 1;
+                    return main.querySelector("[data-slot=app-layout],section>div");
+                  };
+                  let n = 0;
+                  while (!ready() && n++ < 120) await frame();
+                  if (!ready())
+                    throw Error("Missing preview " + path + " " + document.querySelector("main h2")?.textContent);
+                  await frame();
+                  await frame();
+                  const main = document.querySelector("main");
+                  if (detail) {
+                    for (const demo of main.querySelectorAll("[data-preview-background]"))
+                      inspect(demo.nextElementSibling, path);
+                  } else inspect(main, path);
+                  seen.push(path);
+                }
+              return { count: seen.length, checked, problems };
+            },
+            { routes, platform },
+          );
+          results.push({ density, mode, platform, ...summary });
+        }
+      }
+    }
+    if (errors.length) throw Error(errors.slice(0, 4).join("\n"));
+    const expected = (profile ? 1 : 4) * 4;
+    if (
+      results.length !== expected ||
+      results.some((r) => r.count !== counts.reduce((sum, n) => sum + n, 1) || !r.checked.badge || !r.checked.checkbox)
+    )
+      throw Error("Incomplete checks for " + (profile || "all profiles"));
+    const failures = results.filter((r) => Object.keys(r.problems).length);
+    if (failures.length)
+      throw Error(
+        JSON.stringify(
+          failures.map(({ density, mode, platform, problems }) => ({ density, mode, platform, problems })),
+        ).slice(0, 5000),
+      );
+    return { counts, results };
+  } finally {
+    await ctx.close();
+  }
+}

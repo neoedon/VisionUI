@@ -106,7 +106,7 @@ function StatusBadge({ className, status = "neutral", ...props }: React.Componen
   return (
     <span
       data-slot="status-badge"
-      className={cn("inline-flex h-6 items-center gap-2 rounded-full bg-control px-2 text-ui-xs text-fg-muted tabular-nums shadow-button", className, defaults)}
+      className={cn("inline-flex items-center gap-2 rounded-full bg-control px-2 py-(--ds-space-1) text-ui-xs text-fg-muted tabular-nums shadow-button", className, defaults)}
       {...props}
     >
       <span className={cn("size-2 rounded-full", dot[status])} />

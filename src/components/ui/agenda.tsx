@@ -3,7 +3,7 @@
 import * as React from "react";
 import { formatDay, isDay, isTime } from "@/lib/civil-date";
 import { useControlState } from "@/lib/control-state";
-import { cn } from "@/lib/utils";
+import { surfaceClasses } from "@/lib/utils";
 import { Badge } from "./badge";
 import { CloseButton } from "./button";
 import { Calendar, useToday } from "./calendar";
@@ -53,7 +53,7 @@ function Agenda({
     <section
       aria-label="Daily agenda"
       data-slot="agenda"
-      className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
+      className={surfaceClasses("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
     >
       <Calendar
         view="week"

@@ -27,7 +27,7 @@ function SelectTrigger({ className, children, size: sizeProp = "medium", ...prop
       data-slot="select-trigger"
       className={cn(
         menuTriggerStyles,
-        "group flex w-full items-center gap-2 text-left text-body-sm text-fg",
+        "group flex min-h-min w-full items-center gap-2 py-(--ds-space-1) text-left text-body-sm text-fg",
         focus,
         "transition-[color,background-color,box-shadow,scale] duration-(--ds-duration-fast) ease-tactile [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
         "active:scale-(--ds-press-scale) disabled:pointer-events-none disabled:active:scale-100",

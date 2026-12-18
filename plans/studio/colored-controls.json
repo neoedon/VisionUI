@@ -1,0 +1,27 @@
+{
+  "kind": "component",
+  "tokens": { "padding": "--ds-space-1" },
+  "children": [
+    { "component": "Button", "props": { "variant": "neutral", "mode": "solid", "size": "xxsmall" } },
+    { "component": "ToggleButton" },
+    { "component": "Chip" },
+    { "component": "ColorSwatchPicker", "children": [{ "component": "ColorSwatch" }] },
+    { "component": "Checkbox" },
+    { "component": "Avatar", "children": [{ "component": "AvatarFallback" }] },
+    { "component": "AvatarGroup" },
+    { "component": "StatusBadge" },
+    { "component": "Calendar" },
+    { "component": "RangeCalendar" },
+    { "component": "DatePicker" },
+    { "component": "TimePicker" },
+    { "component": "DateRangePicker" },
+    { "component": "DateTimePicker" },
+    { "component": "Agenda" },
+    { "component": "Resizable" },
+    { "component": "Input" },
+    { "component": "PromptInput", "children": [{ "component": "Textarea" }] },
+    { "component": "ColorField" },
+    { "component": "SelectTrigger" },
+    { "component": "Card" }
+  ]
+}

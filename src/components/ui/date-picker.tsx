@@ -4,7 +4,7 @@ import * as React from "react";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { type DateSpan, formatDay, isDay, isTime } from "@/lib/civil-date";
 import { useControlState } from "@/lib/control-state";
-import { cn } from "@/lib/utils";
+import { surfaceClasses } from "@/lib/utils";
 import { Calendar, RangeCalendar, type CalendarOptions } from "./calendar";
 import { useComponentClass } from "./component-defaults";
 import { DateField, TimeField, type DateFieldProps, type TimeFieldProps } from "./date-field";
@@ -54,7 +54,7 @@ function DatePicker({
   const [open, show] = React.useState(false);
   const defaults = useComponentClass("Date picker");
   return (
-    <div data-slot="date-picker" className={cn("grid min-w-0", defaults)}>
+    <div data-slot="date-picker" className={surfaceClasses("grid min-w-0", defaults)}>
       <Popover open={open} onOpenChange={show}>
         <DateField
           label={label}
@@ -123,7 +123,7 @@ function DateRangePicker({
     show(next);
   }
   return (
-    <div data-slot="date-range-picker" className={cn("grid min-w-0 gap-(--ds-space-2)", defaults)}>
+    <div data-slot="date-range-picker" className={surfaceClasses("grid min-w-0 gap-(--ds-space-2)", defaults)}>
       <Label htmlFor={id}>{label}</Label>
       <div className="flex min-w-0 items-center gap-(--ds-space-1)">
         <Popover open={open} onOpenChange={toggle}>
@@ -197,7 +197,7 @@ function TimePicker({
     isTime(time) && allowed(time) ? time : initialHour + ":" + (options(initialHour)[0] ?? "00")
   ).split(":");
   return (
-    <div data-slot="time-picker" className={cn("grid min-w-0", defaults)}>
+    <div data-slot="time-picker" className={surfaceClasses("grid min-w-0", defaults)}>
       <Popover open={open} onOpenChange={show}>
         <TimeField
           {...field}
@@ -277,7 +277,7 @@ function DateTimePicker({
       role="group"
       aria-label={label}
       data-slot="date-time-picker"
-      className={cn("grid min-w-0 gap-(--ds-space-3)", defaults)}
+      className={surfaceClasses("grid min-w-0 gap-(--ds-space-3)", defaults)}
     >
       <DatePicker
         {...calendar}

@@ -300,7 +300,7 @@ function PromptInput({
       <Textarea
         ref={inputRef}
         rows={reply ? reply.expanded ? 6 : 2 : undefined}
-        className={reply && "min-h-0 w-full rounded-none bg-transparent p-0 shadow-none ring-0 focus-visible:outline-none placeholder:text-fg-muted"}
+        className={reply && "min-h-0 w-full rounded-none bg-transparent p-(--ds-space-1) shadow-none ring-0 focus-visible:outline-none placeholder:text-fg-muted"}
         value={text}
         aria-label={label}
         placeholder={placeholder}

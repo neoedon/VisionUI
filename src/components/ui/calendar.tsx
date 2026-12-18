@@ -331,7 +331,7 @@ function DateGrid(props: GridProps) {
                           aria-disabled={blocked || readOnly || undefined}
                           tabIndex={cursor === day ? 0 : -1}
                           className={cn(
-                            "h-(--ds-size-sm) min-h-min w-(--ds-size-sm) max-w-full min-w-0 px-0 py-(--ds-space-1) focus-visible:z-10",
+                            "h-(--ds-size-sm) min-h-min w-(--ds-size-sm) max-w-full min-w-min p-(--ds-space-1) focus-visible:z-10",
                             !picked && !blocked && "text-fg",
                             inside && "bg-primary-subtle",
                             blocked && "cursor-not-allowed text-fg-disabled line-through",

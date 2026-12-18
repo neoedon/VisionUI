@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn, surfaceClasses } from "@/lib/utils";
 import { Divider } from "./misc";
 import { useComponentClass } from "./component-defaults";
 
@@ -10,7 +10,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
-      className={cn("rounded-2xl bg-surface shadow-sm", className, defaults)}
+      className={surfaceClasses("rounded-2xl bg-surface shadow-sm", defaults, className)}
       {...props}
     />
   );
