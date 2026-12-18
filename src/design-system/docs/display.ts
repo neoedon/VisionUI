@@ -85,7 +85,7 @@ export const displayDocs = {
   },
   "Disclosure group": {
     source: "navigation",
-    parts: ["DisclosureGroup"],
+    parts: ["DisclosureGroup", "DisclosureFields"],
     description: "Coordinate a collection of related expandable rows.",
     anatomy: "Shared disclosure rows participate in one Accordion. Arrow keys move between available triggers.",
     code: '<DisclosureGroup items={[{value:"a",label:"Refund",content:"Within 14 days"}]} />',

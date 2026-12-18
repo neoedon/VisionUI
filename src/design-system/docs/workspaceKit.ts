@@ -214,6 +214,7 @@ export const workspaceKitDocs = {
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Navbar", "Sidebar", "Split view"],
     api: [
+      ["workbar", "{title,mark?,search?,expand?,notice?} · bounded workspace", "—"],
       ["header", "ReactNode", "—"],
       ["sidebar", "ReactNode", "—"],
       ["children", "ReactNode", "—"],
@@ -245,6 +246,7 @@ export const workspaceKitDocs = {
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Split view", "Separator"],
     api: [
+      ["storageKey", "string · remember uncontrolled split", "—"],
       ["first", "ReactNode", "—"],
       ["second", "ReactNode", "—"],
       ["label", "string", "—"],
@@ -259,10 +261,11 @@ export const workspaceKitDocs = {
     description: "Browse a list and read the selected record.",
     anatomy: "Wide containers use Resizable. Narrow containers show a single pane and a back button.",
     code: '<SplitView list="Messages" detail="Select a message" open={false} onBack={()=>{}}/>',
-    customize: "Keep selection in the parent across width changes.",
+    customize: "Keep selection and per-record drafts in the host. Share one heading track with the optional inspector and remember a width under a host-specific storageKey.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["List view", "Resizable"],
     api: [
+      ["workspace", "{listHeader,heading,actions?,inspector?,footer?,listFooter?,storageKey?}", "—"],
       ["list", "ReactNode", "—"],
       ["detail", "ReactNode", "—"],
       ["open", "boolean", "—"],

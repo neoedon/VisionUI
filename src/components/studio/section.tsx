@@ -1,11 +1,9 @@
 import { SearchField } from "@/components/ui/field-controls";
 import { Card } from "@/components/ui/card";
 import * as React from "react";
-import { generatePrompt } from "@/design-system/prompt";
+import { RecipeActions } from "./recipe-actions";
 import { cn } from "@/lib/utils";
-import { CopyButton } from "./copy-button";
 import type { View } from "./navigation";
-import { useTheme } from "./theme-provider";
 
 // The first row participates in the desktop workspace grid. A phone preview
 // and stacked panes have independent rows. The second row scrolls with the first.
@@ -50,15 +48,11 @@ export function DocSection({ id, title, description, children, className, view }
   children: React.ReactNode;
   className?: string;
 }) {
-  const { config, components } = useTheme();
   return (
     <section id={id} className={cn(workspaceRows, className)}>
       <header className="flex flex-wrap items-center justify-between gap-(--ds-space-2) self-center">
         <h2 className="text-heading-5 text-fg">{title}</h2>
-        {view && <CopyButton variant="neutral" mode="raised" size="small" label="Copy prompt"
-          text={() => generatePrompt(config, components, {
-            kind: id === "pages" ? "page" : "pattern", name: view.item, native: view.native,
-          })} />}
+        {view && <RecipeActions view={view} kind={id==="pages"?"page":"pattern"}/>}
       </header>
       <div className={cn(workspaceBody, "gap-(--ds-space-5) pt-(--ds-space-5)")}>
         {description && <p className="max-w-2xl text-body-md text-fg-muted">{description}</p>}
@@ -70,15 +64,13 @@ export function DocSection({ id, title, description, children, className, view }
 
 /** Stretch interactive workspace previews to the remaining studio track. */
 export function WorkspaceSection({view,children}:React.PropsWithChildren<{view:View}>) {
-  const {config,components}=useTheme();
   const page=view.tab==="Pages";
   return <main aria-label={view.native?"Native preview":"Web preview"} data-platform={view.native?"native":"web"}
     className={cn("group/stage flex min-h-0 min-w-0 flex-1 flex-col lg:row-span-2 lg:grid lg:grid-cols-1 lg:grid-rows-subgrid",
       view.full && "fixed inset-0 z-40 block! bg-canvas",!view.full && "px-(--ds-space-3) pb-(--ds-space-3)")}>
     {!view.full && <header className="flex w-full flex-wrap items-center justify-between gap-(--ds-space-2) self-center py-(--ds-space-2)">
       <h2 className="text-heading-5">{view.item}</h2>
-      <CopyButton variant="neutral" mode="raised" size="small" label="Copy prompt"
-        text={()=>generatePrompt(config,components,{kind:page?"page":"pattern",name:view.item,native:view.native})}/>
+      <RecipeActions view={view} kind={page?"page":"pattern"}/>
     </header>}
     <div key={view.item} data-preview-scroll="" className="@container/viewport min-h-0 w-full min-w-0 flex-1 h-full">
       <div className={cn("mx-auto h-full min-h-0 w-full min-w-0",

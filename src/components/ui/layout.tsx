@@ -207,8 +207,8 @@ function Resizable({ label, first, second, value, defaultValue = 40, onValueChan
         ? "grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] @max-2xl/panes:grid-cols-1!"
         : "flex min-w-0 flex-col gap-(--ds-space-2) @md/panes:flex-row", defaults)}
         style={workspace && !workspace.solo ? {gridTemplateColumns: ratio+"fr auto "+(100-ratio)+"fr"} : undefined}>
-        <div className={workspace ? cn(track,"bg-canvas", workspace.solo && workspace.solo !== "queue" && "hidden!",(workspace.detail || workspace.inspector) && "@max-2xl/panes:hidden") : "grid min-w-0 grid-cols-1 content-start"} style={workspace ? undefined : { flexGrow: ratio, flexBasis: 0 }}>
-          {first}
+        <div className={workspace ? cn(track,"bg-canvas", workspace.solo && workspace.solo !== "queue" && "hidden!",!workspace.solo && (workspace.detail || workspace.inspector) && "@max-2xl/panes:hidden") : "grid min-w-0 grid-cols-1 content-start"} style={workspace ? undefined : { flexGrow: ratio, flexBasis: 0 }}>
+          {(!workspace?.solo || workspace.solo==="queue") && first}
         </div>
         <div
           role="separator"
@@ -253,7 +253,7 @@ function Resizable({ label, first, second, value, defaultValue = 40, onValueChan
           <GripVertical className="size-(--ds-icon-size)" />
         </div>
         <div className={workspace ? cn(track,workspace.solo === "queue" && "hidden!",!workspace.detail && !workspace.inspector && "@max-2xl/panes:hidden") : "grid min-w-0 grid-cols-1 content-start"} style={workspace ? undefined : { flexGrow: 100 - ratio, flexBasis: 0 }}>
-          {second}
+          {workspace?.solo!=="queue" && second}
         </div>
       </div>
     </div>
@@ -298,7 +298,7 @@ function WorkspacePanes({workspace:w,list,detail,open,onBack,backLabel,label}:{
         </div>
       </>}
       second={<div className={cn(paneTrack,panel && !w.solo && "@6xl/panes:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
-        <section className={cn(paneTrack, panel && "@max-6xl/panes:hidden",w.solo==="inspector" && "hidden!")}>
+        {w.solo!=="inspector" && <section className={cn(paneTrack, panel && "@max-6xl/panes:hidden")}>
           <header data-slot="thread-heading" tabIndex={-1} ref={heading} className="@container/thread flex min-w-0 flex-wrap items-center justify-between gap-(--ds-space-2) p-(--ds-space-3) outline-none">
             <div className="flex min-w-0 items-center gap-(--ds-space-2)">
               {!w.solo && <Button type="button" iconOnly variant="neutral" mode="ghost" size="small" aria-label={backLabel} className="@2xl/panes:hidden" onClick={onBack}><ArrowLeft/></Button>}
@@ -310,7 +310,7 @@ function WorkspacePanes({workspace:w,list,detail,open,onBack,backLabel,label}:{
             {detail}
             {w.footer && <div className="grid min-w-0 shrink-0 grid-cols-1 gap-(--ds-space-2) p-(--ds-space-4)">{w.footer}</div>}
           </div>
-        </section>
+        </section>}
         {panel && <aside aria-label={panel.title} className={cn(paneTrack,"bg-surface")}>
           <header data-slot="inspector-heading" className="flex min-w-0 items-center justify-between gap-(--ds-space-2) p-(--ds-space-4)">
             <h3 className="text-ui-md wrap-anywhere">{panel.title}</h3>

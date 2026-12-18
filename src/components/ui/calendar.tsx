@@ -343,7 +343,7 @@ function DateGrid(props: GridProps) {
                             if (!blocked && !readOnly && !disabled) onPick(day);
                           }}
                         >
-                          {labels.number.format(asUTC(day))}
+                          {labels.number.formatToParts(asUTC(day)).find(part => part.type === "day")?.value}
                           {markers?.[day] && (
                             <span aria-hidden className="absolute bottom-1 size-1 rounded-full bg-current" />
                           )}

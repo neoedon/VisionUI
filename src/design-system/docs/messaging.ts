@@ -3,11 +3,11 @@ import type { ComponentDoc } from "../component-docs";
 export const messagingDocs = {
   "Copy button": {
     source: "copy-button",
-    parts: ["CopyButton"],
+    parts: ["CopyButton","CopyFeedback"],
     description: "Copy a string or the result of a function.",
     anatomy: "A shared Button displays confirmation after the clipboard accepts the text.",
     code: '<CopyButton text="Hello" label="Copy text"/>',
-    customize: "Supply a function to read live data at click time.",
+    customize: "Supply a function to read live data at click time. CopyFeedback.Provider reports success or failure to one shared Toast, including portalled actions.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Button", "Code block"],
     api: [
@@ -239,7 +239,7 @@ export const messagingDocs = {
   },
   "Chat list view": {
     source: "messaging",
-    parts: ["ChatListView"],
+    parts: ["ChatListView", "QueueFilters", "ThreadAvatar"],
     description: "Search and select conversation threads.",
     anatomy: "ListView filters titles and previews using stable IDs.",
     code: '<ChatListView threads={[{id:"1",title:"Studio"}]}/>',
@@ -258,7 +258,7 @@ export const messagingDocs = {
   },
   "Chat conversation": {
     source: "messaging",
-    parts: ["ChatConversation"],
+    parts: ["ChatConversation", "ConversationIdentity"],
     description: "Browse a scrollable message log.",
     anatomy: "New messages stay in view when reading at the bottom. Older content keeps its scroll position.",
     code: '<ChatConversation messages={[{id:"1",author:"Jo",text:"Ready"}]}/>',

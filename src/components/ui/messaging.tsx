@@ -164,7 +164,7 @@ function ChatMessage({ author, text, outgoing, files, time, actions, source, rep
           <span className="text-ui-sm wrap-anywhere">{author}</span>
           <span className="text-body-xs text-fg-muted tabular-nums">{time}</span>
         </div>
-        <div className="flex min-w-0 items-start gap-(--ds-space-2) @max-xs/log:flex-col">
+        <div className="flex min-w-0 items-start gap-(--ds-space-2)">
           <div data-slot="bubble" className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-2) rounded-xl px-(--ds-space-3) py-(--ds-space-2) text-body-sm whitespace-pre-wrap wrap-anywhere ring-(length:--ds-stroke) ring-inset ring-line",outgoing ? "bg-primary-subtle" : "bg-surface")}>
             {reply.quote && <span className="text-body-xs text-fg-muted">{reply.quote}</span>}
             {text}
@@ -292,6 +292,17 @@ function ChatConversation({
   const stick = React.useRef(true);
   const previous = React.useRef(threadId);
   React.useLayoutEffect(() => {
+    const host = ref.current;
+    if (!host || !threadId) return;
+    // The log can be mounted but hidden behind a narrow list or inspector.
+    // Preserve an intentional history position across reflow.
+    const observer = new ResizeObserver(() => {
+      if (host.clientHeight && stick.current) host.scrollTop = host.scrollHeight;
+    });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [threadId]);
+  React.useLayoutEffect(() => {
     if (previous.current !== threadId) {
       previous.current = threadId;
       stick.current = true;
@@ -310,7 +321,7 @@ function ChatConversation({
       tabIndex={0}
       onScroll={(e) => {
         const el = e.currentTarget;
-        stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+        if (el.clientHeight) stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
       }}
       className={cn(
         "grid max-h-96 min-w-0 grid-cols-1 gap-(--ds-space-4) overflow-y-auto overscroll-contain p-(--ds-space-2)",

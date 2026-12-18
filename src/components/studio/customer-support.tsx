@@ -155,7 +155,10 @@ export function CustomerSupport({view,mark}:{view:View;mark?:React.ReactNode}) {
     {name:titles.transfer,icon:Forward,run:()=>launch("transfer"),disabled:!writable}
   ];
   const prompt=row.device==="RecDot"?templates(t)[1]:templates(t)[0];
-  const changeSize=()=>{window.location.assign("#pages/customer-support"+(view.full?"":"/full"))};
+  const changeSize=()=>{
+    window.history.pushState(null,"","#pages/customer-support"+(view.full?"":"/full"));
+    window.dispatchEvent(new Event("studio:navigate"));
+  };
   return <CopyFeedback.Provider value={ok=>notify(ok?t("已复制","Copied"):t("复制失败，请检查剪贴板权限","Clipboard access denied"))}>
     <AppLayout workbar={{title:name,mark,notice:!modal&&feedback,
       search:solo?undefined:{label:t("搜索会话、用户或知识","Search conversations or help"),open:()=>launch("find")},
