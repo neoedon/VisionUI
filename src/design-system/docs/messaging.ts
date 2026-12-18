@@ -94,7 +94,7 @@ export const messagingDocs = {
       ["value", "string", "—"],
       ["defaultValue", "string", "—"],
       ["onValueChange", "(text) => void", "—"],
-      ["reply", "{send,attach,quote?,clear,onClear} · compact reply editor", "—"],
+      ["reply", "{send,attach,quote?,clear,onClear,expanded?,onCollapse?,modifier?} · enable modifier for Ctrl/Cmd + Enter", "—"],
       ["files / onFilesChange", "File[] / (files) => void · controlled attachments", "—"],
       ["inputRef", "Ref<HTMLTextAreaElement>", "—"],
       ["onSend", "(draft) => Promise<void> | void", "—"],
@@ -267,6 +267,7 @@ export const messagingDocs = {
     related: ["Chat message", "Chat loader", "Prompt input"],
     api: [
       ["messages", "Message with id []", "—"],
+      ["introduction", "ReactNode · first date or conversation summary", "—"],
       ["threadId", "string · resets scroll on change", "—"],
       ["empty", "string", "Start a conversation"],
       ["label", "string", "—"],

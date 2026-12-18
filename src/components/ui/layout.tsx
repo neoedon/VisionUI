@@ -227,6 +227,7 @@ function Resizable({ label, first, second, value, defaultValue = 40, onValueChan
               ArrowRight: ratio + step,
               Home: min,
               End: max,
+              ...(workspace ? { Enter: defaultValue } : {}),
             };
             if (Object.hasOwn(next, e.key)) {
               e.preventDefault();
@@ -304,7 +305,7 @@ function WorkspacePanes({workspace:w,list,detail,open,onBack,backLabel,label}:{
               {!w.solo && <Button type="button" iconOnly variant="neutral" mode="ghost" size="small" aria-label={backLabel} className="@2xl/panes:hidden" onClick={onBack}><ArrowLeft/></Button>}
               {w.heading}
             </div>
-            {w.actions && <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-1) @max-3xl/thread:[&_button>span]:sr-only">{w.actions}</div>}
+            {w.actions && <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-1) [&_button[aria-pressed=true]]:bg-selected @max-3xl/thread:[&_button>span]:sr-only">{w.actions}</div>}
           </header>
           <div className="flex min-h-0 min-w-0 flex-col overflow-auto bg-subtle">
             {detail}

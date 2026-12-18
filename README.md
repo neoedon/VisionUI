@@ -6,6 +6,10 @@ VisionUI extends [Cards](https://cards.uidesigncourse.com) with a [Foundations e
 
 [Brand](http://127.0.0.1:3000/) and [Foundations](http://127.0.0.1:3000/foundations) open the same editor. Pick a workspace and a category on the left. Brand has General, Guide and Assets. Other sections support Web and Native, a phone-sized browser preview. The right panel edits the same theme used by the preview, navigation, dialogs and controls.
 
+### New projects and existing products
+
+Open [Pages → Customer support](http://127.0.0.1:3000/#pages/customer-support) and expand the workspace to try the sample conversations. **Reuse** offers separate instructions for new builds and migrations. The support page and its three patterns also provide validated JSON plans. See the [review and test guide](specs/customer-support.md) for the design decisions, local demo limits and verification steps.
+
 ### Local themes
 
 Open the current theme beside the brand logo. On small screens, use the theme name beside the workspace navigation. Choose **New theme** to copy the active settings or clear **Copy current theme** to start from VisionUI defaults. Select a theme to switch to it. The checkmark identifies the active theme.

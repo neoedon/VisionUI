@@ -1,133 +1,304 @@
-async current => {
-  const context=await current.context().browser().newContext({viewport:{width:1509,height:1000}});
-  const p=await context.newPage(),errors=[],results=[];
-  const origin=new URL(current.url()).origin;
+async (current) => {
+  const context = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1509, height: 1000 } });
+  const p = await context.newPage(),
+    errors = [],
+    results = [];
+  const origin = new URL(current.url()).origin;
   p.setDefaultTimeout(4400);
-  p.on("pageerror",e=>errors.push(e.message));
-  const b=(name,root=p)=>root.getByRole("button",{name,exact:true}),box=(name,root=p)=>root.getByRole("textbox",{name,exact:true});
-  const app=p.locator("main [data-slot=app-layout]"),dialog=p.locator("[data-slot=dialog-content]"),log=app.getByRole("log"),draft=box("回复消息",app);
-  const row=name=>app.locator("[data-slot=thread-row]").filter({hasText:name});
-  const check=(ok,label)=>{if(!ok)throw Error(label);};
-  const shot=async path=>{await p.screenshot({path:path+".png"})};
-  const visit=async path=>{
-    await p.goto(origin+"/#"+path,{waitUntil:"domcontentloaded",timeout:45000});
-    await app.waitFor({timeout:35000});
+  p.on("pageerror", (e) => errors.push(e.message));
+  const b = (name, root = p) => root.getByRole("button", { name, exact: true }),
+    box = (name, root = p) => root.getByRole("textbox", { name, exact: true });
+  const app = p.locator("main [data-slot=app-layout]"),
+    dialog = p.locator("[data-slot=dialog-content]"),
+    log = app.getByRole("log"),
+    draft = box("回复消息", app);
+  const row = (name) => app.locator("[data-slot=thread-row]").filter({ hasText: name });
+  const check = (ok, label) => {
+    if (!ok) throw Error(label);
   };
-  const key=code=>p.keyboard.press(code);
-  const select=async(name,value,root=p)=>{
-    const trigger=root.locator('[role=combobox][aria-label="'+name+'"]');
-    const menu=p.locator('[data-radix-popper-content-wrapper] [role=listbox]');
-    const a=await trigger.evaluate(el=>{
-      const r=el.getBoundingClientRect(),i=el.lastElementChild.getBoundingClientRect();
-      return [r.right-i.right,Math.abs((r.y+r.height/2)-(i.y+i.height/2))];
+  const shot = async (path) => {
+    await p.screenshot({ path: path + ".png" });
+  };
+  const visit = async (path) => {
+    await p.goto(origin + "/#" + path, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await app.waitFor({ timeout: 35000 });
+  };
+  const key = (code) => p.keyboard.press(code);
+  const select = async (name, value, root = p) => {
+    const trigger = root.locator('[role=combobox][aria-label="' + name + '"]');
+    const menu = p.locator("[data-radix-popper-content-wrapper] [role=listbox]");
+    const a = await trigger.evaluate((el) => {
+      const r = el.getBoundingClientRect(),
+        i = el.lastElementChild.getBoundingClientRect();
+      return [r.right - i.right, Math.abs(r.y + r.height / 2 - (i.y + i.height / 2))];
     });
-    check(Math.abs(a[0]-12)<1&&a[1]<1,"Arrow "+name+" "+a);
-    await trigger.click();await menu.waitFor();
-    await menu.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
-    for(const end of ["End","Home"]){
+    check(Math.abs(a[0] - 12) < 1 && a[1] < 1, "Arrow " + name + " " + a);
+    await trigger.click();
+    await menu.waitFor();
+    await menu.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
+    for (const end of ["End", "Home"]) {
       await key(end);
-      const item=end==="End"?menu.getByRole("option").last():menu.getByRole("option").first();
-      await item.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      check(await item.evaluate(el=>{
-        const view=el.closest("[data-slot=menu-viewport]"),surface=el.closest("[role=listbox]"),v=getComputedStyle(view),m=getComputedStyle(surface),o=getComputedStyle(el);
-        const r=surface.getBoundingClientRect(),i=el.getBoundingClientRect();
-        return document.activeElement===el && ["Top","Right","Bottom","Left"].every(side=>parseFloat(v["padding"+side])+parseFloat(m["padding"+side])<=8)
-          && Math.abs(Math.max(0,parseFloat(m.borderTopLeftRadius)-parseFloat(v.paddingLeft))-parseFloat(o.borderTopLeftRadius))<1
-          && i.y>=r.y-1&&i.bottom<=r.bottom+1&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1;
-      }),"Menu "+name+" "+end);
+      const item = end === "End" ? menu.getByRole("option").last() : menu.getByRole("option").first();
+      await item.evaluate(
+        (el) => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      check(
+        await item.evaluate((el) => {
+          const view = el.closest("[data-slot=menu-viewport]"),
+            surface = el.closest("[role=listbox]"),
+            v = getComputedStyle(view),
+            m = getComputedStyle(surface),
+            o = getComputedStyle(el);
+          const r = surface.getBoundingClientRect(),
+            i = el.getBoundingClientRect();
+          return (
+            document.activeElement === el &&
+            ["Top", "Right", "Bottom", "Left"].every(
+              (side) => parseFloat(v["padding" + side]) + parseFloat(m["padding" + side]) <= 8,
+            ) &&
+            Math.abs(
+              Math.max(0, parseFloat(m.borderTopLeftRadius) - parseFloat(v.paddingLeft)) -
+                parseFloat(o.borderTopLeftRadius),
+            ) < 1 &&
+            i.y >= r.y - 1 &&
+            i.bottom <= r.bottom + 1 &&
+            r.bottom <= innerHeight + 1 &&
+            r.right <= innerWidth + 1
+          );
+        }),
+        "Menu " + name + " " + end,
+      );
     }
-    await key("Escape");await menu.waitFor({state:"hidden"});
-    await p.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
-    check(await trigger.evaluate(el=>el===document.activeElement),"Return focus "+name);
-    if(value){
-      await trigger.click();await menu.getByRole("option",{name:value,exact:true}).click();
-      await menu.waitFor({state:"hidden"});
+    await key("Escape");
+    await menu.waitFor({ state: "hidden" });
+    await p.waitForFunction(() => document.activeElement?.getAttribute("role") === "combobox");
+    check(await trigger.evaluate((el) => el === document.activeElement), "Return focus " + name);
+    if (value) {
+      await trigger.click();
+      await menu.getByRole("option", { name: value, exact: true }).click();
+      await menu.waitFor({ state: "hidden" });
     }
     results.push(name);
   };
-  try{
+  try {
     await visit("pages/customer-support");
-    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{}},configurable:true}));
-    const header=app.locator("[data-slot=thread-heading]");
-    const y=async el=>el.evaluate(e=>{const r=e.getBoundingClientRect();return r.top+r.height/2});
-    check(Math.abs(await y(p.locator("main h2").first())-await y(p.locator('nav[aria-label="Pages sections"] h2')))<1,"Studio heading");
+    const mockCopy = () =>
+      p.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", {
+          value: {
+            writeText: async (text) => {
+              window.testCopy = text;
+            },
+          },
+          configurable: true,
+        }),
+      );
+    await mockCopy();
+    await b("Reuse").click();
+    for (const [action, expected] of [
+      ["New project prompt", "Start a new project."],
+      ["Existing project prompt", "Adapt the existing project."],
+      ["Copy JSON plan", "page"],
+    ]) {
+      await b(action, dialog).click();
+      const value = await p.evaluate(() => window.testCopy);
+      check(expected === "page" ? JSON.parse(value).kind === "page" : value.includes(expected), action);
+      results.push(action);
+    }
+    await key("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    const header = app.locator("[data-slot=thread-heading]");
+    const y = async (el) =>
+      el.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+    check(
+      Math.abs((await y(p.locator("main h2").first())) - (await y(p.locator('nav[aria-label="Pages sections"] h2')))) <
+        1,
+      "Studio heading",
+    );
     await b("展开案例").click();
     await b("返回 Vision UI").waitFor();
-    await select("语言","English",app);
-    check((await row("林女士").innerText()).match(/Waiting/g)?.length===1,"Duplicate Waiting");
-    check(await log.locator("article").count()===7,"English messages");
-    await select("Language","中文",app);
-    await select("接待状态","暂离",app);
-    await select("处理阶段","跟进中",app);await row("周先生").waitFor();
-    await select("处理阶段","处理阶段",app);
+    await select("语言", "English", app);
+    check((await row("林女士").innerText()).match(/Waiting/g)?.length === 1, "Duplicate Waiting");
+    check((await log.locator("article").count()) === 7, "English messages");
+    await select("Language", "中文", app);
+    await select("接待状态", "暂离", app);
+    await select("处理阶段", "已结案", app);
+    check(
+      !(await log.count()) && !(await draft.count()) && !(await b("发起转接").count()),
+      "Stale reply controls under empty filter",
+    );
+    await select("处理阶段", "跟进中", app);
+    await row("周先生").waitFor();
+    await select("处理阶段", "处理阶段", app);
     await row("陈亦然").click();
-    const handle=app.getByRole("separator",{name:"调整会话栏宽度"});
-    const rect=await handle.boundingBox(),before=await handle.getAttribute("aria-valuenow");
+    const handle = app.getByRole("separator", { name: "调整会话栏宽度" });
+    const rect = await handle.boundingBox(),
+      before = await handle.getAttribute("aria-valuenow");
     await handle.press("ArrowRight");
-    check(Number(await handle.getAttribute("aria-valuenow"))>Number(before),"Keyboard resize");
-    await p.mouse.move(rect.x+rect.width,rect.y+30);
-    await handle.hover();await p.mouse.down();await p.mouse.move(rect.x+135,rect.y+60,{steps:6});await p.mouse.up();
-    check(Number(await handle.getAttribute("aria-valuenow"))>Number(before)+4,"Drag resize");
+    check(Number(await handle.getAttribute("aria-valuenow")) > Number(before), "Keyboard resize");
+    await p.mouse.move(rect.x + rect.width, rect.y + 30);
+    await handle.hover();
+    await p.mouse.down();
+    await p.mouse.move(rect.x + 135, rect.y + 60, { steps: 6 });
+    await p.mouse.up();
+    check(Number(await handle.getAttribute("aria-valuenow")) > Number(before) + 4, "Drag resize");
     await handle.dblclick();
-    check(await handle.getAttribute("aria-valuenow")===before,"Reset resize");
+    check((await handle.getAttribute("aria-valuenow")) === before, "Reset resize");
     await b("会话资料").click();
-    const center=await y(header);
-    for(const part of ["queue-heading","inspector-heading"])check(Math.abs(await y(app.locator("[data-slot="+part+"]"))-center)<1,"Axis "+part);
+    const center = await y(header);
+    for (const part of ["queue-heading", "inspector-heading"])
+      check(Math.abs((await y(app.locator("[data-slot=" + part + "]"))) - center) < 1, "Axis " + part);
     await shot("03-details");
     await b("关闭资料").click();
-    const last=log.locator("article").last();
+    const last = log.locator("article").last();
     await last.hover();
-    const tops=await last.evaluate(el=>["bubble","reply-actions"].map(k=>el.querySelector("[data-slot="+k+"]").getBoundingClientRect().top));
-    check(Math.abs(tops[0]-tops[1])<1,"Bubble tools");
-    const top=(await last.boundingBox()).y;
-    await b("复制消息",last).click();
-    const toast=p.locator("[data-slot=toast]");
-    await toast.waitFor();await b("复制用户 ID").click();
-    check(await toast.count()===1 && Math.abs((await last.boundingBox()).y-top)<1,"Toast shifted the feed");
-    const bar=await app.locator("[data-slot=workbar]").boundingBox();
-    check((await toast.boundingBox()).y>bar.y+bar.height,"Toast obscures search");
+    const tops = await last.evaluate((el) =>
+      ["bubble", "reply-actions"].map((k) => el.querySelector("[data-slot=" + k + "]").getBoundingClientRect().top),
+    );
+    check(Math.abs(tops[0] - tops[1]) < 1, "Bubble tools");
+    const top = (await last.boundingBox()).y;
+    await b("复制消息", last).click();
+    const toast = p.locator("[data-slot=toast]");
+    await toast.waitFor();
+    await b("复制用户 ID").click();
+    check((await toast.count()) === 1 && Math.abs((await last.boundingBox()).y - top) < 1, "Toast shifted the feed");
+    const bar = await app.locator("[data-slot=workbar]").boundingBox();
+    check((await toast.boundingBox()).y > bar.y + bar.height, "Toast obscures search");
     await shot("04-copy");
-    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{throw Error("Denied")}},configurable:true}));
-    await b("复制用户 ID").click();await toast.getByText(/复制失败/).waitFor();
-    await b("引用消息",last).click();await draft.fill("独立草稿");
-    await app.locator("input[type=file]").setInputFiles({name:"sample.pdf",mimeType:"application/pdf",buffer:Buffer.from("test")});
-    const ref=await row("陈亦然").elementHandle();
-    await row("小禾").click();check(await draft.inputValue()===""&&!await app.locator("[data-slot=draft-quote]").count(),"Draft leaked");
-    check(await ref.evaluate(el=>el.isConnected),"Rebuilt entire list");
-    await row("陈亦然").click();check(await draft.inputValue()==="独立草稿","Missing draft");
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async () => {
+            throw Error("Denied");
+          },
+        },
+        configurable: true,
+      }),
+    );
+    await b("复制用户 ID").click();
+    await toast.getByText(/复制失败/).waitFor();
+    await b("引用消息", last).click();
+    await draft.fill("独立草稿");
+    await app
+      .locator("input[type=file]")
+      .setInputFiles({ name: "sample.pdf", mimeType: "application/pdf", buffer: Buffer.from("test") });
+    const ref = await row("陈亦然").elementHandle();
+    await row("小禾").click();
+    check((await draft.inputValue()) === "" && !(await app.locator("[data-slot=draft-quote]").count()), "Draft leaked");
+    check(await ref.evaluate((el) => el.isConnected), "Rebuilt entire list");
+    await row("陈亦然").click();
+    check((await draft.inputValue()) === "独立草稿", "Missing draft");
     await b("Remove sample.pdf").click();
     await b("快捷回复").click();
-    await box("搜索模板").fill("维修");await dialog.getByRole("button",{name:/方便提供/}).click();
-    check((await draft.inputValue()).includes("维修"),"Template");
+    await box("搜索模板").fill("维修");
+    await dialog.getByRole("button", { name: /方便提供/ }).click();
+    check((await draft.inputValue()).includes("维修"), "Template");
     await shot("05-quote");
-    await draft.press("Enter");await log.getByText(/独立草稿/).waitFor();
-    check(await draft.inputValue()===""&&!await app.locator("[data-slot=draft-quote]").count(),"Send did not clear draft");
-    await b("问题跟进").click();await b("新增问题").click();await b("保存问题").click();
-    await dialog.getByText("请填写问题摘要").waitFor();await box("问题摘要").fill("测试回访");
-    await select("处理状态","跟进中",dialog);
+    await draft.press("Enter");
+    await log.getByText(/独立草稿/).waitFor();
+    check(
+      (await draft.inputValue()) === "" && !(await app.locator("[data-slot=draft-quote]").count()),
+      "Send did not clear draft",
+    );
+    await b("插入诊断日志请求").click();
+    check(
+      (await draft.inputValue()).includes("诊断日志") && !(await log.getByText(/诊断日志/).count()),
+      "Diagnostic request must remain a draft",
+    );
+    await draft.fill("");
+    await b("问题跟进").click();
+    await b("新增问题").click();
+    await b("保存问题").click();
+    await dialog.getByText("请填写问题摘要").waitFor();
+    await box("问题摘要").fill("测试回访");
+    await box("处理进展").fill("内部进度测试");
+    await select("处理状态", "跟进中", dialog);
     await dialog.locator("[data-slot=date-picker] button").click();
-    const cal=p.locator("[data-slot=calendar]");
+    const cal = p.locator("[data-slot=calendar]");
     await cal.locator("[data-day][tabindex='0']").click();
     await dialog.locator("[data-slot=time-picker] button").click();
-    await select("Hour","00");await select("Minute","07");
-    await shot("06-follow-up");await b("保存问题").click();
-    await app.getByText("测试回访").waitFor();await app.getByText(/00:07/).waitFor();
-    await b("发起验证").first().click();await b("确认结案").click();await b("重开").click();
-    await b("关闭资料").click();await b("发起转接").click();
-    await select("接收坐席","许成",dialog);await b("确认转接").click();await app.getByText(/当前负责人 · 许成/).waitFor();
-    await b("搜索会话、用户或知识").click();await box("搜索会话、用户或知识").fill("林女士");
-    await dialog.getByRole("button",{name:/林女士/}).click();await b("认领会话").click();await draft.waitFor();
-    await b("账号菜单").click();await key("End");await key("Home");await key("Escape");await b("账号菜单").click();
-    await p.getByRole("menuitem",{name:"个人设置"}).click();await box("对外昵称").fill("阿林");await b("保存设置").click();
-    await app.getByText("阿林",{exact:true}).waitFor();
-    check(!await app.locator("select:visible,datalist:visible,input[type=date],input[type=time]").count(),"Native control");
-    for(const item of ["conversation-queue","reply-desk","case-details"]){
-      await visit("patterns/"+item);
-      await app.locator(item==="conversation-queue"?"[data-slot=thread-row]:visible":item==="reply-desk"?"[role=log]:visible":"aside:visible").first().waitFor();
+    await select("小时", "00");
+    await select("分钟", "07");
+    await shot("06-follow-up");
+    await b("保存问题").click();
+    await app.getByText("测试回访").waitFor();
+    await app.getByText(/00:07/).waitFor();
+    await app.getByText("内部进度测试").waitFor();
+    check(!(await log.getByText("内部进度测试").count()), "Internal note leaked");
+    await b("发起验证").first().click();
+    await b("确认结案").click();
+    check(await draft.isVisible(), "Resolving one issue closed the other");
+    await b("重开").click();
+    await b("关闭资料").click();
+    await b("发起转接").click();
+    await mockCopy();
+    await b("复制交接摘要", dialog).click();
+    await dialog.locator("[data-slot=toast]").waitFor();
+    const bounds = await dialog.boundingBox(),
+      notice = await dialog.locator("[data-slot=toast]").boundingBox();
+    check(notice.y >= bounds.y && notice.y + notice.height <= bounds.y + bounds.height, "Clipped dialog feedback");
+    await select("接收坐席", "许成", dialog);
+    await b("确认转接").click();
+    await app.getByText(/当前负责人 · 许成/).waitFor();
+    await b("搜索会话、用户或知识").click();
+    await box("搜索会话、用户或知识").fill("林女士");
+    await dialog.getByRole("button", { name: /林女士/ }).click();
+    await b("认领会话").click();
+    await draft.waitFor();
+    await b("账号菜单").click();
+    await key("End");
+    await key("Home");
+    await key("Escape");
+    await b("账号菜单").click();
+    await p.getByRole("menuitem", { name: "个人设置" }).click();
+    await box("对外昵称").fill("阿林");
+    await select("发送快捷键", "Ctrl / Cmd + Enter", dialog);
+    await b("保存设置").click();
+    await app.getByText("阿林", { exact: true }).waitFor();
+    await draft.fill("快捷键检查");
+    await draft.press("Enter");
+    check((await draft.inputValue()).includes("快捷键检查"), "Plain enter sent unexpectedly");
+    await b("展开输入框").click();
+    await draft.press("Escape");
+    await b("展开输入框").waitFor();
+    await draft.press("Control+Enter");
+    await log.getByText("快捷键检查").waitFor();
+    check(
+      !(await app.locator("select:visible,datalist:visible,input[type=date],input[type=time]").count()),
+      "Native control",
+    );
+    for (const item of ["conversation-queue", "reply-desk", "case-details"]) {
+      await visit("patterns/" + item);
+      await app
+        .locator(
+          item === "conversation-queue"
+            ? "[data-slot=thread-row]:visible"
+            : item === "reply-desk"
+              ? "[role=log]:visible"
+              : "aside:visible",
+        )
+        .first()
+        .waitFor();
+      if (item === "conversation-queue") {
+        await p.setViewportSize({ width: 390, height: 850 });
+        await row("小禾").click();
+        check((await row("小禾").isVisible()) && !(await log.count()), "Queue should remain interactive in isolation");
+        await p.setViewportSize({ width: 1509, height: 1000 });
+      }
       results.push(item);
     }
-    check(!errors.length,errors.join(", "));
+    check(!errors.length, errors.join(", "));
     return results;
-  }catch(e){await shot("failure");throw Error(String(e)+" after "+results.join("/")+" "+errors.join("/"))}
-  finally{await context.close()}
+  } catch (e) {
+    await shot("failure");
+    throw Error(String(e) + " after " + results.join("/") + " " + errors.join("/"));
+  } finally {
+    await context.close();
+  }
 }

@@ -105,6 +105,9 @@
                       "component": "SearchField"
                     },
                     {
+                      "component": "Divider"
+                    },
+                    {
                       "component": "ChatMessage",
                       "children": [
                         {
@@ -151,6 +154,14 @@
                     {
                       "component": "Button",
                       "props": {
+                        "variant": "neutral",
+                        "mode": "ghost",
+                        "size": "xsmall"
+                      }
+                    },
+                    {
+                      "component": "Button",
+                      "props": {
                         "variant": "primary",
                         "mode": "solid",
                         "size": "small"
@@ -166,6 +177,9 @@
             {
               "component": "DisclosureGroup",
               "children": [
+                {
+                  "component": "Typography"
+                },
                 {
                   "component": "Typography"
                 },
@@ -199,6 +213,9 @@
                           "children": [
                             {
                               "component": "TextField"
+                            },
+                            {
+                              "component": "Textarea"
                             },
                             {
                               "component": "FieldError"
@@ -363,6 +380,15 @@
                           "component": "Avatar"
                         },
                         {
+                          "component": "DropZone"
+                        },
+                        {
+                          "component": "Label"
+                        },
+                        {
+                          "component": "Select"
+                        },
+                        {
                           "component": "Button"
                         }
                       ]
@@ -391,6 +417,48 @@
                     {
                       "component": "CopyButton"
                     },
+                    {
+                      "component": "Button"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "Typography"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
                     {
                       "component": "Button"
                     }

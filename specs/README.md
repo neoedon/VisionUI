@@ -34,6 +34,7 @@ With the studio running on port 3000, open a Playwright CLI session and run each
 | calendar, forms, display | Keyboard and pointer input, ranges, invalid drafts, agenda changes, OTP, number limits, form validation, navigation, loading, selection, removal and progress |
 | data | Add, find, edit, select, delete and restore a CRM contact. Verify dashboard filters, dialogs, drawers and toast actions |
 | charts | Inspect eight chart families, compare bar and tick positions, change the dashboard period, add and remove an expense, filter and conceal wallet data and log an activity |
+| support, support-layout | [Customer support](./customer-support.md) in Studio, expanded and as three patterns. Test selection, draft isolation, menus, issue transitions, handoff, layout, keyboard shortcuts and reuse prompts. Run `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-support.mts` for page and pattern consistency. |
 | workspace | Move a task by dragging and by menu, resize the mailbox, archive and restore mail, save a reply and navigate the mobile list |
 | messaging, media | Switch conversations, preserve drafts, remove attachments, handle clipboard and send failures, play audio, switch devices and release input streams |
 | touch, map | Wheel controls, swipe actions, number entry, leap dates, pan, zoom, select markers, cross the date line and check map settings in Travel |

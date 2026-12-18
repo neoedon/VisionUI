@@ -258,7 +258,7 @@ function PromptInput({
   files?: File[];
   onFilesChange?: (files: File[]) => void;
   inputRef?: React.Ref<HTMLTextAreaElement>;
-  reply?: { expanded?: boolean; send: string; attach: string; quote?: string; clear: string; onClear: () => void };
+  reply?: { modifier?: boolean; onCollapse?: () => void; expanded?: boolean; send: string; attach: string; quote?: string; clear: string; onClear: () => void };
   actions?: React.ReactNode;
 }) {
   const defaults = useComponentClass("Prompt input");
@@ -308,10 +308,16 @@ function PromptInput({
         readOnly={sending}
         onChange={(e) => edit(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+          if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+          if (e.key === "Escape" && reply?.expanded && reply.onCollapse) {
             e.preventDefault();
-            void send();
+            reply.onCollapse();
+            return;
           }
+          if (e.key !== "Enter" || e.shiftKey || e.altKey) return;
+          if (reply && !!reply.modifier !== (e.ctrlKey || e.metaKey)) return;
+          e.preventDefault();
+          if (!e.repeat) void send();
         }}
       />
       <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2)">

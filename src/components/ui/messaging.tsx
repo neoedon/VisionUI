@@ -128,7 +128,7 @@ function ConversationIdentity({name, avatar, info, status,photo}:{
   return <>
     {photo?<Avatar size="default" src={photo} alt={name}/>:<ThreadAvatar name={avatar ?? name} large={!avatar}/>}
     <div className="grid min-w-0 grid-cols-1">
-      <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2)">
+      <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2) [&>[data-slot=badge]]:h-auto">
         <span className="truncate text-ui-md">{name}</span>
         {status}
       </div>
@@ -145,7 +145,7 @@ function QueueFilters({children,summary}: React.PropsWithChildren<{summary:strin
 }
 
 type Message = {
-  reply?: { quote?: string; receipt?: string; labels: ReplyLabels; onQuote?: () => void };
+  reply?: { photo?: string; quote?: string; receipt?: string; labels: ReplyLabels; onQuote?: () => void };
   author: string;
   text: string;
   outgoing?: boolean;
@@ -158,7 +158,7 @@ function ChatMessage({ author, text, outgoing, files, time, actions, source, rep
   const defaults = useComponentClass("Chat message");
   if (reply) return (
     <article data-slot="chat-message" aria-label={author} className={cn("group/message flex min-w-0 items-start gap-(--ds-space-3)",defaults)}>
-      <ThreadAvatar agent={outgoing} />
+      {reply.photo ? <Avatar size="default" src={reply.photo} alt={author}>{Array.from(author)[0]}</Avatar> : <ThreadAvatar agent={outgoing} />}
       <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-1)">
         <div className="flex flex-wrap items-baseline gap-(--ds-space-2)">
           <span className="text-ui-sm wrap-anywhere">{author}</span>
@@ -275,6 +275,7 @@ function ChatListView({
 function ChatConversation({
   label = "Conversation",
   threadId,
+  introduction,
   empty,
   messages,
   busy,
@@ -282,7 +283,7 @@ function ChatConversation({
   children,
 }: React.PropsWithChildren<{
   label?: string;
-  threadId?: string; empty?: string;
+  threadId?: string; empty?: string; introduction?: React.ReactNode;
   messages: readonly (Message & { id: string })[];
   busy?: boolean;
   onStop?: () => void;
@@ -291,13 +292,16 @@ function ChatConversation({
   const ref = React.useRef<HTMLDivElement>(null);
   const stick = React.useRef(true);
   const previous = React.useRef(threadId);
+  const measured = React.useRef({ width: 0, height: 0, contentHeight: 0 });
   React.useLayoutEffect(() => {
     const host = ref.current;
     if (!host || !threadId) return;
     // The log can be mounted but hidden behind a narrow list or inspector.
     // Preserve an intentional history position across reflow.
     const observer = new ResizeObserver(() => {
-      if (host.clientHeight && stick.current) host.scrollTop = host.scrollHeight;
+      const { clientWidth: width, clientHeight: height, scrollHeight: contentHeight } = host;
+      measured.current = { width, height, contentHeight };
+      if (height && stick.current) host.scrollTop = contentHeight;
     });
     observer.observe(host);
     return () => observer.disconnect();
@@ -310,7 +314,9 @@ function ChatConversation({
   }, [threadId]);
   React.useLayoutEffect(() => {
     const host = ref.current;
-    if (host && stick.current) host.scrollTop = host.scrollHeight;
+    if (!host) return;
+    if (threadId) measured.current.contentHeight = host.scrollHeight;
+    if (stick.current) host.scrollTop = host.scrollHeight;
   }, [messages, busy, threadId]);
   return (
     <div
@@ -321,6 +327,10 @@ function ChatConversation({
       tabIndex={0}
       onScroll={(e) => {
         const el = e.currentTarget;
+        // Scroll anchoring can fire before ResizeObserver when a hidden pane reopens.
+        // Only a scroll within the current geometry changes the reader’s intent.
+        const { width, height, contentHeight } = measured.current;
+        if (threadId && (width !== el.clientWidth || height !== el.clientHeight || contentHeight !== el.scrollHeight)) return;
         if (el.clientHeight) stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
       }}
       className={cn(
@@ -329,6 +339,7 @@ function ChatConversation({
         defaults,
       )}
     >
+      {messages.length > 0 && introduction}
       {!busy && !messages.length && <EmptyState title={empty ?? "Start a conversation"} />}
       {messages.map(({ id, ...item }) => (
         <ChatMessage key={id} {...item} />

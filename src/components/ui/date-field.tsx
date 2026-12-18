@@ -12,6 +12,7 @@ import { useComponentClass } from "./component-defaults";
 
 type DateFieldProps = DayLimits & {
   label?: string;
+  locale?: string;
   name?: string;
   value?: string;
   defaultValue?: string;
@@ -39,6 +40,7 @@ function TemporalInput({
   kind,
   defaults,
   step = 1,
+  locale,
   label,
   value,
   defaultValue = "",
@@ -63,6 +65,14 @@ function TemporalInput({
   const format = date ? "YYYY-MM-DD" : "HH:mm";
   const valid = date ? isDay : isTime;
   function validate(next: string) {
+    if (locale?.startsWith("zh")) {
+      const name = date ? "日期" : "时间";
+      if (!next) return required ? "请输入" + name : "";
+      if (!valid(next)) return "请按 " + format + " 格式输入有效" + name;
+      if (min && next < min) return name + "不能早于 " + min;
+      if (max && next > max) return name + "不能晚于 " + max;
+      return unavailable?.(next) ? "该日期不可选" : "";
+    }
     if (!next) return required ? "Enter a " + kind + "." : "";
     if (!valid(next)) return "Enter a valid " + kind + " in " + format + " format.";
     if (min && next < min) return "Choose " + min + " or later.";

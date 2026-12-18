@@ -256,7 +256,13 @@ function ToastProvider({ children, anchored, ...props }: React.ComponentProps<ty
   return (
     <Notice.Provider {...props}>
       {children}
-      <Notice.Viewport className={anchored ? "pointer-events-none absolute inset-x-0 top-full z-50 flex justify-center p-(--ds-space-3) outline-none empty:hidden" : "pointer-events-none fixed right-0 bottom-0 z-50 grid max-h-dvh w-full max-w-sm gap-(--ds-space-2) overflow-y-auto p-(--ds-space-4) outline-none empty:hidden"} />
+      {anchored ? (
+        <div data-slot="toast-anchor" className="relative z-50">
+          <Notice.Viewport className="pointer-events-none absolute inset-x-0 top-full flex justify-center p-(--ds-space-3) outline-none empty:hidden" />
+        </div>
+      ) : (
+        <Notice.Viewport className="pointer-events-none fixed right-0 bottom-0 z-50 grid max-h-dvh w-full max-w-sm gap-(--ds-space-2) overflow-y-auto p-(--ds-space-4) outline-none empty:hidden" />
+      )}
     </Notice.Provider>
   );
 }

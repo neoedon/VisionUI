@@ -59,6 +59,7 @@ function DatePicker({
         <DateField
           label={label}
           name={name}
+          locale={calendar.locale}
           value={day}
           onValueChange={setDay}
           min={calendar.min}
@@ -78,7 +79,7 @@ function DatePicker({
                 variant="neutral"
                 mode="ghost"
                 disabled={calendar.disabled}
-                aria-label={"Open " + label + " calendar"}
+                aria-label={calendar.locale?.startsWith("zh") ? "选择" + label : "Open " + label + " calendar"}
               >
                 <ChevronDown />
               </Button>
@@ -184,6 +185,7 @@ function TimePicker({
   ...field
 }: TimePickerProps) {
   const defaults = useComponentClass("Time picker");
+  const zh = field.locale?.startsWith("zh");
   const [time, change] = useControlState(value, defaultValue, onValueChange);
   const [open, show] = React.useState(false);
   const allowed = (v: string) => (!field.min || v >= field.min) && (!field.max || v <= field.max);
@@ -212,7 +214,7 @@ function TimePicker({
                 variant="neutral"
                 mode="ghost"
                 disabled={field.disabled || field.readOnly || !options(initialHour).length}
-                aria-label={"Choose " + label}
+                aria-label={(zh ? "选择" : "Choose ") + label}
               >
                 <ChevronDown />
               </Button>
@@ -224,7 +226,7 @@ function TimePicker({
             value={time ? hour : ""}
             onValueChange={(v) => change(v + ":" + (options(v).includes(minute) ? minute : options(v)[0]))}
           >
-            <SelectTrigger aria-label="Hour">
+            <SelectTrigger aria-label={zh ? "小时" : "Hour"}>
               <SelectValue placeholder="HH" />
             </SelectTrigger>
             <SelectContent>
@@ -242,7 +244,7 @@ function TimePicker({
               show(false);
             }}
           >
-            <SelectTrigger aria-label="Minute">
+            <SelectTrigger aria-label={zh ? "分钟" : "Minute"}>
               <SelectValue placeholder="mm">{minute}</SelectValue>
             </SelectTrigger>
             <SelectContent>
