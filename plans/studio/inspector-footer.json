@@ -1,0 +1,11 @@
+{
+  "kind": "component",
+  "tokens": {
+    "padding": "--ds-space-2",
+    "gap": "--ds-space-1"
+  },
+  "children": [
+    { "component": "Button", "text": "AI rules", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+    { "component": "Button", "text": "Export", "props": { "size": "small" } }
+  ]
+}

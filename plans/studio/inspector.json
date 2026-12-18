@@ -1,0 +1,21 @@
+{
+  "kind": "component",
+  "tokens": {
+    "maxWidth": "--ds-global-controls-max-width",
+    "backgroundColor": "--surface",
+    "selectedBackground": "--selected",
+    "color": "--fg",
+    "fontSize": "--ds-text-ui-md",
+    "padding": "--ds-space-4",
+    "gap": "--ds-space-3",
+    "borderRadius": "--ds-radius-xl",
+    "iconSize": "--ds-icon-field",
+    "duration": "--ds-duration-fast",
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--line"
+  },
+  "children": [
+    { "component": "Input", "props": { "size": "small" } },
+    { "component": "Button", "text": "Export", "props": { "variant": "neutral", "mode": "raised", "size": "small" } }
+  ]
+}

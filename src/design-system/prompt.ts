@@ -1,35 +1,52 @@
+import type { ComponentSettings } from "@/lib/component-options";
+import { settingsPrompt } from "./component-settings";
 import { gradientGroups } from "@/lib/gradients";
-import { densities, fontStylesheets, radiusStopNumber, radiusStops, resolveHeadingWeight, textScale, type ThemeConfig } from "./config";
-import { aesthetic, colorRules, doAndDont, principles, recipes, systemName } from "./guidelines";
-import { tailwindTheme } from "./theme";
+import { densities, fontStylesheets, radiusStopNumber, radiusStops, resolveHeadingWeight, scaleFor, spacingFor, type ThemeConfig } from "./config";
+import { aesthetic, alignmentRule, colorRules, concentricRule, doAndDont, labelRowRule, primaryContrastGuidance, principles, recipes, systemName } from "./guidelines";
+import { tailwindTheme, typeScale } from "./theme";
 import { generateThemeCss, primaryFor, radiusScale, shadowLevels, shadowValue } from "./tokens";
+import { aiContract, examples } from "./ai-policy";
 
-export const typeScale = [
-  { token: "heading-1", size: 56, line: 64, use: "Marketing hero only" },
-  { token: "heading-2", size: 48, line: 56, use: "Marketing section titles" },
-  { token: "heading-3", size: 40, line: 48, use: "Large page heroes" },
-  { token: "heading-4", size: 32, line: 40, use: "Page titles in marketing / onboarding" },
-  { token: "heading-5", size: 24, line: 32, use: "App page titles, empty states" },
-  { token: "heading-6", size: 20, line: 28, use: "Section titles inside apps" },
-  { token: "ui-xl", size: 24, line: 32, use: "Large numbers / stats" },
-  { token: "ui-lg", size: 18, line: 24, use: "Prominent labels, card stats" },
-  { token: "ui-md", size: 16, line: 24, use: "Card, dialog and list-item titles" },
-  { token: "ui-sm", size: 14, line: 20, use: "Buttons, form labels, nav items (default UI label)" },
-  { token: "ui-xs", size: 12, line: 16, use: "Small labels, table headers" },
-  { token: "body-lg", size: 18, line: 24, use: "Lead paragraphs" },
-  { token: "body-md", size: 16, line: 24, use: "Long-form body" },
-  { token: "body-sm", size: 14, line: 20, use: "Default UI body, descriptions, input text" },
-  { token: "body-xs", size: 12, line: 16, use: "Hints, captions, meta" },
-  { token: "overline-xs", size: 12, line: 16, use: "Eyebrows / group labels" },
-  { token: "overline-2xs", size: 11, line: 12, use: "Small badges, tiny eyebrows" },
-];
+// AI consumers receive names and capabilities, never source values.
+export function generatePrompt(config: ThemeConfig, components: ComponentSettings = {}, target?: {
+  kind: "page" | "pattern"; name: string; native: boolean;
+}) {
+  const task = target
+    ? `Compose the ${systemName} ${target.name} ${target.kind} for the ${target.native ? "Native-sized React" : "Web"} preview. Return a JSON plan of kind "${target.kind}" with children. Validate with pnpm check:ai before use.`
+    : 'Return a JSON plan only. Use kind "page" or "pattern" with children, or kind "component" with tokens and optional children.';
+  const settings = settingsPrompt(components);
+  return `# ${systemName} — read-only design system
+Use the installed ${systemName} theme (${config.mode} mode). The maintainer owns all theme settings and raw values.
+${aiContract.rules.map((rule) => "- " + rule).join("\n")}
 
-export function generatePrompt(config: ThemeConfig) {
+Required geometry
+${labelRowRule}
+${alignmentRule}
+${concentricRule}
+Reuse approved components that already implement this behavior. The formula is a review criterion only. Never compute styles, bind spacing or type to a radius, or invent a token. Request maintainer support if the approved components cannot express the nesting.
+
+Primary contrast
+${primaryContrastGuidance}
+Use the installed Primary treatment. This exception grants no permission to set colors or change the theme.
+
+${settings ? settings + "\n\n" : ""}${task}
+Each child has a component name and optional text (plain text), props (only listed values) and children.
+Page example: ${JSON.stringify(examples.page)}
+Component example: ${JSON.stringify(examples.component)}
+
+Registered components and approved props:
+${JSON.stringify(aiContract.components, null, 2)}
+
+Allowed component slots and existing semantic references:
+${JSON.stringify(aiContract.componentTokenSlots, null, 2)}`;
+}
+
+export function generateMaintainerReference(config: ThemeConfig, components: ComponentSettings = {}) {
   const r = radiusScale(config.radius);
   const weight = resolveHeadingWeight(config);
   const density = densities.find((d) => d.id === config.density)!;
-  const unit = density.unit;
-  const scale = textScale(config.density);
+  const unit = spacingFor(config);
+  const scale = scaleFor(config);
   const fontsLine =
     config.fontDisplay === config.fontSans
       ? `${config.fontSans} for all UI text and headings, ${config.fontMono} for code/numbers.`
@@ -37,14 +54,14 @@ export function generatePrompt(config: ThemeConfig) {
 
   return `# ${systemName} — design system instructions
 
-You are building user interfaces with the ${systemName} design system. Apply every rule below to all UI you create or edit in this project. When something isn't covered, extrapolate from these principles rather than falling back to generic defaults.
+Maintainer reference for the installed ${systemName} theme. Agents must use the separate read-only contract. Missing tokens or components require maintainer review.
 
-## Aesthetic
+${Object.keys(components).length ? settingsPrompt(components) + "\n\n" : ""}## Aesthetic
 ${aesthetic}
 
 ## Stack & conventions
 - React + Tailwind CSS v4. Components follow **shadcn/ui** conventions: Radix UI primitives (\`radix-ui\`), variants with \`class-variance-authority\`, a \`cn()\` helper (clsx + tailwind-merge), \`data-slot\` attributes, \`asChild\` via Radix Slot. Colors and type come only from ${systemName}'s semantic tokens (defined below).
-- Icons: Lucide (\`lucide-react\`), the shadcn/ui default. Outline by default, size-5 (20px). Lucide has no brand logos, so use inline SVGs from Simple Icons for those.
+- Icons: Lucide (\`lucide-react\`), the shadcn/ui default. Use the --ds-icon-size, --ds-icon-field and --ds-icon-stroke variables for controls. Lucide has no brand logos, so use inline SVGs from Simple Icons for those.
 - Fonts: ${fontsLine} Headings use weight ${weight}.
 - Load fonts in the document head:
 ${fontStylesheets(config).map((href) => `  \`<link rel="stylesheet" href="${href}">\``).join("\n")}
@@ -67,11 +84,11 @@ Wherever an image would go (thumbnails, covers, album art, app icons), and no re
 ${gradientGroups.map((group) => `- ${group.title}: ${group.gradients.map((g) => `${g.name} ${g.top} → ${g.bottom}`).join("; ")}`).join("\n")}
 
 ## Typography
-Type scales with density (${density.label.toLowerCase()}: ×${scale}); sizes below are already scaled and line-heights snap to the 4px grid. Use only these styles (Tailwind class \`text-{token}\`). Each sets size, line-height, letter-spacing and weight. Headings automatically use the display font.
+Type scale (${density.label.toLowerCase()}: ×${scale}); sizes below are already scaled and line-heights snap to the 4px grid. Use only these styles (Tailwind class \`text-{token}\`). Each sets size, line-height, letter-spacing and weight. Headings automatically use the display font.
 
 | Token | Size / line | Use for |
 |---|---|---|
-${typeScale.map((t) => `| text-${t.token} | ${Math.round(t.size * scale)}/${Math.round((t.line * scale) / 4) * 4} | ${t.use} |`).join("\n")}
+${typeScale.map((t) => `| text-${t.token} | ${Math.round((config.adjustments["ds-text-" + t.token] ?? t.size) * scale)}/${Math.round(((config.adjustments["ds-text-" + t.token + "--line-height"] ?? t.line) * scale) / 4) * 4} | ${t.use} |`).join("\n")}
 
 ## Radius scale (stop ${radiusStopNumber(config.radius)} of ${radiusStops.length}, base ${config.radius}px)
 rounded-xs ${r.xs} · rounded-sm ${r.sm} · rounded-md ${r.md} · rounded-lg ${r.lg} · rounded-xl ${r.xl} · rounded-2xl ${r["2xl"]} · rounded-3xl ${r["3xl"]} · rounded-full
@@ -84,21 +101,22 @@ rounded-xs ${r.xs} · rounded-sm ${r.sm} · rounded-md ${r.md} · rounded-lg ${r
 Card-based: the page is \`bg-canvas\` (very light grey) and every block of content is a white card (\`bg-surface\`). Page titles and section headings sit on the canvas; everything else goes in cards.
 
 ## Spacing (${density.label.toLowerCase()} density — ${unit}pt grid)
-Tailwind's spacing base is ${unit}px (\`--spacing: var(--ds-spacing)\`, set to ${unit}px in the tokens). Every padding, margin, gap and control height is a whole multiple of it — never half steps (\`p-1.5\`, \`gap-2.5\`, \`px-3.5\`) or arbitrary pixel values. Changing density only changes the unit, so always use the step classes below.
+Tailwind's spacing base is ${unit}px (\`--spacing: var(--ds-spacing)\`, set to ${unit}px in the tokens). Every padding, margin, gap and control height is a whole multiple of it — never half steps (\`p-1.5\`, \`gap-2.5\`, \`px-3.5\`) or arbitrary pixel values. Follow the base unit below. Type scale may be adjusted independently.
 
 | Class step | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 16 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | px | ${[1, 2, 3, 4, 5, 6, 8, 10, 12, 16].map((n) => n * unit).join(" | ")} |
 
-- Icon ↔ label and inside controls: 2 (8px). Control padding: px-3 / px-4.
+- Check every adjacent pair in nested controls. Icon and label spacing is 3 steps (${3 * unit}px) in medium buttons and 2 steps (${2 * unit}px) in smaller buttons. Keep at least 4px between a small button’s icon and label. Check both leading and trailing icons at each density.
 - Between fields or related items: 4–6. Card padding: p-5 / p-6. Gap between cards: 6.
-- Between page sections: 8–12. Control heights: h-9 (h-11 on phones) / h-8 / h-7 / h-6 (${[9, 8, 7, 6].map((n) => n * unit).join(" / ")}px at this density).
+- Between page sections: 8–12. Control heights: use --ds-size-control (--ds-size-touch on phones), --ds-size-sm, --ds-size-xs, --ds-size-2xs. For motion, stroke, focus, icon and layout values use the corresponding --ds-* variables below. These take precedence over default examples.
 - Only hairlines (1–2px borders, rings, underlines) are exempt.
 
 ## Elevation
 Generated from one card shadow (y ${config.shadow.y}px, blur ${config.shadow.blur}px, spread ${config.shadow.spread}px, ${config.shadow.opacity}% opacity in light mode and ${config.shadow.opacityDark}% in dark mode, ${config.shadow.color === "primary" ? "primary-tinted" : "neutral"}), scaled into a ladder. Values are in the tokens below.
 ${shadowLevels.map((l) => `- shadow-${l.name} — ${l.use.replace(" — the shadow you edit", "")}: \`${shadowValue(config, "light", l.k)}\``).join("\n")}
-- shadow-button (white buttons, select triggers, neutral badges), shadow-primary / shadow-inverse / shadow-danger (solid buttons), shadow-badge (tinted badges, edge drawn from their own text color), shadow-menu (select and dropdown menus): crisp and fixed, they don't scale with the card shadow
+- shadow-button (white buttons, neutral badges), shadow-primary / shadow-inverse / shadow-danger (solid buttons), shadow-badge (tinted badges, edge drawn from their own text color), shadow-menu (select and dropdown menus): crisp and fixed, they don't scale with the card shadow
+- Select and color field triggers share shadow-control and an inset ring-line in both themes. Strengthen the stroke on hover and use the focus color when open or keyboard-focused.
 - shadow-focus / shadow-focus-primary / shadow-focus-danger — focus-visible halos on fields and other controls; buttons and select triggers use a 2px outline instead
 
 ## Component recipes

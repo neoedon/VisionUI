@@ -1,0 +1,10 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--inverse",
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--line-inverse",
+    "boxShadow": "--ds-shadow-control"
+  },
+  "children": [{ "component": "Slider" }]
+}

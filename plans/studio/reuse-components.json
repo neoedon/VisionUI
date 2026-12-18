@@ -1,0 +1,21 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-2",
+    "fontSize": "--ds-text-ui-sm",
+    "backgroundColor": "--surface",
+    "borderRadius": "--ds-radius-lg"
+  },
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "Label", "text": "Volume" },
+      { "component": "Slider" },
+      { "component": "FieldMessage", "text": "Saved in this browser" },
+      { "component": "Button", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+      { "component": "Badge", "props": { "variant": "soft" } },
+      { "component": "Separator" },
+      { "component": "Alert", "children": [{ "component": "AlertDescription", "text": "Allowed by the current contract" }] }
+    ] }
+  ]
+}

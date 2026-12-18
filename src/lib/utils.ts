@@ -21,3 +21,9 @@ const twMerge = extendTailwindMerge({
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+export const focus = "outline-none focus-visible:outline-solid focus-visible:outline-(length:--ds-focus-width) focus-visible:outline-offset-(--ds-focus-offset) focus-visible:outline-line-focus";
+
+// Paint the fill inside the border. An inset shadow can leave a second
+// antialiased edge around high-contrast swatches and slider thumbs.
+export const clippedBorder = "border-(length:--ds-stroke) bg-clip-padding";

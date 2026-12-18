@@ -6,7 +6,7 @@ export function OpeningHeader() {
   return (
     <section aria-label={systemName} className="relative z-40 h-svh bg-linear-to-b from-neutral-800 to-canvas">
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <p className="text-heading-1 text-fg sm:text-[96px] sm:leading-[96px]">{systemName}</p>
+        <p className="text-heading-1 text-fg">{systemName}</p>
       </div>
 
       <a

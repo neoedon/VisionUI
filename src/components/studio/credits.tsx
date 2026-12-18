@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { ArrowUpRightIcon } from "lucide-react";
 import { repoUrl, systemName } from "@/design-system/guidelines";
 
@@ -48,22 +49,16 @@ export function Credits() {
   return (
     <footer className="space-y-4 py-8">
       <h2 className="text-ui-xs text-fg-muted">Credits</h2>
-      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-x-8 gap-y-6 @md/stage:grid-cols-2 @3xl/stage:grid-cols-4">
         {groups.map((g) => (
           <section key={g.title} className="min-w-0 space-y-2">
             <h3 className="text-body-xs text-fg-subtle">{g.title}</h3>
             <ul className="space-y-2 text-body-xs text-fg-muted">
               {g.items.map((i) => (
                 <li key={i.name}>
-                  <a
-                    href={i.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={i.note}
-                    className="rounded-xs outline-none hover:text-fg hover:underline hover:underline-offset-4 focus-visible:shadow-focus"
-                  >
-                    {i.name}
-                  </a>
+                  <Button variant="link" layout="content" size="xsmall" tooltip={i.note} asChild>
+                    <a href={i.href} target="_blank" rel="noreferrer">{i.name}</a>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -72,27 +67,16 @@ export function Credits() {
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4 text-body-xs text-fg-muted">
         {legalLinks.map((l) => (
-          <a
-            key={l.label}
-            href={l.href}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-xs outline-none hover:text-fg hover:underline hover:underline-offset-4 focus-visible:shadow-focus"
-          >
-            {l.label}
-          </a>
+          <Button key={l.label} variant="link" layout="content" size="xsmall" asChild>
+            <a href={l.href} target="_blank" rel="noreferrer">{l.label}</a>
+          </Button>
         ))}
         <span>{systemName} is not affiliated with shadcn.</span>
         <span className="sm:ml-auto">
           Designed and built by Justin and{" "}
-          <a
-            href="https://oliur.com"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center rounded-xs text-fg outline-none hover:underline hover:underline-offset-4 focus-visible:shadow-focus"
-          >
-            Oliur<ArrowUpRightIcon aria-hidden className="size-4" />
-          </a>
+          <Button variant="link" layout="content" size="xsmall" asChild>
+            <a href="https://oliur.com" target="_blank" rel="noreferrer">Oliur<ArrowUpRightIcon aria-hidden /></a>
+          </Button>
         </span>
       </div>
     </footer>

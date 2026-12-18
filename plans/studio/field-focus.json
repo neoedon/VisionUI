@@ -1,0 +1,12 @@
+{
+  "kind": "component",
+  "tokens": {
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "focusColor": "--line-focus",
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--line-strong",
+    "selectedBackground": "--selected"
+  },
+  "children": [{ "component": "Input" }, { "component": "Textarea" }]
+}

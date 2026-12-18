@@ -1,0 +1,18 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg-muted",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-mono",
+    "gap": "--ds-space-3",
+    "padding": "--ds-space-5"
+  },
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "CardContent", "children": [
+        { "component": "CardTitle", "text": "Concentric corners" },
+        { "component": "CardDescription", "text": "Nested corners must share a center. The inner radius is the outer radius minus the inset, down to zero." }
+      ] }
+    ] }
+  ]
+}

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
 import { Button } from "@/components/ui/button";
 
 const Dialog = DialogPrimitive.Root;
@@ -16,7 +17,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn("fixed inset-0 z-50 bg-overlay backdrop-blur-[6px] data-[state=open]:animate-[ds-fade_200ms_ease-out]", className)}
+      className={cn("fixed inset-0 z-50 bg-overlay backdrop-blur-(--ds-material-blur) data-[state=open]:animate-[ds-fade_var(--ds-duration-normal)_ease-out]", className)}
       {...props}
     />
   );
@@ -29,6 +30,7 @@ function DialogContent({
   showCloseButton,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean; showCloseButton?: boolean }) {
+  const defaults = useComponentClass("Dialog");
   const closable = showClose ?? showCloseButton ?? true;
   return (
     <DialogPortal>
@@ -37,20 +39,20 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-hidden",
-          "rounded-3xl bg-floating shadow-lg outline-none data-[state=open]:animate-in",
+          "rounded-3xl bg-floating outline-none data-[state=open]:animate-in",
           "[&>:not([data-slot])]:px-5 [&>:not([data-slot])]:pb-5",
           className,
+          defaults,
         )}
         {...props}
       >
         {children}
         {closable && (
-          <DialogPrimitive.Close
-            aria-label="Close"
-            data-slot="dialog-close"
-            className="absolute top-4 right-4 flex size-6 items-center justify-center rounded-md text-fg-muted transition hover:bg-hover hover:text-fg [&_svg]:size-5"
-          >
-            <XIcon />
+          <DialogPrimitive.Close asChild>
+            <Button type="button" data-slot="dialog-close" aria-label="Close" variant="neutral" mode="ghost"
+              size="xxsmall" iconOnly className="absolute top-4 right-4">
+              <XIcon />
+            </Button>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -73,7 +75,7 @@ function DialogHeader({ className, icon, title, description, children, ...props 
 }) {
   if (title === undefined && icon === undefined && description === undefined) {
     return (
-      <div data-slot="dialog-header" className={cn("flex flex-col gap-1 p-5 pr-12", className)} {...props}>
+      <div data-slot="dialog-header" className={cn("flex flex-col gap-(--ds-space-2) p-5 pr-12", className)} {...props}>
         {children}
       </div>
     );
@@ -85,12 +87,12 @@ function DialogHeader({ className, icon, title, description, children, ...props 
           {icon}
         </div>
       )}
-      <div className="flex-1 space-y-1">
-        <DialogPrimitive.Title className="text-ui-md text-fg">{title}</DialogPrimitive.Title>
+      <div className="flex flex-1 flex-col gap-(--ds-space-2)">
+        <DialogTitle>{title}</DialogTitle>
         {description ? (
-          <DialogPrimitive.Description className="text-body-sm text-fg-muted">{description}</DialogPrimitive.Description>
+          <DialogDescription>{description}</DialogDescription>
         ) : (
-          <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
+          <DialogDescription className="sr-only">{title}</DialogDescription>
         )}
         {children}
       </div>

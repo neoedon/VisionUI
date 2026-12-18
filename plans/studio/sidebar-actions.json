@@ -1,0 +1,9 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "Input", "props": { "size": "small" }, "children": [{ "component": "Kbd", "text": "⌘K" }] },
+      { "component": "Button", "props": { "variant": "neutral", "mode": "ghost" }, "children": [{ "component": "Badge" }] }
+    ] }
+  ]
+}

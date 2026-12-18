@@ -1,0 +1,10 @@
+{
+  "kind": "component",
+  "tokens": {
+    "borderColor": "--line-strong",
+    "borderWidth": "--ds-stroke",
+    "margin": "--ds-space-1",
+    "focusColor": "--line-focus"
+  },
+  "children": [{ "component": "Input" }]
+}

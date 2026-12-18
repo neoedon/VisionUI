@@ -1,0 +1,37 @@
+{
+  "kind": "component",
+  "tokens": { "gap": "--ds-space-2" },
+  "children": [
+    { "component": "Button", "props": { "size": "small", "variant": "neutral", "mode": "raised" }, "text": "Export JSON" },
+    { "component": "Button", "props": { "size": "xsmall" }, "text": "Invite" },
+    { "component": "Button", "props": { "size": "xxsmall" }, "text": "Copy" },
+    { "component": "Card", "children": [
+      { "component": "CardHeader", "children": [
+        { "component": "CardTitle", "text": "Public profile" },
+        { "component": "CardDescription", "text": "Choose how teammates see you in the workspace." }
+      ] },
+      { "component": "CardContent", "children": [
+        { "component": "Label", "text": "Display name" },
+        { "component": "Input" },
+        { "component": "FieldMessage", "text": "Required" }
+      ] },
+      { "component": "CardContent", "children": [
+        { "component": "Label", "text": "About you" },
+        { "component": "Textarea" }
+      ] }
+    ] },
+    { "component": "Badge", "text": "New" },
+    { "component": "Alert", "children": [
+      { "component": "AlertTitle", "text": "Saved" },
+      { "component": "AlertDescription", "text": "Changes saved" }
+    ] },
+    { "component": "Dialog", "children": [
+      { "component": "DialogContent", "children": [
+        { "component": "DialogHeader", "children": [
+          { "component": "DialogTitle", "text": "Export" },
+          { "component": "DialogDescription", "text": "Choose a format" }
+        ] }
+      ] }
+    ] }
+  ]
+}

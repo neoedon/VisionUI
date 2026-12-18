@@ -1,0 +1,89 @@
+import "./resolve-src.mts";
+import assert from "node:assert/strict";
+import { checkComponentUsage } from "./check-component-usage.mts";
+
+const { componentFile, fields, readComponentFile, resolveComponentClasses } = await import("../src/lib/component-options.ts");
+const { componentId, componentsFromId } = await import("../src/design-system/component-settings.ts");
+const { componentNames, componentPrompt } = await import("../src/design-system/component-docs.ts");
+const { defaultConfig } = await import("../src/design-system/config.ts");
+const { generatePrompt } = await import("../src/design-system/prompt.ts");
+const { generateSkill } = await import("../src/design-system/skill.ts");
+const { registryItem, registryFiles } = await import("../src/design-system/registry.ts");
+
+assert.deepEqual(Object.keys(fields).sort(), [...componentNames].sort());
+checkComponentUsage(componentNames);
+const settings = {};
+let choicesChecked = 0;
+for (const [name, options] of Object.entries(fields)) {
+  const selected = {};
+  for (const { label, slot, choices } of options) {
+    assert.ok(!Object.hasOwn(selected, label), "Duplicate field " + name + " " + label);
+    const part = name === "Input" && ["color", "fontSize", "fontFamily"].includes(slot) ? "Input text" : name;
+    for (const [token, utility] of Object.entries(choices)) {
+      const one = { [name]: { [label]: token } };
+      assert.deepEqual(readComponentFile(componentFile(one)), one);
+      assert.deepEqual(resolveComponentClasses(one), { [part]: utility });
+      choicesChecked++;
+      selected[label] = token;
+    }
+  }
+  settings[name] = selected;
+}
+
+const file = componentFile(settings);
+const json = JSON.stringify(file, null, 2);
+const id = componentId(settings);
+assert.match(id, /^[A-Za-z0-9_-]+$/);
+assert.deepEqual(componentsFromId(id), settings);
+assert.deepEqual(readComponentFile(componentFile({ Input: {} })), {});
+assert.deepEqual(componentsFromId(null), {});
+assert.equal(componentsFromId("invalid"), null);
+assert.equal(componentsFromId(id + "="), null);
+
+const shortcut = { Kbd: { "Horizontal padding": "--ds-space-3", "Vertical padding": "--ds-space-1" } };
+assert.deepEqual(componentsFromId(componentId(shortcut)), shortcut);
+assert.deepEqual(resolveComponentClasses(shortcut), { Kbd: "px-(--ds-space-3) py-(--ds-space-1)" });
+const previous = { Input: { Text: "--fg" }, Kbd: { Background: "--raised", Padding: "--ds-space-2", Stroke: "--line" } };
+const migrated = { Input: previous.Input, Kbd: {
+  Background: "--raised", "Horizontal padding": "--ds-space-2", "Vertical padding": "--ds-space-2", Stroke: "--line",
+} };
+assert.deepEqual(readComponentFile(componentFile(previous)), migrated);
+assert.deepEqual(componentsFromId(componentId(previous)), migrated);
+assert.equal(componentId(componentsFromId(componentId(previous))), componentId(migrated));
+assert.equal(componentsFromId(componentId({ Kbd: { Stroke: "--line", Padding: "--ds-space-1" } })), null);
+
+for (const bad of [
+  null, [], { ...file, version: 2 }, { ...file, theme: {} }, componentFile({ Input: null }),
+  componentFile({ Unknown: {} }), componentFile({ Input: { Background: "--ds-text-body-xs" } }),
+  componentFile({ Slider: { Track: "--inverse" } }), componentFile({ Button: { "Corner radius": "4px" } }),
+  componentFile({ Button: { className: "bg-surface" } }), componentFile({ Input: { Text: ["--fg"] } }),
+  componentFile({ Kbd: { Padding: "--ds-radius-md" } }),
+  componentFile({ Kbd: { Padding: "--ds-space-2", "Horizontal padding": "--ds-space-3" } }),
+  componentFile({ Kbd: { "Vertical padding": "--ds-text-ui-xs" } }),
+  componentFile(JSON.parse('{"__proto__":{"Background":"--surface"}}')),
+]) {
+  assert.equal(readComponentFile(bad), null);
+  assert.equal(componentsFromId(btoa(JSON.stringify(bad))), null);
+}
+for (const text of [
+  generatePrompt(defaultConfig, settings),
+  generateSkill(defaultConfig, settings),
+  generatePrompt(defaultConfig, settings, { name: "Profile", kind: "page", native: false }),
+  generatePrompt(defaultConfig, settings, { name: "Travel", kind: "pattern", native: true }),
+  ...componentNames.map((name) => componentPrompt(name, "dark", false, settings)),
+]) {
+  assert.ok(text.includes(json));
+  assert.ok(text.includes("read-only"));
+}
+const files = await registryFiles();
+const custom = registryItem(defaultConfig, files, settings);
+const original = registryItem(defaultConfig, files);
+assert.deepEqual(custom.cssVars, original.cssVars);
+assert.deepEqual(custom.css, original.css);
+for (const path of ["ui/component-defaults.tsx", "lib/component-options.ts", "lib/visionui-components.json"]) {
+  assert.equal(custom.files.filter((file) => file.path === path).length, 1);
+}
+const snapshot = (registry) => JSON.parse(registry.files.find((file) => file.path === "lib/visionui-components.json").content);
+assert.deepEqual(snapshot(custom), file);
+assert.deepEqual(snapshot(original), componentFile({}));
+console.log(componentNames.length, "components,", choicesChecked, "choices. Snapshots, prompts and registry defaults verified.");

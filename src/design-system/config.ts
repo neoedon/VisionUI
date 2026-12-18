@@ -1,7 +1,9 @@
+import { metrics, sanitizeAdjustments, sanitizeColors } from "./foundation-values";
+
 /**
  * The customizable surface of the design system.
  * Everything the studio lets people tweak lives in `ThemeConfig`;
- * everything else (spacing grid, type scale, state colors) is fixed by the system.
+ * fine-grained changes are stored sparsely alongside the original theme settings.
  */
 
 export type NeutralName = "gray" | "slate" | "zinc" | "stone" | "tinted";
@@ -20,6 +22,8 @@ export type ThemeConfig = {
   density: Density; // scales the spacing unit (paddings, margins, gaps, control heights) and the type scale with it
   shadow: ShadowConfig; // the card shadow; the rest of the elevation ladder scales from it
   mode: Mode;
+  adjustments: Record<string, number>;
+  colors: Record<Mode, Record<string, string>>;
 };
 
 /** The numbered radius stops offered in the studio (stop 1 = square … stop 7 = roundest). */
@@ -42,6 +46,15 @@ export type Density = (typeof densities)[number]["id"];
 const densityById = (d: Density) => densities.find((x) => x.id === d)!;
 export const densityUnit = (d: Density) => densityById(d).unit;
 export const textScale = (d: Density) => densityById(d).text;
+export const spacingFor = (c: ThemeConfig) => c.adjustments["ds-spacing"] ?? densityUnit(c.density);
+export const scaleFor = (c: ThemeConfig) => c.adjustments["ds-font-scale"] ?? textScale(c.density);
+
+export function densityPatch(c: ThemeConfig, density: Density) {
+  const adjustments = { ...c.adjustments };
+  delete adjustments["ds-spacing"];
+  delete adjustments["ds-font-scale"];
+  return { density, adjustments };
+}
 
 export type ShadowConfig = {
   y: number; // px
@@ -68,6 +81,8 @@ export const defaultConfig: ThemeConfig = {
   density: "default",
   shadow: defaultShadow,
   mode: "light",
+  adjustments: {},
+  colors: { light: {}, dark: {} },
 };
 
 export type FontDef = {
@@ -141,11 +156,19 @@ export function encodeConfig(config: ThemeConfig) {
   return btoa(JSON.stringify(config));
 }
 
+// Older links, saved drafts and JSON backups could use the former 4px maximum.
+export function migrateStoredConfig(input: unknown) {
+  const config = input as Partial<ThemeConfig> | null;
+  const key = "ds-focus-offset";
+  if (config?.adjustments?.[key] !== 4) return input;
+  return { ...config, adjustments: { ...config.adjustments, [key]: metrics[key].max } };
+}
+
 export function decodeConfig(raw: string | null | undefined): ThemeConfig | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(atob(raw));
-    return sanitizeConfig(parsed);
+    return sanitizeConfig(migrateStoredConfig(parsed));
   } catch {
     return null;
   }
@@ -187,6 +210,8 @@ export function sanitizeConfig(input: unknown): ThemeConfig {
     density: densities.some((d) => d.id === c.density) ? (c.density as Density) : defaultConfig.density,
     shadow: sanitizeShadow(c.shadow),
     mode: c.mode === "dark" ? "dark" : "light",
+    adjustments: sanitizeAdjustments(c.adjustments),
+    colors: { light: sanitizeColors(c.colors?.light), dark: sanitizeColors(c.colors?.dark) },
   };
 }
 

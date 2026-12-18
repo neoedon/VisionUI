@@ -1,0 +1,28 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-mono",
+    "padding": "--ds-space-5",
+    "gap": "--ds-space-3",
+    "borderRadius": "--ds-radius-2xl",
+    "boxShadow": "--ds-shadow-sm",
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset"
+  },
+  "children": [
+    { "component": "Button", "text": "Copy prompt", "props": { "variant": "neutral", "mode": "raised", "size": "small" } },
+    { "component": "Button", "text": "Previous", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+    { "component": "Button", "text": "Next", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+    { "component": "Card", "children": [
+      { "component": "CardContent", "children": [
+        { "component": "CardTitle", "text": "Usage" },
+        { "component": "CardDescription", "text": "Anatomy" },
+        { "component": "Button", "text": "Copy code", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } }
+      ] }
+    ] }
+  ]
+}

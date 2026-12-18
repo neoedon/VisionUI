@@ -1,0 +1,21 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--surface",
+    "borderRadius": "--ds-radius-2xl",
+    "boxShadow": "--ds-shadow-sm",
+    "controlSize": "--ds-size-control",
+    "iconSize": "--ds-icon-field",
+    "iconStroke": "--ds-icon-stroke",
+    "duration": "--ds-duration-normal",
+    "fontSize": "--ds-text-body-xs",
+    "fontFamily": "--ds-font-mono",
+    "padding": "--ds-space-3"
+  },
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "Input", "props": { "size": "small" } },
+      { "component": "Button", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } }
+    ] }
+  ]
+}

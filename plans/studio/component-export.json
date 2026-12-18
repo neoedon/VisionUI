@@ -1,0 +1,30 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg-muted",
+    "fontSize": "--ds-text-body-xs",
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-2",
+    "iconSize": "--ds-icon-size",
+    "borderRadius": "--ds-radius-xl"
+  },
+  "children": [
+    { "component": "Button", "text": "Reset", "props": { "variant": "neutral", "mode": "ghost", "size": "xsmall" } },
+    { "component": "Button", "text": "Export JSON", "props": { "variant": "neutral", "mode": "raised", "size": "small" } },
+    { "component": "Button", "text": "Copy prompt", "props": { "variant": "neutral", "mode": "raised", "size": "small" } },
+    { "component": "Dialog", "children": [
+      { "component": "DialogTrigger" },
+      { "component": "DialogContent", "children": [
+        { "component": "DialogHeader" },
+        { "component": "DialogBody", "children": [
+          { "component": "Button", "text": "Components JSON", "props": { "variant": "neutral", "mode": "raised", "size": "small" } }
+        ] },
+        { "component": "DialogFooter", "children": [
+          { "component": "Button", "text": "Reference .md", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+          { "component": "Button", "text": "Download", "props": { "variant": "neutral", "mode": "raised", "size": "small" } },
+          { "component": "Button", "text": "Copy JSON", "props": { "size": "small" } }
+        ] }
+      ] }
+    ] }
+  ]
+}

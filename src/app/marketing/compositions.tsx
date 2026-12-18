@@ -72,7 +72,7 @@ function SignInCard({ className }: { className?: string }) {
         <Button variant="neutral" mode="outline" className="w-full"><GoogleIcon /> Continue with Google</Button>
         <Divider label="or" />
         <div className="space-y-2"><Label>Email</Label><Input placeholder="you@company.com" /></div>
-        <div className="space-y-2"><Label>Password</Label><Input type="password" defaultValue="cardscards" /></div>
+        <div className="space-y-2"><Label>Password</Label><Input type="password" defaultValue="visionui" /></div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2"><Checkbox defaultChecked /><Label className="text-body-sm">Keep me signed in</Label></div>
           <span className="text-ui-sm text-fg-muted underline decoration-line-strong underline-offset-4">Forgot?</span>
@@ -165,9 +165,9 @@ function SkillDialog({ className }: { className?: string }) {
           </SegmentedList>
         </Tabs>
         <pre className="rounded-xl bg-subtle p-4 font-mono text-body-xs whitespace-pre text-fg-muted ring-1 ring-inset ring-line">
-          <span className="text-fg-subtle">$ </span>{`mkdir -p .claude/skills/cards && \\
-  curl -fsSL …/skill/cards.md \\
-  -o .claude/skills/cards/SKILL.md`}
+          <span className="text-fg-subtle">$ </span>{`mkdir -p .claude/skills/visionui && \\
+  curl -fsSL …/skill/visionui.md \\
+  -o .claude/skills/visionui/SKILL.md`}
         </pre>
         <ul className="mt-4 space-y-2 text-body-sm text-fg-muted">
           {["Your colors, fonts and radius, as rules", "Loads whenever your agent touches UI", "Works with Claude Code, Codex and Cursor"].map((t) => (

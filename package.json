@@ -1,5 +1,5 @@
 {
-  "name": "cards",
+  "name": "visionui",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -12,7 +12,11 @@
     "prebuild": "pnpm theme && pnpm skill",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && node scripts/check-spacing.mjs && node scripts/check-tokens.mjs && pnpm check:skill",
+    "lint": "eslint && node scripts/check-spacing.mjs && node scripts/check-tokens.mjs && pnpm check:skill && pnpm check:foundations",
+    "check:foundations": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-foundations.mts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bindings.mts",
+    "check:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-theme-library.mts",
+    "check:components": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-component-settings.mts",
+    "check:ai": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-ai.mts",
     "check:spacing": "node scripts/check-spacing.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
     "check:skill": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/write-skill.mts --check"
@@ -22,7 +26,7 @@
     "clsx": "^2.1.1",
     "culori": "^4.0.2",
     "lucide-react": "^1.66.0",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -35,7 +39,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

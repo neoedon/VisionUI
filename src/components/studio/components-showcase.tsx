@@ -1,305 +1,225 @@
 "use client";
 
 import * as React from "react";
-import { CalendarIcon, DownloadIcon, InfoIcon, LayoutGridIcon, ListChecksIcon, LockIcon, MailIcon, PlusIcon, SearchIcon, SettingsIcon, Share2Icon, Trash2Icon, UserIcon } from "lucide-react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Alert } from "@/components/ui/alert";
-import { Avatar, AvatarGroup } from "@/components/ui/avatar";
-import { Badge, StatusBadge } from "@/components/ui/badge";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
-import { Input, Textarea } from "@/components/ui/input";
-import { FieldMessage, Label, LabelHint } from "@/components/ui/label";
-import { Kbd, Progress } from "@/components/ui/misc";
-import { RadioGroup, RadioItem } from "@/components/ui/radio";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { SegmentedList, SegmentedTrigger, TabList, TabTrigger, Tabs, TabsContent } from "@/components/ui/tabs";
-import { Tile, TileGroup } from "@/components/ui/tile-group";
-import { Tooltip } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { DocSection, Specimen } from "./section";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { aiContract } from "@/design-system/ai-policy";
+import {
+  componentAnatomy, componentDocs, componentGroups, componentIndex, componentNames, componentPrompt,
+  isComponentName, type ComponentName,
+} from "@/design-system/component-docs";
+import { cn, focus } from "@/lib/utils";
+import { componentSamples } from "./component-samples";
+import { CopyButton } from "./copy-button";
+import { slug, type Navigate, type View } from "./navigation";
+import { PreviewBackgrounds, usePreviewBackground } from "./preview-background";
+import { DocSection, Specimen, workspaceBody, workspaceRows } from "./section";
+import { useTheme } from "./theme-provider";
 
-const variants = ["primary", "neutral", "danger"] as const;
-const modes = ["solid", "outline", "soft", "ghost"] as const;
-
-export function ComponentsShowcase() {
+function Preview({ name, compact = false }: { name: ComponentName; compact?: boolean }) {
+  const { usage, wide } = componentSamples[name];
   return (
-    <DocSection id="components" title="Components">
-      <div className="space-y-6">
-        <Specimen label="Button — variant × mode">
-          <div className="-m-2 space-y-3 overflow-x-auto p-2">
-            {variants.map((v) => (
-              <div key={v} className="flex items-center gap-3">
-                <span className="w-20 shrink-0 text-ui-xs text-fg-subtle capitalize">{v}</span>
-                {modes.map((m) => (
-                  <Button key={m} variant={v} mode={m} size="small" className="capitalize">
-                    {v === "danger" ? <Trash2Icon /> : <PlusIcon />}
-                    {m}
-                  </Button>
-                ))}
-              </div>
-            ))}
-            {variants.map((v, i) => (
-              <div key={v} className={cn("flex items-center gap-3", i === 0 && "pt-3")}>
-                <span className="w-20 shrink-0 text-ui-xs text-fg-subtle">Flat {v}</span>
-                {modes.filter((m) => m !== "ghost").map((m) => (
-                  <Button key={m} variant={v} mode={m} size="small" flat className="capitalize">
-                    {v === "danger" ? <Trash2Icon /> : <PlusIcon />}
-                    {m}
-                  </Button>
-                ))}
-              </div>
-            ))}
-            <div className="flex flex-wrap items-center gap-3 pt-3">
-              <span className="w-20 shrink-0 text-ui-xs text-fg-subtle">Sizes</span>
-              <Button size="medium">Medium</Button>
-              <Button size="small">Small</Button>
-              <Button size="xsmall">X-small</Button>
-              <Button size="xxsmall">2X-small</Button>
-              <Button variant="neutral" mode="outline" iconOnly aria-label="Settings"><SettingsIcon /></Button>
-              <Button disabled>Disabled</Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 pt-3">
-              <span className="w-20 shrink-0 text-ui-xs text-fg-subtle">On canvas</span>
-              <div className="flex items-center gap-3 rounded-lg bg-canvas p-3">
-                <Button variant="neutral" mode="raised" size="small"><PlusIcon /> Raised</Button>
-                <Button variant="neutral" mode="outline" size="small"><PlusIcon /> Outline</Button>
-              </div>
-              <span className="text-body-xs text-fg-subtle">The white button keeps its edge on the grey page and on white cards.</span>
-            </div>
-          </div>
-        </Specimen>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Specimen label="Input & textarea">
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email address</Label>
-                <Input id="email" placeholder="hello@example.com" leading={<MailIcon />} />
-                <FieldMessage><InfoIcon /> We&apos;ll never share it.</FieldMessage>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="pw">Password <LabelHint>(min. 8 characters)</LabelHint></Label>
-                <Input id="pw" type="password" defaultValue="hunter" hasError leading={<LockIcon />} />
-                <FieldMessage hasError><InfoIcon /> Password is too short.</FieldMessage>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="bio">Bio <LabelHint>(optional)</LabelHint></Label>
-                <Textarea id="bio" placeholder="A few words about you…" />
-              </div>
-            </div>
-          </Specimen>
-
-          <Specimen label="Select, search & sizes">
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <Label>Role</Label>
-                <Select defaultValue="editor">
-                  <SelectTrigger><UserIcon className="text-fg-subtle" /><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="owner">Owner</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="editor">Editor</SelectItem>
-                    <SelectItem value="viewer">Viewer</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <Input placeholder="Search…" leading={<SearchIcon />} trailing={<Kbd>⌘K</Kbd>} />
-              <div className="flex gap-3">
-                <Input size="small" placeholder="Small" />
-                <Input size="xsmall" placeholder="X-small" />
-              </div>
-              <Input disabled placeholder="Disabled" />
-            </div>
-          </Specimen>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Specimen label="Checkbox">
-            <div className="space-y-3">
-              {[
-                { id: "c1", label: "Email notifications", checked: true },
-                { id: "c2", label: "Push notifications", checked: false },
-                { id: "c3", label: "Select all", checked: "indeterminate" as const },
-              ].map((c) => (
-                <div key={c.id} className="flex items-center gap-2">
-                  <Checkbox id={c.id} defaultChecked={c.checked} />
-                  <Label htmlFor={c.id} className="text-body-sm">{c.label}</Label>
-                </div>
-              ))}
-              <div className="flex items-center gap-2">
-                <Checkbox id="c4" disabled />
-                <Label htmlFor="c4" className="text-body-sm text-fg-disabled">Disabled</Label>
-              </div>
-            </div>
-          </Specimen>
-          <Specimen label="Radio">
-            <RadioGroup defaultValue="monthly">
-              {["monthly", "yearly", "lifetime"].map((v) => (
-                <div key={v} className="flex items-center gap-2">
-                  <RadioItem value={v} id={`r-${v}`} />
-                  <Label htmlFor={`r-${v}`} className="text-body-sm capitalize">{v}</Label>
-                </div>
-              ))}
-            </RadioGroup>
-          </Specimen>
-          <Specimen label="Switch">
-            <div className="space-y-3">
-              {[
-                { id: "s1", label: "Two-factor auth", on: true },
-                { id: "s2", label: "Public profile", on: false },
-              ].map((s) => (
-                <div key={s.id} className="flex items-center justify-between">
-                  <Label htmlFor={s.id} className="text-body-sm">{s.label}</Label>
-                  <Switch id={s.id} defaultChecked={s.on} />
-                </div>
-              ))}
-              <div className="flex items-center justify-between">
-                <Label className="text-body-sm text-fg-disabled">Disabled</Label>
-                <Switch disabled />
-              </div>
-            </div>
-          </Specimen>
-        </div>
-
-          <Specimen label="Badge & status">
-            <div className="-m-2 space-y-4 overflow-x-auto p-2">
-              {(["tint", "soft", "solid", "outline"] as const).map((v) => (
-                <div key={v} className="flex items-center gap-2 whitespace-nowrap">
-                  <span className="w-14 text-ui-xs text-fg-subtle capitalize">{v}</span>
-                  {(["neutral", "primary", "success", "warning", "danger", "highlight"] as const).map((s) => (
-                    <Badge key={s} variant={v} status={s} className="capitalize">{s}</Badge>
-                  ))}
-                </div>
-              ))}
-              <div className="flex gap-2 pt-1 whitespace-nowrap">
-                <StatusBadge status="success">Active</StatusBadge>
-                <StatusBadge status="caution">Pending</StatusBadge>
-                <StatusBadge status="danger">Failed</StatusBadge>
-                <StatusBadge status="neutral">Draft</StatusBadge>
-              </div>
-            </div>
-          </Specimen>
-
-        <Specimen label="Accordion">
-          <Accordion type="single" collapsible defaultValue="a" className="max-w-xl">
-            {[
-              { v: "a", q: "Can I use my own colors?", a: "Yes — pick any primary color and the whole ramp, hover states and focus rings are generated from it." },
-              { v: "b", q: "Does it support dark mode?", a: "Every token has a dark value. Surfaces get lighter the higher they sit, and strokes become translucent." },
-              { v: "c", q: "How do I apply it to my project?", a: "Copy the prompt and paste it into your AI tool or rules file — it carries every token and rule." },
-            ].map((f) => (
-              <AccordionItem key={f.v} value={f.v}>
-                <AccordionTrigger>{f.q}</AccordionTrigger>
-                <AccordionContent className="text-body-sm text-fg-muted">{f.a}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </Specimen>
-
-        <Specimen label="Tile group">
-          <TileGroup defaultValue="pro" aria-label="Plan" className="max-w-xl grid-cols-3 gap-3">
-            {[
-              { v: "starter", name: "Starter", price: "$0" },
-              { v: "pro", name: "Pro", price: "$24" },
-              { v: "team", name: "Team", price: "$64" },
-            ].map((p) => (
-              <Tile key={p.v} value={p.v} className="items-start gap-1 p-4 text-left">
-                <span className="text-ui-sm">{p.name}</span>
-                <span className="text-body-xs text-fg-subtle">{p.price} / month</span>
-              </Tile>
-            ))}
-          </TileGroup>
-        </Specimen>
-
-        <Specimen label="Tabs">
-          <div className="space-y-6">
-            <Tabs defaultValue="grid">
-              <SegmentedList className="max-w-sm">
-                <SegmentedTrigger value="grid"><LayoutGridIcon /> Grid</SegmentedTrigger>
-                <SegmentedTrigger value="list"><ListChecksIcon /> List</SegmentedTrigger>
-                <SegmentedTrigger value="calendar"><CalendarIcon /> Calendar</SegmentedTrigger>
-              </SegmentedList>
-            </Tabs>
-            <Tabs defaultValue="overview">
-              <TabList>
-                <TabTrigger value="overview">Overview</TabTrigger>
-                <TabTrigger value="members">Members</TabTrigger>
-                <TabTrigger value="billing">Billing</TabTrigger>
-                <TabTrigger value="settings">Settings</TabTrigger>
-              </TabList>
-              {["overview", "members", "billing", "settings"].map((v) => (
-                <TabsContent key={v} value={v} className="pt-4 text-body-sm text-fg-muted">
-                  The <span className="text-fg capitalize">{v}</span> panel. Line tabs navigate between sibling views; segmented controls switch the presentation of one view.
-                </TabsContent>
-              ))}
-            </Tabs>
-          </div>
-        </Specimen>
-
-        <div className="grid gap-6 lg:grid-cols-[1fr_auto]">
-          <Specimen label="Avatar, tooltip & progress">
-            <div className="space-y-5">
-              <div className="flex items-end gap-3">
-                <Avatar size="64" color="blue">AL</Avatar>
-                <Avatar size="48" color="purple">MK</Avatar>
-                <Avatar size="40" color="orange">JS</Avatar>
-                <Avatar size="32" color="green">RW</Avatar>
-                <Avatar size="24" color="red">EP</Avatar>
-                <AvatarGroup className="ml-auto">
-                  {["blue", "yellow", "green", "purple"].map((c, i) => (
-                    <Avatar key={c} size="32" color={c as "blue"}>{"ABCD"[i]}</Avatar>
-                  ))}
-                </AvatarGroup>
-              </div>
-              <div className="flex gap-2">
-                {[
-                  { icon: <Share2Icon />, tip: "Share" },
-                  { icon: <DownloadIcon />, tip: "Download" },
-                  { icon: <SettingsIcon />, tip: "Settings" },
-                ].map((b) => (
-                  <Tooltip key={b.tip} content={b.tip}>
-                    <Button variant="neutral" mode="outline" size="small" iconOnly aria-label={b.tip}>{b.icon}</Button>
-                  </Tooltip>
-                ))}
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between text-ui-xs"><span className="text-fg-muted">Storage</span><span className="text-fg">68%</span></div>
-                <Progress value={68} />
-              </div>
-            </div>
-          </Specimen>
-          <Specimen label="Dialog" className="flex flex-col lg:w-72" bodyClassName="flex flex-1 items-center justify-center">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="danger" mode="outline"><Trash2Icon /> Click me</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader icon={<Trash2Icon />} title="Delete project?" description="This permanently removes the project and its 24 files." />
-                <DialogBody>
-                  <div className="space-y-2">
-                    <Label htmlFor="confirm">Type <span className="font-mono">cards</span> to confirm</Label>
-                    <Input id="confirm" placeholder="cards" />
-                  </div>
-                </DialogBody>
-                <DialogFooter>
-                  <DialogClose asChild><Button variant="neutral" mode="outline" size="small">Cancel</Button></DialogClose>
-                  <DialogClose asChild><Button variant="danger" size="small">Delete</Button></DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </Specimen>
-        </div>
-
-        <Specimen label="Alert">
-          <div className="space-y-3">
-            <Alert status="info" title="New version available">Update to get the latest improvements.</Alert>
-            <Alert status="success" variant="outline" title="Changes saved" onDismiss={() => {}}>Your profile was updated.</Alert>
-            <Alert status="danger" variant="solid" title="Payment failed. Please update your card." />
-          </div>
-        </Specimen>
+    <div className={cn("flex min-w-0 flex-1 items-center justify-center text-body-sm",
+      compact ? "py-(--ds-space-2)" : "py-(--ds-space-8)")}>
+      <div className={cn("min-w-0", wide && "w-full", wide && !compact && "@xl/stage:w-2/3 @3xl/stage:w-1/2")}>
+        {usage}
       </div>
+    </div>
+  );
+}
+
+function PreviewCard({ name, navigate }: { name: ComponentName; navigate: Navigate }) {
+  const { control, backdrop } = usePreviewBackground(name);
+  return (
+    <Card className="flex min-w-0 flex-col overflow-hidden">
+      <CardHeader className="items-center py-(--ds-space-3)">
+        <CardTitle role="heading" aria-level={4} className="[overflow-wrap:anywhere]">{name}</CardTitle>
+        <CardAction className="row-span-1 flex items-center gap-(--ds-space-2) self-center">
+          {control}
+          <Button type="button" size="small" mode="ghost" variant="neutral" iconOnly
+            aria-label={`Open ${name} details`} onClick={() => navigate("Components", name)}>
+            <ArrowUpRight aria-hidden />
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="relative isolate flex min-w-0 flex-1">
+        {backdrop}
+        <Preview name={name} compact />
+      </CardContent>
+    </Card>
+  );
+}
+
+function ComponentIndex({ navigate }: { navigate: Navigate }) {
+  return (
+    <DocSection id="components" title="Components" description="The grid follows your theme. Choose a background for each preview or use the arrow to open its details.">
+      {Object.entries(componentGroups).map(([group, names]) => (
+        <section key={group} className="grid min-w-0 gap-(--ds-space-3)">
+          <h3 className="text-heading-6">{group}</h3>
+          <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-4) @2xl/stage:grid-cols-2">
+            {names.map((name) => <PreviewCard key={name} name={name} navigate={navigate} />)}
+          </div>
+        </section>
+      ))}
     </DocSection>
+  );
+}
+
+function Pager({ name, navigate, compact = false }: { name: ComponentName; navigate: Navigate; compact?: boolean }) {
+  const index = componentNames.indexOf(name);
+  const before = componentNames[index - 1] ?? componentIndex;
+  const after = componentNames[index + 1] ?? componentIndex;
+  const choices = [
+    { label: "Previous", target: before, Icon: compact ? ChevronLeft : ArrowLeft },
+    { label: "Next", target: after, Icon: compact ? ChevronRight : ArrowRight },
+  ];
+  return (
+    <nav aria-label={compact ? "Component navigation" : "More components"}
+      className={cn("flex items-center", compact ? "gap-(--ds-space-2)" : "flex-wrap justify-between gap-(--ds-space-3)")}>
+      {choices.map(({ label, target, Icon }) => (
+        <Button key={label} size="small" variant="neutral" mode="ghost" iconOnly={compact}
+          tooltip={label + " · " + target} aria-label={label + " · " + target}
+          onClick={() => navigate("Components", target)}
+          className={cn(label === "Next" && "flex-row-reverse", !compact && "h-auto min-w-0 max-w-full gap-(--ds-space-3) py-(--ds-space-2)")}>
+          <Icon />
+          {!compact && <span className={cn("grid gap-(--ds-space-2) whitespace-normal", label === "Next" ? "text-right" : "text-left")}>
+            <span className="text-body-xs text-fg-muted">{label}</span>
+            <span>{target}</span>
+          </span>}
+        </Button>
+      ))}
+    </nav>
+  );
+}
+
+function Topic({ title, path, action, children }: {
+  title: string; path: string; action?: React.ReactNode; children: React.ReactNode;
+}) {
+  const key = slug(title);
+  return (
+    <section data-topic={key} className="grid min-w-0 scroll-mt-(--ds-space-5) grid-cols-1 gap-(--ds-space-3)">
+      <div className="flex flex-wrap items-center justify-between gap-(--ds-space-2)">
+        <h3 className="text-heading-6">
+          <a href={path + "/" + key}
+            className={cn(focus, "group inline-flex items-center gap-(--ds-space-2) rounded-sm")}>
+            {title}
+            <Link2 aria-hidden className="size-(--ds-icon-size) text-fg-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+          </a>
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ApiTable({ name }: { name: ComponentName }) {
+  return (
+    <Specimen bodyClassName="py-(--ds-space-3)">
+      <table className="w-full table-fixed text-left text-body-sm [overflow-wrap:anywhere]" aria-label={name + " React props"}>
+        <thead className="text-fg-muted">
+          <tr>
+            <th scope="col" className="w-1/3 py-(--ds-space-2) text-ui-xs @md/stage:w-1/4">Prop</th>
+            <th scope="col" className="py-(--ds-space-2) text-ui-xs">Type / values</th>
+            <th scope="col" className="w-1/4 py-(--ds-space-2) text-ui-xs @md/stage:w-1/5">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {componentDocs[name].api.map(([prop, type, initial]) => (
+            <tr key={prop} className="align-top">
+              <th scope="row" className="py-(--ds-space-3) pr-(--ds-space-2) font-mono text-body-xs">{prop}</th>
+              <td className="py-(--ds-space-3) pr-(--ds-space-2) text-fg-muted">{type}</td>
+              <td className="py-(--ds-space-3) font-mono text-body-xs">{initial}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Specimen>
+  );
+}
+
+function ComponentGuide({ name, navigate, view }: { name: ComponentName; navigate: Navigate; view: View }) {
+  const { config, components } = useTheme();
+  const { control, backdrop } = usePreviewBackground(name);
+  const doc = componentDocs[name];
+  const snippet = componentAnatomy(name);
+  const path = "#components/" + slug(name) + (view.native ? "/native" : "");
+  const previewOnly = !Object.hasOwn(aiContract.components, doc.parts[0]);
+  const guide = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const sections = guide.current?.querySelectorAll<HTMLElement>("[data-topic]");
+    const active = Array.from(sections ?? []).find((s) => s.dataset.topic === view.topic);
+    if (active) active.scrollIntoView({ block: "start", behavior: "instant" });
+    else guide.current?.closest("[data-preview-scroll]")?.scrollTo({ top: 0, behavior: "instant" });
+  }, [view.topic, view.native]);
+  return (
+    <article ref={guide} className={workspaceRows}>
+      <header className="flex flex-wrap items-center justify-between gap-(--ds-space-3) self-center lg:group-data-[platform=web]/stage:flex-nowrap">
+        <h2 className="min-w-0 text-heading-4 [overflow-wrap:anywhere]">{name}</h2>
+        <div className="flex flex-wrap items-center gap-(--ds-space-2)">
+          <CopyButton variant="neutral" mode="raised" size="small" label="Copy prompt"
+            tooltip={previewOnly ? "Copy a maintainer brief for " + name : "Copy a VisionUI AI prompt for " + name}
+            text={() => componentPrompt(name, config.mode, view.native, components)} />
+          <Pager name={name} navigate={navigate} compact />
+        </div>
+      </header>
+      <div className={cn(workspaceBody, "gap-(--ds-space-8) pt-(--ds-space-3)")}>
+        <p className="text-body-md text-fg-muted">{doc.description}</p>
+        <Topic title="Usage" path={path} action={control}>
+          <Specimen backdrop={backdrop}><Preview name={name} /></Specimen>
+        </Topic>
+        <Topic title="Anatomy" path={path}
+          action={<CopyButton text={snippet} label="Copy code" size="small" variant="neutral" mode="ghost" />}>
+          <p className="text-body-sm text-fg-muted">{doc.anatomy}</p>
+          <Specimen>
+            <pre className="font-mono text-body-xs whitespace-pre-wrap [overflow-wrap:anywhere] @lg/stage:text-body-sm">
+              <code>{snippet}</code>
+            </pre>
+          </Specimen>
+        </Topic>
+        <Topic title="Examples" path={path}>
+          {componentSamples[name].examples.map(({ label, content }) => (
+            <Specimen label={label} key={label} backdrop={backdrop} bodyClassName="text-body-sm">{content}</Specimen>
+          ))}
+        </Topic>
+        <Topic title="Customization" path={path}>
+          <p className="text-body-sm text-fg-muted">{doc.customize}</p>
+          <div className="flex flex-wrap gap-(--ds-space-2)">
+            {doc.foundations.map((section) => (
+              <Button key={section} variant="neutral" mode="outline" size="small"
+                tooltip={"Foundations · " + section} onClick={() => navigate("Foundations", section)}>
+                {section} <ArrowUpRight />
+              </Button>
+            ))}
+          </div>
+        </Topic>
+        <Topic title="API Reference" path={path}>
+          <ApiTable name={name} />
+          <p className="text-body-xs text-fg-muted">
+            {previewOnly ? "Copy prompt prepares a maintainer brief. This component is outside the AI plan allowlist."
+              : "Copy prompt includes current settings as read-only context and the parts and props approved for AI plans."}
+          </p>
+        </Topic>
+        <Topic title="Related Components" path={path}>
+          <div className="flex flex-wrap gap-(--ds-space-2)">
+            {doc.related.map((other) => (
+              <Button key={other} size="small" variant="neutral" mode="raised" onClick={() => navigate("Components", other)}>{other}<ArrowRight /></Button>
+            ))}
+          </div>
+        </Topic>
+        <Pager name={name} navigate={navigate} />
+      </div>
+    </article>
+  );
+}
+
+export function ComponentsShowcase({ view, navigate }: { view: View; navigate: Navigate }) {
+  return (
+    <PreviewBackgrounds>
+      {isComponentName(view.item)
+        ? <ComponentGuide key={view.item} name={view.item} navigate={navigate} view={view} />
+        : <ComponentIndex navigate={navigate} />}
+    </PreviewBackgrounds>
   );
 }

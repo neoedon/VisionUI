@@ -2,17 +2,20 @@
 
 import * as React from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
 
 const Tabs = TabsPrimitive.Root;
 const TabsContent = TabsPrimitive.Content;
 
 /** Segmented control: a quiet tray with a raised active pill. */
-function SegmentedList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
+function SegmentedList({ className, concentric, ...props }: React.ComponentProps<typeof TabsPrimitive.List> & { concentric?: boolean }) {
+  const corners = useComponentClass("Concentric corners");
+  const defaults = useComponentClass("Segmented control");
   return (
     <TabsPrimitive.List
       data-slot="segmented"
-      className={cn("inline-flex w-full items-center gap-1 rounded-parent-lg bg-tray p-1", className)}
+      className={cn("inline-flex w-full flex-wrap items-stretch gap-(--ds-space-2) rounded-parent-lg bg-tray p-1", className, defaults, concentric && corners)}
       {...props}
     />
   );
@@ -22,7 +25,9 @@ function SegmentedTrigger({ className, ...props }: React.ComponentProps<typeof T
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "flex h-7 flex-1 items-center justify-center gap-2 rounded-concentric-1 px-2 text-ui-sm whitespace-nowrap text-fg-muted outline-none transition duration-200 ease-out [&_svg]:size-4",
+        // Reserve each label's intrinsic width before distributing any free space.
+        "flex min-w-0 flex-auto items-center justify-center gap-(--ds-space-2) rounded-concentric-1 p-(--ds-space-1) text-ui-sm whitespace-nowrap text-fg-muted transition duration-(--ds-duration-normal) ease-out [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 disabled:opacity-40",
+        focus,
         "hover:text-fg focus-visible:text-fg",
         "data-[state=active]:bg-raised data-[state=active]:text-fg data-[state=active]:shadow-sm",
         className,
@@ -34,10 +39,11 @@ function SegmentedTrigger({ className, ...props }: React.ComponentProps<typeof T
 
 /** Line tabs: for page-level navigation between sibling views. */
 function TabList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
+  const defaults = useComponentClass("Tabs");
   return (
     <TabsPrimitive.List
       data-slot="tab-list"
-      className={cn("flex items-center gap-6 border-b border-line", className)}
+      className={cn("flex items-center gap-6 border-b border-line", className, defaults)}
       {...props}
     />
   );
@@ -47,8 +53,9 @@ function TabTrigger({ className, ...props }: React.ComponentProps<typeof TabsPri
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "relative -mb-px flex h-12 items-center gap-2 text-ui-sm whitespace-nowrap text-fg-muted outline-none transition duration-200 ease-out [&_svg]:size-5 [&_svg]:text-fg-subtle",
-        "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary after:opacity-0 after:transition",
+        "relative -mb-px flex h-12 items-center gap-2 text-ui-sm whitespace-nowrap text-fg-muted transition duration-(--ds-duration-normal) ease-out [&_svg]:size-5 [&_svg]:text-fg-subtle",
+        "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary after:opacity-0 after:transition after:duration-(--ds-duration-normal)",
+        focus,
         "hover:text-fg data-[state=active]:text-fg data-[state=active]:after:opacity-100 data-[state=active]:[&_svg]:text-primary",
         className,
       )}

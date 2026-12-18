@@ -1,0 +1,20 @@
+{
+  "kind": "component",
+  "tokens": {
+    "fontSize": "--ds-text-ui-sm",
+    "color": "--fg",
+    "gap": "--ds-space-2",
+    "controlSize": "--ds-size-sm",
+    "iconSize": "--ds-icon-size",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "CardContent", "children": [
+        { "component": "CardTitle", "text": "Textarea" },
+        { "component": "Button", "text": "Open Textarea details", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+        { "component": "Textarea" }
+      ] }
+    ] }
+  ]
+}

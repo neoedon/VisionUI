@@ -1,0 +1,7 @@
+{
+  "kind": "component",
+  "tokens": { "padding": "--ds-space-3", "gap": "--ds-space-2" },
+  "children": [
+    { "component": "Button", "text": "Spacing", "props": { "size": "small", "variant": "neutral", "mode": "outline" } }
+  ]
+}

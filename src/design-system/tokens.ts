@@ -1,5 +1,6 @@
+import { foundationValues } from "./foundation-values";
 import { converter, formatHex, interpolate, wcagContrast, parse } from "culori";
-import { cssFamily, defaultConfig, densityUnit, radiusStops, resolveHeadingWeight, textScale, type Mode, type ThemeConfig, type NeutralName } from "./config";
+import { cssFamily, defaultConfig, spacingFor, radiusStops, resolveHeadingWeight, scaleFor, type Mode, type ThemeConfig, type NeutralName } from "./config";
 
 const toOklch = converter("oklch");
 
@@ -110,13 +111,25 @@ export type StateName = keyof typeof stateColors | "neutral";
 /** Semantic token → value, for one mode. */
 export type TokenMap = Record<string, string>;
 
+/** Only the resolved viaim Primary has a brand contrast exception. */
+export function isViaimPrimary(primary: string) {
+  return primary === "#FF3B0F";
+}
+
 export function semanticTokens(config: ThemeConfig, mode: "light" | "dark"): TokenMap {
   const n = neutralScale(config, mode);
   const light = mode === "light";
   const pick = (lightStep: Step, darkStep: Step) => n[light ? lightStep : darkStep];
 
   const primary = primaryFor(config, mode);
-  const onPrimary = wcagContrast(primary, "#FFFFFF") >= 3 ? "#FFFFFF" : n[950];
+  const isBrandOrange = isViaimPrimary(primary);
+  const onPrimary = isBrandOrange || wcagContrast(primary, "#FFFFFF") >= 4.5 ? "#FFFFFF"
+    : wcagContrast(primary, n[950]) >= 4.5 ? n[950] : "#000000";
+  // Preserve the existing higher-contrast interaction color once the fill changes.
+  const hoverBase = isBrandOrange ? "#D4310C" : primary;
+  const hover = mix(hoverBase, onPrimary, 0.07);
+  const actionHover = wcagContrast(hover, onPrimary) >= 4.5 ? hover
+    : mix(hoverBase, onPrimary === "#FFFFFF" ? "#000000" : "#FFFFFF", 0.07);
   const L = toOklch(parse(primary))!.l;
   const hoverDir = light ? (L < 0.3 ? 1 : -1) : L > 0.85 ? -1 : 1;
 
@@ -162,18 +175,20 @@ export function semanticTokens(config: ThemeConfig, mode: "light" | "dark"): Tok
     "line-inverse": light ? n[0] : shift(n[900], DARK_LEVEL_BASE + 0.03), // matches the card surface
     // primary
     "primary": primary,
-    // hover moves toward the primary's own text color, so it works on a fill of any lightness
-    "primary-hover": mix(primary, onPrimary, 0.07),
+    // Darken brand orange on hover to retain its contrast with the white label.
+    "primary-hover": mix(primary, isBrandOrange ? "#000000" : onPrimary, 0.07),
     // pressed moves away from the background; near-black primaries lighten instead
     "primary-active": shift(primary, hoverDir * 0.14),
     "primary-foreground": onPrimary,
+    "primary-action": primary,
+    "primary-action-hover": actionHover,
     // the "on" track of a switch. Its thumb is always white, so a near-white dark-mode primary
     // can't fill it: it falls back to a grey that's still clearly lighter than the off track.
     "switch-on": !light && L > 0.85 ? n[500] : primary,
     "switch-on-hover": !light && L > 0.85 ? shift(n[500], 0.07) : shift(primary, hoverDir * 0.07),
     "primary-subtle-stronger": alpha(primary, 0.24),
     "primary-subtle-strong": alpha(primary, 0.16),
-    "primary-subtle": alpha(primary, 0.1),
+    "primary-subtle": alpha(primary, 0.06),
     // static
     "black": "#0A0A0A",
     "white": "#FFFFFF",
@@ -187,53 +202,52 @@ export function semanticTokens(config: ThemeConfig, mode: "light" | "dark"): Tok
   };
 
   for (const [name, c] of Object.entries(stateColors)) {
-    t[name] = c.base;
+    t[name] = config.colors[mode][name] ?? c.base;
     t[`${name}-fg`] = light ? c.fg : c.line;
-    t[`${name}-line`] = light ? c.line : alpha(c.base, 0.24);
-    t[`${name}-subtle`] = light ? c.subtle : alpha(c.base, 0.16);
+    t[`${name}-line`] = light ? c.line : alpha(t[name], 0.24);
+    t[`${name}-subtle`] = light ? c.subtle : alpha(t[name], 0.16);
   }
 
+  Object.assign(t, config.colors[mode]);
   Object.assign(t, shadowTokens(config, mode, t));
 
-  // shadcn/ui bridge, so any shadcn component dropped in inherits the system.
-  // Each name keeps shadcn's meaning: `background` is what stock components paint themselves with
-  // (outline buttons, dialogs, active tabs), so it's the white surface; the grey page is `canvas`.
-  // `muted` is a recessed tray and `accent` is the hover tint for borderless items.
-  Object.assign(t, {
-    background: t["canvas"],
-    foreground: t["fg"],
-    card: t["surface"],
-    "card-foreground": t["fg"],
-    popover: t["floating"],
-    "popover-foreground": t["fg"],
-    secondary: t["subtle"],
-    "secondary-foreground": t["fg"],
-    "muted-foreground": t["fg-muted"],
-    muted: t["subtle"],
-    accent: t["hover"],
-    "accent-foreground": t["fg"],
-    destructive: t["danger"],
-    "destructive-foreground": t["white"],
-    border: t["line"],
-    input: t["line"],
-    ring: t["primary"],
-    "chart-1": t["info"],
-    "chart-2": t["success"],
-    "chart-3": t["warning"],
-    "chart-4": t["highlight"],
-    "chart-5": t["danger"],
-    sidebar: t["surface"],
-    "sidebar-foreground": t["fg"],
-    "sidebar-primary": t["primary"],
-    "sidebar-primary-foreground": t["primary-foreground"],
-    "sidebar-accent": t["hover"],
-    "sidebar-accent-foreground": t["fg"],
-    "sidebar-border": t["line"],
-    "sidebar-ring": t["primary"],
-  });
-
+  for (const [name, source] of Object.entries(bridge)) t[name] = t[source];
   return t;
 }
+
+/** shadcn/ui aliases for the generator and the inspector. */
+export const bridge: Record<string, string> = {
+  background: "canvas",
+  foreground: "fg",
+  card: "surface",
+  "card-foreground": "fg",
+  popover: "floating",
+  "popover-foreground": "fg",
+  secondary: "subtle",
+  "secondary-foreground": "fg",
+  "muted-foreground": "fg-muted",
+  muted: "subtle",
+  accent: "hover",
+  "accent-foreground": "fg",
+  destructive: "danger",
+  "destructive-foreground": "white",
+  border: "line",
+  input: "line",
+  ring: "primary",
+  "chart-1": "info",
+  "chart-2": "success",
+  "chart-3": "warning",
+  "chart-4": "highlight",
+  "chart-5": "danger",
+  sidebar: "surface",
+  "sidebar-foreground": "fg",
+  "sidebar-primary": "primary-action",
+  "sidebar-primary-foreground": "primary-foreground",
+  "sidebar-accent": "hover",
+  "sidebar-accent-foreground": "fg",
+  "sidebar-border": "line",
+  "sidebar-ring": "primary",
+};
 
 /** Elevation ladder, scaled from the one card shadow the user edits. */
 export const shadowLevels = [
@@ -291,7 +305,7 @@ function tactileShadows(config: ThemeConfig, mode: "light" | "dark", surfaces: T
     const solid = (fill: string) => `inset 0 1px 0 0 rgb(255 255 255 / 0.16), 0 0 0 1px ${fill}, 0 1px 2px 0 ${alpha(ink, 0.24)}, 0 3px 6px -2px ${alpha(ink, 0.2)}`;
     return {
       "ds-shadow-button": `${ring}, ${drop}`,
-      "ds-shadow-primary": solid(surfaces["primary"]),
+      "ds-shadow-primary": solid(surfaces["primary-action"]),
       "ds-shadow-inverse": solid(surfaces["inverse"]),
       "ds-shadow-danger": solid(surfaces["danger"]),
       "ds-shadow-badge": "0 0 0 1px color-mix(in srgb, currentColor 14%, transparent), 0 1px 2px 0 color-mix(in srgb, currentColor 16%, transparent)",
@@ -302,7 +316,7 @@ function tactileShadows(config: ThemeConfig, mode: "light" | "dark", surfaces: T
   const edge = shift(n[900], DARK_LEVEL_BASE + 0.15);
   return {
     "ds-shadow-button": `0 0 0 0.5px ${edge}, ${drop}`,
-    "ds-shadow-primary": `0 0 0 0.5px ${surfaces["primary"]}, ${drop}`,
+    "ds-shadow-primary": `0 0 0 0.5px ${surfaces["primary-action"]}, ${drop}`,
     "ds-shadow-inverse": `0 0 0 0.5px ${surfaces["inverse"]}, ${drop}`,
     "ds-shadow-danger": `0 0 0 0.5px ${surfaces["danger"]}, ${drop}`,
     "ds-shadow-badge": `0 0 0 0.5px color-mix(in srgb, currentColor 34%, #000), ${drop}`,
@@ -326,9 +340,7 @@ export function staticTokens(config: ThemeConfig): TokenMap {
   t["ds-font-sans"] = fallback(config.fontSans, "sans");
   t["ds-font-display"] = fallback(config.fontDisplay, /Serif|Fraunces|Newsreader|Playfair/.test(config.fontDisplay) ? "serif" : "sans");
   t["ds-font-mono"] = fallback(config.fontMono, "mono");
-  t["ds-heading-weight"] = String(resolveHeadingWeight(config));
-  t["ds-spacing"] = `${densityUnit(config.density)}px`;
-  t["ds-font-scale"] = String(textScale(config.density));
+  Object.assign(t, foundationValues(config, spacingFor(config), scaleFor(config), resolveHeadingWeight(config)));
   const radii = radiusScale(config.radius);
   for (const [k, v] of Object.entries(radii)) t[`ds-radius-${k}`] = v;
   // buttons: medium follows rounded-lg, compact sizes rounded-md — unless they're pills
@@ -337,7 +349,7 @@ export function staticTokens(config: ThemeConfig): TokenMap {
   return t;
 }
 
-const block = (selector: string, tokens: TokenMap) =>
+export const block = (selector: string, tokens: TokenMap) =>
   `${selector} {\n${Object.entries(tokens)
     .map(([k, v]) => `  --${k}: ${v};`)
     .join("\n")}\n}`;
@@ -359,11 +371,21 @@ export function generateChromeCss() {
   ].join("\n\n");
 }
 
+export function themeVariables(config: ThemeConfig) {
+  const darkNeutral: TokenMap = {};
+  if (config.neutral === "tinted" && config.primaryDark) {
+    const ramp = neutralScale(config, "dark");
+    for (const step of scaleSteps) darkNeutral[`neutral-${step}`] = ramp[step];
+  }
+  return {
+    light: { ...staticTokens(config), ...semanticTokens(config, "light") },
+    dark: { ...darkNeutral, ...primaryRamp(config.primaryDark), ...semanticTokens(config, "dark") },
+  };
+}
+
 export function generateThemeCss(config: ThemeConfig) {
-  return [
-    block(":root", { ...staticTokens(config), ...semanticTokens(config, "light") }),
-    block(".dark", { ...primaryRamp(config.primaryDark), ...semanticTokens(config, "dark") }),
-  ].join("\n\n");
+  const { light, dark } = themeVariables(config);
+  return [block(":root", light), block(".dark", dark)].join("\n\n");
 }
 
 /** Raw primary-50…950 steps for a dark primary that was chosen separately. */

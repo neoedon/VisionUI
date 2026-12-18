@@ -1,0 +1,14 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "margin": "--ds-space-2",
+    "fontSize": "--ds-text-body-xs"
+  },
+  "children": [
+    { "component": "CardDescription", "text": "4.8 · Productivity" },
+    { "component": "CardDescription", "children": [
+      { "component": "Button", "text": "Copy package number", "props": { "variant": "neutral", "mode": "ghost", "size": "xxsmall" } }
+    ] }
+  ]
+}

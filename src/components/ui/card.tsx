@@ -1,11 +1,16 @@
+"use client";
+
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { Divider } from "./misc";
+import { useComponentClass } from "./component-defaults";
 
 function Card({ className, ...props }: React.ComponentProps<"div">) {
+  const defaults = useComponentClass("Card");
   return (
     <div
       data-slot="card"
-      className={cn("rounded-2xl bg-surface shadow-sm", className)}
+      className={cn("rounded-2xl bg-surface shadow-sm", className, defaults)}
       {...props}
     />
   );
@@ -21,7 +26,7 @@ function CardHeader({ className, icon, title, description, action, children, ...
     return (
       <div
         data-slot="card-header"
-        className={cn("grid auto-rows-min items-start gap-x-4 gap-y-1 px-5 pt-5 has-data-[slot=card-action]:grid-cols-[1fr_auto]", className)}
+        className={cn("grid auto-rows-min items-start gap-(--ds-space-2) gap-x-4 px-5 pt-5 has-[+[data-slot=card-footer]]:pb-(--ds-space-2) has-data-[slot=card-action]:grid-cols-[1fr_auto]", className)}
         {...props}
       >
         {children}
@@ -35,9 +40,9 @@ function CardHeader({ className, icon, title, description, action, children, ...
           {icon}
         </div>
       )}
-      <div className="flex-1 space-y-1">
-        {title && <div className="text-ui-md text-fg">{title}</div>}
-        {description && <div className="text-body-sm text-fg-muted">{description}</div>}
+      <div className="flex flex-1 flex-col gap-(--ds-space-2)">
+        {title && <CardTitle>{title}</CardTitle>}
+        {description && <CardDescription>{description}</CardDescription>}
         {children}
       </div>
       {action}
@@ -50,7 +55,17 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-description" className={cn("text-body-sm text-fg-muted", className)} {...props} />;
+  return (
+    <div
+      data-slot="card-description"
+      className={cn(
+        "text-body-sm text-fg-muted [h3+&]:mt-(--ds-space-2)",
+        "has-[>svg]:flex has-[>svg]:text-body-xs has-[>button]:flex items-center gap-(--ds-space-2)",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
@@ -63,12 +78,14 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function CardDivider({ className, ...props }: React.ComponentProps<"div">) {
-  return <div role="separator" className={cn("h-px w-full bg-line", className)} {...props} />;
-}
+const CardDivider = Divider;
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("p-5", className)} {...props} />;
+  return <div
+      data-slot="card-content"
+      className={cn("p-5 has-[>[data-slot=label]]:grid has-[>[data-slot=label]]:gap-(--ds-space-2)", className)}
+      {...props}
+    />;
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {

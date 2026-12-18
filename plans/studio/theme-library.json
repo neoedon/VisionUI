@@ -1,0 +1,42 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--floating",
+    "selectedBackground": "--selected",
+    "hoverBackground": "--hover",
+    "color": "--fg",
+    "fontSize": "--ds-text-ui-sm",
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-2",
+    "controlSize": "--ds-size-sm",
+    "borderColor": "--line",
+    "borderWidth": "--ds-stroke",
+    "iconSize": "--ds-icon-size",
+    "focusColor": "--line-focus",
+    "maxWidth": "--ds-secondary-nav-max-width"
+  },
+  "children": [
+    { "component": "Button", "text": "Themes", "props": { "variant": "neutral", "mode": "raised", "size": "small" } },
+    { "component": "Dialog", "children": [
+      { "component": "DialogContent", "children": [
+        { "component": "DialogHeader" },
+        { "component": "DialogBody", "children": [
+          { "component": "Button", "text": "Use theme", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+          { "component": "Button", "text": "Export theme", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+          { "component": "Button", "text": "Rename theme", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+          { "component": "Label", "text": "Theme name" },
+          { "component": "Input" },
+          { "component": "FieldMessage" },
+          { "component": "Checkbox" }
+        ] },
+        { "component": "DialogFooter", "children": [
+          { "component": "FieldMessage" },
+          { "component": "Button", "text": "Import JSON", "props": { "variant": "neutral", "mode": "raised", "size": "small" } },
+          { "component": "Button", "text": "New theme", "props": { "size": "small" } },
+          { "component": "Button", "text": "Cancel", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+          { "component": "Button", "text": "Delete theme", "props": { "variant": "danger", "size": "small" } }
+        ] }
+      ] }
+    ] }
+  ]
+}

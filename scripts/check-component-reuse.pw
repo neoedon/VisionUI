@@ -1,0 +1,140 @@
+async current => {
+  const ctx = await current.context().browser().newContext({ viewport: { width: 1722, height: 1250 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  const side = page.locator("#studio-controls");
+  const main = page.locator("main");
+  const button = (name, root = page) => root.getByRole("button", { name, exact: true });
+  const open = async route => {
+    await page.goto("http://127.0.0.1:3000/#" + route, { waitUntil: "domcontentloaded" });
+    await main.locator("h2").first().waitFor();
+  };
+  const choose = async (component, values) => {
+    await open("components/" + component.toLowerCase().replaceAll(" ", "-"));
+    const panel = side.getByRole("region", { name: component + " settings", exact: true });
+    for (const [name, value] of Object.entries(values)) {
+      await panel.getByRole("combobox", { name, exact: true }).click();
+      await page.getByRole("option", { name: value, exact: true }).click();
+      await page.getByRole("listbox").waitFor({ state: "hidden" });
+    }
+  };
+  const styles = async (el, properties) => {
+    await el.first().waitFor();
+    return el.first().evaluate(async (e, properties) => {
+      await Promise.allSettled(e.getAnimations().filter(a => a.effect?.getTiming().iterations === 1).map(a => a.finished));
+      const css = getComputedStyle(e);
+      return properties.map(name => css[name]);
+    }, properties);
+  };
+  const same = async (name, reference, candidate, properties) => {
+    const want = await styles(reference, properties);
+    const got = await styles(candidate, properties);
+    if (got.join("|") !== want.join("|")) errors.push([name, want, got]);
+  };
+  const demo = name => main.getByRole("combobox", { name: name + " preview background", exact: true })
+    .locator('xpath=ancestor::*[@data-slot="card"][1]').locator('[data-slot="card-content"]');
+  const type = { "Font family": "--ds-font-mono", "Type style": "--ds-text-ui-md" };
+  const gap = { Gap: "--ds-space-4" };
+  const radius = { "Corner radius": "--ds-radius-3xl" };
+  const font = ["fontFamily", "fontSize"];
+  const row = [...font, "paddingTop", "paddingLeft", "columnGap"];
+  try {
+    await choose("Button", { ...type, ...radius });
+    await choose("Accordion", { ...type, ...gap, Padding: "--ds-space-4" });
+    await choose("Tile group", gap);
+    await choose("Card", radius);
+    await choose("Alert", { ...gap, ...radius });
+    await choose("Label", type);
+    await choose("Select", { ...type, ...gap });
+    await choose("Slider", { Thumb: "--inverse" });
+    await choose("Badge", { ...radius, "Horizontal padding": "--ds-space-4" });
+    await open("components/all-components");
+    const accordion = demo("Accordion").locator("[data-slot=accordion-trigger]");
+    const tile = demo("Tile group").locator("[data-slot=tile-group]");
+    const action = demo("Button").locator("button");
+    const label = demo("Label").locator("label");
+    const select = demo("Select").getByRole("combobox");
+    const alert = demo("Alert").getByRole("alert");
+    await same("Navigation", action, page.locator('nav[aria-label="Components sections"] button'), [...font, "borderRadius"]);
+    await same("Wordmark", action, page.locator('header button[aria-label$=" home"]'), [...font, "borderRadius"]);
+    await same("Style", accordion, side.locator("[data-section] [data-slot=accordion-trigger]"), row);
+    await same("Volume", label, demo("Slider").getByText("Volume", { exact: true }), font);
+    await same("Storage", label, demo("Progress").getByText("Storage used"), font);
+    await same("Hue", demo("Slider").getByRole("slider"), demo("Color picker").getByRole("slider", {name:"Hue"}), ["backgroundColor"]);
+    const preview = main.getByRole("combobox", { name: "Card preview background" });
+    const menuStyle = [...font, "columnGap"];
+    await same("Preview selector", select, preview, menuStyle);
+    const selectStyle = await styles(select, menuStyle);
+    await preview.click();
+    const option = page.getByRole("option", { name: "Follow theme", exact: true });
+    if ((await styles(option, menuStyle)).join("|") !== selectStyle.join("|")) errors.push("Preview option");
+    const optionGap = await option.evaluate(el => {
+      const label = el.querySelector("span");
+      const text = document.createRange();
+      text.selectNodeContents(label.lastChild);
+      return text.getBoundingClientRect().left - label.querySelector("svg").getBoundingClientRect().right;
+    });
+    if (Math.abs(optionGap - parseFloat(selectStyle.at(-1))) > 1) errors.push(["Preview icon gap", optionGap]);
+    await page.keyboard.press("Escape");
+    await page.getByRole("listbox").waitFor({ state: "hidden" });
+    if (!await preview.evaluate(el => el === document.activeElement)) errors.push("Preview focus");
+    const spacing = side.locator("[data-section=Spacing] [data-slot=accordion-trigger]");
+    if (await spacing.getAttribute("aria-expanded") !== "true") await spacing.click();
+    for (const name of ["Neutral palette", "Base radius", "Density presets"]) {
+      await same(name, tile, side.getByRole("radiogroup", { name, exact: true }), ["columnGap"]);
+    }
+    const expected = {
+      action: await styles(action, font), row: await styles(accordion, row),
+      radius: await styles(demo("Card").locator("[data-slot=card]"), ["borderRadius"]),
+      badge: await styles(demo("Badge").locator("[data-slot=badge]"), ["paddingLeft","borderRadius"]),
+      label: await styles(label, font), select: await styles(select, font),
+      alert: await styles(alert, ["columnGap", "borderRadius"])
+    };
+    const verify = async (name, element, props, value) => {
+      const actual = await styles(element, props);
+      if (actual.join("|") !== value.join("|")) errors.push([name, value, actual]);
+    };
+    const dialog = page.getByRole("dialog");
+    await button("AI rules", side).click();
+    await verify("Blocked", dialog.getByRole("status"), ["columnGap","borderRadius"], expected.alert);
+    await button("Page", dialog).click();
+    await verify("Allowed", dialog.getByRole("status"), ["columnGap","borderRadius"], expected.alert);
+    await page.keyboard.press("Escape");
+    await open("foundations/color");
+    const primary = main.locator("#variable-primary-action");
+    const trigger = primary.locator("[data-slot=accordion-trigger]");
+    await verify("Variable", trigger, row, expected.row);
+    await trigger.click();
+    await verify("AI use", primary.locator("[data-slot=badge]"), ["paddingLeft","borderRadius"], expected.badge);
+    await side.getByRole("tab", {name: "Variables", exact: true}).click();
+    const first = side.locator("[data-slot=card] [data-slot=accordion-trigger]:visible").first();
+    await verify("Variable panel", first, row, expected.row);
+    await verify("Variable card", first.locator('xpath=ancestor::*[@data-slot="card"][1]'), ["borderRadius"], expected.radius);
+    await open("patterns/forms-teams");
+    await verify("Forgot", button("Forgot?", main), font, expected.action);
+    await verify("Notification", main.getByText("Product updates", {exact:true}), font, expected.label);
+    await open("pages/profile/native");
+    await verify("Native page", main.locator("label"), font, expected.label);
+    await open("components/kbd");
+    const control = side.getByRole("combobox").first();
+    await control.hover();
+    await page.getByRole("tooltip", { name: "Default", exact: true }).waitFor();
+    await control.click();
+    await verify("Option", page.getByRole("option").nth(1), font, expected.select);
+    await page.keyboard.press("Escape");
+    await verify("Pager", main.getByRole("navigation", {name:"More components"}).locator("button span span").nth(1), font, expected.action);
+    await button("Themes · Default").click();
+    await verify("Theme name", button("Use Default").getByText("Default",{exact:true}), font, expected.action);
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({width:390,height:860});
+    if (!await button("Export",side).isVisible()) await button("Global settings").click();
+    await button("Export",side).click();
+    await verify("Mobile download", button("Download",dialog), font, expected.action);
+    if (errors.length) throw Error(JSON.stringify(errors));
+    return "Shared controls, dialogs, patterns, pages and narrow export match configured examples.";
+  } finally {
+    await ctx.close();
+  }
+}

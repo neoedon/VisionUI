@@ -1,0 +1,15 @@
+{
+  "kind": "component",
+  "tokens": {
+    "padding": "--ds-space-2",
+    "fontSize": "--ds-text-ui-sm",
+    "color": "--fg-muted",
+    "hoverBackground": "--hover",
+    "borderRadius": "--ds-radius-lg",
+    "iconSize": "--ds-icon-size",
+    "duration": "--ds-duration-fast",
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset"
+  }
+}

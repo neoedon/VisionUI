@@ -1,0 +1,109 @@
+async current => {
+  // A fresh context keeps the user's active theme and the installed defaults intact.
+  const context = await current.context().browser().newContext({ viewport: { width: 1722, height: 1200 } });
+  const page = await context.newPage();
+  const main = page.locator("main");
+  const open = async (route, title) => {
+    await page.goto("http://127.0.0.1:3000/#" + route, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: title, exact: true }).first().waitFor();
+  };
+  const choose = async (name, token) => {
+    await page.locator("#studio-controls").getByRole("combobox", { name, exact: true }).click();
+    await page.getByRole("option", { name: token, exact: true }).click();
+    await page.getByRole("listbox").waitFor({ state: "hidden" });
+  };
+  const verify = async (locator, properties) => {
+    await locator.first().waitFor();
+    for (const element of await locator.all()) {
+      const mismatch = await element.evaluate((el, properties) => {
+        const style = getComputedStyle(el);
+        for (const [property, token] of Object.entries(properties)) {
+          const expected = style.getPropertyValue(token).trim();
+          if (!expected || style[property] !== expected) return [property, style[property], token, expected];
+        }
+        const field = el.closest("[data-slot=input]");
+        if (field) {
+          const key = el.getBoundingClientRect();
+          const bounds = field.getBoundingClientRect();
+          if (key.top < bounds.top || key.bottom > bounds.bottom) return ["clipped shortcut"];
+        }
+      }, properties);
+      if (mismatch) throw Error(page.url() + " " + mismatch.join(" "));
+    }
+  };
+  const shortcut = {
+    paddingLeft: "--ds-space-4", paddingRight: "--ds-space-4",
+    paddingTop: "--ds-space-2", paddingBottom: "--ds-space-2", borderRadius: "--ds-radius-md",
+  };
+  try {
+    await open("components/kbd", "Kbd");
+    await choose("Horizontal padding", shortcut.paddingLeft);
+    await choose("Vertical padding", shortcut.paddingTop);
+    await choose("Corner radius", shortcut.borderRadius);
+    await verify(main.locator("kbd"), shortcut);
+    await open("foundations/typography", "Typography");
+    const slash = main.locator("kbd").filter({ hasText: /^\/$/ });
+    await verify(slash, shortcut);
+    await page.keyboard.press("/");
+    const search = main.getByRole("textbox", { name: "Search all variables" });
+    if (!await search.evaluate(el => el === document.activeElement)) throw Error("Search lost its shortcut");
+    await search.fill("primary");
+    await main.getByRole("button", { name: "Clear search" }).click();
+    await verify(slash, shortcut);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await verify(slash, shortcut);
+    await open("patterns/all-patterns/native", "All patterns");
+    await verify(main.locator("kbd"), shortcut);
+    await open("components/tooltip", "Tooltip");
+    await choose("Font family", "--ds-font-mono");
+    await choose("Type style", "--ds-text-ui-md");
+    await choose("Padding", "--ds-space-4");
+    await choose("Corner radius", "--ds-radius-xl");
+    const tip = page.locator('[data-slot="tooltip-content"]');
+    const tooltipStyle = async (text) => {
+      await tip.filter({ hasText: text }).waitFor();
+      return tip.evaluate(el => {
+        const s = getComputedStyle(el);
+        return [s.fontFamily, s.fontSize, s.fontWeight, s.lineHeight, s.padding, s.borderRadius,
+          s.color, s.backgroundColor, s.boxShadow].join("|");
+      });
+    };
+    await main.getByRole("button", { name: "Share", exact: true }).hover();
+    const reference = await tooltipStyle("Share this file");
+    await page.keyboard.press("Escape");
+    await tip.waitFor({ state: "hidden" });
+    await open("patterns/data-charts", "Data & charts");
+    const checkChart = async (text) => {
+      if (await tooltipStyle(text) !== reference || await tip.locator("[class], [style]").count()
+        || await main.locator("[data-tooltip]").count()) {
+        throw Error("Chart tooltip diverges from the shared Tooltip: " + text);
+      }
+    };
+    const bars = main.locator("[data-bar]");
+    await bars.first().hover();
+    await checkChart(/Jan.*\$32k/);
+    const lastBar = await bars.last().boundingBox();
+    await page.mouse.move(lastBar.x + lastBar.width / 2, lastBar.y + lastBar.height - 10, { steps: 24 });
+    await checkChart(/Dec.*\$39k/);
+    const plot = main.locator("[data-analytics-plot]");
+    await plot.hover({ position: { x: 2, y: 35 } });
+    await checkChart(/Mar 1.*3\.2k this period.*2\.8k previous/);
+    await plot.hover({ position: { x: (await plot.boundingBox()).width - 2, y: 35 } });
+    await checkChart(/Mar 14.*6\.8k this period.*5\.1k previous/);
+    await page.keyboard.press("Escape");
+    await tip.waitFor({ state: "hidden" });
+    await open("brand/assets", "Logos");
+    for (const radius of [0, 16]) {
+      await page.getByRole("radio", { name: "Radius " + radius + "px", exact: true }).click();
+      await verify(page.locator('header [aria-label$=" home"] img'), { borderRadius: "--ds-radius-sm" });
+      for (const name of ["VisionUI mark", "App icon"]) {
+        await verify(main.getByAltText(name, { exact: true }), { borderRadius: "--ds-radius-2xl" });
+      }
+    }
+    await open("brand/general", "Identity");
+    await verify(main.locator("img"), { borderRadius: "--ds-radius-2xl" });
+    return "Kbd, search, reload, Native patterns, chart tooltips and theme logo radii passed.";
+  } finally {
+    await context.close();
+  }
+}

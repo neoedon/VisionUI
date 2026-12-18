@@ -1,0 +1,94 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1722, height: 1220 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5500);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  const main = page.locator("main");
+  const control = name => main.getByRole("combobox", { name: name + " preview background", exact: true });
+  const card = name => control(name).locator('xpath=ancestor::*[@data-slot="card"][1]');
+  const button = name => page.getByRole("button", { name, exact: true });
+  const list = page.getByRole("listbox");
+  const values = { "Follow theme": "theme", Light: "light", Dark: "dark", "Light grid": "light-grid", "Dark grid": "dark-grid" };
+  const check = (ok, reason) => { if (!ok) throw Error(reason); };
+  const theme = () => page.evaluate(() => localStorage.getItem("visionui:themes"));
+  const change = async (name, label) => {
+    const trigger = control(name);
+    await trigger.click();
+    await list.waitFor();
+    const options = await list.getByRole("option").allTextContents();
+    check(options.join("|") === Object.keys(values).join("|"), "Wrong options for " + name);
+    await list.getByRole("option", { name: label, exact: true }).click();
+    await list.waitFor({ state: "hidden" });
+    check(await trigger.getAttribute("aria-description") === label, "Background did not change for " + name);
+  };
+  const verify = async (name, label) => {
+    const result = await card(name).locator("[data-preview-background]").evaluateAll(nodes => nodes.map(el => {
+      const s = getComputedStyle(el);
+      return [el.dataset.previewBackground, s.backgroundImage !== "none", s.pointerEvents, el.clientWidth, el.clientHeight];
+    }));
+    if (label === "Follow theme") label = await page.locator("html").evaluate(el => el.classList.contains("dark")) ? "Dark grid" : "Light grid";
+    check(result.length === 1 && result[0][0] === values[label] && result[0][1] === label.endsWith("grid")
+      && result[0][2] === "none" && result[0][3] && result[0][4], "Unexpected background for " + name);
+  };
+  try {
+    await page.goto("http://127.0.0.1:3000/#components/all-components", { waitUntil: "domcontentloaded" });
+    await control("Card").waitFor();
+    await page.waitForFunction(() => !!localStorage.getItem("visionui:themes"));
+    const triggers = main.locator('[aria-label$=" preview background"]');
+    const names = await triggers.evaluateAll(els => els.map(e => e.ariaLabel.slice(0, -" preview background".length)));
+    check(names.length === 30 && new Set(names).size === 30, "Missing or duplicate backgrounds");
+    const gridCount = mode => main.locator('[data-preview-background="' + mode + '-grid"]').count();
+    check(await gridCount("light") === names.length, "Light mode must default to light grids");
+    await change("Card", "Light");
+    await change("Button", "Light grid");
+    await button("Dark").click();
+    await verify("Card", "Light");
+    await verify("Button", "Light grid");
+    check(await gridCount("dark") === names.length - 2, "Dark mode replaced a manual background or missed a card");
+    await change("Card", "Follow theme");
+    await verify("Card", "Dark grid");
+    await change("Button", "Follow theme");
+    await button("Light").click();
+    check(await gridCount("light") === names.length, "Reset did not restore theme tracking");
+    const original = await theme();
+    const text = card("Input").locator("input");
+    await text.fill("unchanged@example.com");
+    const choices = Object.keys(values).slice(1);
+    for (const [i, name] of names.entries()) {
+      const label = choices[i % choices.length];
+      await change(name, label);
+      await verify(name, label);
+    }
+    check(await text.inputValue() === "unchanged@example.com", "Sample was remounted");
+    check(await main.locator("[data-preview-background]").count() === names.length, "An unrelated card changed");
+    const sample = card("Card").locator('[data-slot=card]');
+    const styles = () => sample.evaluate(el => {
+      const s = getComputedStyle(el);
+      return [s.backgroundColor, s.borderRadius, s.boxShadow, s.color].join("|");
+    });
+    const before = await styles();
+    for (const choice of Object.keys(values)) {
+      await change("Card", choice);
+      await verify("Card", choice);
+      check(await styles() === before, "Backdrop leaked into sample");
+    }
+    await button("Open Card details").click();
+    await main.locator('[data-topic="usage"] [data-preview-background="dark-grid"]').waitFor();
+    await change("Card", "Light grid");
+    await main.locator('[data-topic="examples"] [data-preview-background="light-grid"]').first().waitFor();
+    check(!await main.locator('[data-topic="anatomy"] [data-preview-background]').count(), "Non-preview changed");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await main.locator('[data-topic="usage"] [data-preview-background="light-grid"]').waitFor();
+    await page.goto("http://127.0.0.1:3000/#components/all-components/native", { waitUntil: "domcontentloaded" });
+    await main.locator('[data-slot=card-header]').first().waitFor();
+    await verify("Card", "Light grid");
+    check(original === await theme(), "Preview polluted the theme library");
+    await change("Card", "Follow theme");
+    await verify("Card", "Follow theme");
+    check(!errors.length, errors.join("\n"));
+    return "All " + names.length + " backgrounds, light and dark defaults, manual overrides, reset, sample isolation, details, reload, Native and unchanged themes passed.";
+  } finally {
+    await context.close();
+  }
+}

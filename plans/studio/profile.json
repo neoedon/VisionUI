@@ -1,0 +1,33 @@
+{
+  "kind": "page",
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "CardHeader", "children": [
+        { "component": "CardTitle", "text": "Public profile" },
+        { "component": "CardDescription", "text": "Choose how teammates see you in the workspace." }
+      ] },
+      { "component": "CardContent", "children": [
+        { "component": "Label", "text": "Display name" },
+        { "component": "Input" }
+      ] },
+      { "component": "CardContent", "children": [
+        { "component": "Label", "text": "About you" },
+        { "component": "Textarea" }
+      ] },
+      { "component": "CardDivider" },
+      { "component": "CardFooter", "children": [
+        { "component": "Button", "text": "Save changes", "props": { "variant": "primary" } },
+        { "component": "Button", "text": "Cancel", "props": { "variant": "neutral", "mode": "ghost" } }
+      ] }
+    ] },
+    { "component": "Card", "children": [
+      { "component": "CardHeader", "children": [
+        { "component": "CardTitle", "text": "Discoverability" },
+        { "component": "CardDescription", "text": "Let other teams find your profile." }
+      ] },
+      { "component": "CardFooter", "children": [
+        { "component": "Switch" }, { "component": "Label", "text": "Show in directory" }
+      ] }
+    ] }
+  ]
+}

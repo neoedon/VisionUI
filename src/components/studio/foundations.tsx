@@ -1,8 +1,11 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { ColorSwatch, swatchEdge } from "@/components/color-swatch";
 import * as React from "react";
-import { densities, radiusStopNumber, radiusStops } from "@/design-system/config";
-import { typeScale } from "@/design-system/prompt";
+import { ConcentricCorners } from "@/components/studio/concentric-corners";
+import { scaleFor, spacingFor } from "@/design-system/config";
+import { typeScale } from "@/design-system/theme";
 import { neutralScale, primaryBase, primaryScale, radiusScale, semanticTokens, shadowLevels, shadowValue, stateColors } from "@/design-system/tokens";
 
 // Literal class names so Tailwind generates them.
@@ -10,16 +13,17 @@ const shadowClasses = { xs: "shadow-xs", sm: "shadow-sm", md: "shadow-md", lg: "
 import { useCopy } from "./copy-button";
 import { DocSection, SubHeading } from "./section";
 import { useTheme } from "./theme-provider";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 function Swatch({ name, value, className }: { name: string; value: string; className?: string }) {
   const { copied, copy } = useCopy(1000);
   return (
-    <button onClick={() => copy(name)} className={cn("group text-left outline-none", className)} title={`Copy ${name}`}>
-      <div className="h-14 rounded-lg ring-1 ring-inset ring-black/[0.06] transition group-hover:scale-[1.03] dark:ring-white/[0.06]" style={{ background: value }} />
-      <div className="mt-2 truncate text-ui-xs text-fg">{copied ? "Copied" : name}</div>
-      <div className="truncate font-mono text-[11px] text-fg-subtle">{value.startsWith("#") ? value : "alpha"}</div>
-    </button>
+    <Button type="button" variant="neutral" mode="ghost" layout="stack" size="small" onClick={() => copy(name)} className={className} tooltip={`Copy ${name}`}>
+      <ColorSwatch className="h-14 rounded-[inherit]" value={value} />
+      <span className="truncate">{copied ? "Copied" : name}</span>
+      <span className="truncate text-fg-muted">{value.startsWith("#") ? value : "alpha"}</span>
+    </Button>
   );
 }
 
@@ -39,49 +43,49 @@ export function Colors() {
   return (
     <DocSection id="colors" title="Color">
       <div className="space-y-6">
-        <div className="rounded-2xl bg-surface shadow-sm p-6">
+        <Card className="p-6">
           <SubHeading hint="Click a swatch to copy its token">Semantic tokens</SubHeading>
           <div className="space-y-6">
             {groups.map((g) => (
-              <div key={g.title} className="grid gap-4 md:grid-cols-[140px_1fr]">
+              <div key={g.title} className="grid gap-4 @3xl/stage:grid-cols-[auto_1fr]">
                 <div>
                   <div className="text-ui-sm text-fg">{g.title}</div>
                   <div className="font-mono text-body-xs text-fg-subtle">{g.hint}</div>
                 </div>
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                <div className="grid grid-cols-3 gap-3 @xl/stage:grid-cols-6">
                   {g.tokens.map((k) => <Swatch key={k} name={k} value={t[k]} />)}
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl bg-surface shadow-sm p-6">
+        <Card className="p-6">
           <SubHeading hint="Raw ramps — avoid in components">Palettes</SubHeading>
           <div className="space-y-3">
             {[
               { name: `neutral · ${config.neutral}`, steps: Object.entries(n) },
               { name: "primary", steps: Object.entries(p) },
             ].map((ramp) => (
-              <div key={ramp.name} className="grid items-center gap-3 md:grid-cols-[140px_1fr]">
+              <div key={ramp.name} className="grid items-center gap-3 @3xl/stage:grid-cols-[auto_1fr]">
                 <div className="text-ui-sm text-fg capitalize">{ramp.name}</div>
-                <div className="flex overflow-hidden rounded-lg ring-1 ring-inset ring-line">
+                <div className={cn(swatchEdge, "flex overflow-hidden rounded-lg")}>
                   {ramp.steps
                     .sort(([a], [b]) => Number(a) - Number(b))
                     .map(([step, hex]) => (
                       <div key={step} className="group relative h-12 flex-1" style={{ background: hex }}>
-                        <span className={cn("absolute bottom-1 left-2 font-mono text-[10px] opacity-70", Number(step) >= 500 ? "text-white" : "text-black")}>{step}</span>
+                        <span className={cn("absolute bottom-1 left-2 font-mono text-body-xs opacity-70", Number(step) >= 500 ? "text-white" : "text-black")}>{step}</span>
                       </div>
                     ))}
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl bg-surface shadow-sm p-6">
+        <Card className="p-6">
           <SubHeading hint="{state}-fg · base · {state}-line · {state}-subtle">State colors</SubHeading>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 @xl/stage:grid-cols-2 @4xl/stage:grid-cols-3">
             {[...Object.keys(stateColors), "neutral"].map((s) => (
               <div key={s} className="flex items-center gap-3">
                 <div className="flex overflow-hidden rounded-md">
@@ -93,7 +97,7 @@ export function Colors() {
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       </div>
     </DocSection>
   );
@@ -117,18 +121,18 @@ export function Typography() {
   };
   return (
     <DocSection id="typography" title="Typography">
-      <div className="divide-y divide-line rounded-2xl bg-surface shadow-sm">
+      <Card className="divide-y divide-line">
         {typeScale.map((s) => (
-          <div key={s.token} className="grid items-center gap-2 px-5 py-4 md:grid-cols-[180px_1fr_200px]">
+          <div key={s.token} className="grid items-center gap-2 px-5 py-4 @3xl/stage:grid-cols-3">
             <div>
               <div className="font-mono text-body-xs text-fg">text-{s.token}</div>
-              <div className="font-mono text-[11px] text-fg-subtle">{s.size}/{s.line}</div>
+              <div className="font-mono text-body-xs text-fg-subtle">{Math.round((config.adjustments["ds-text-" + s.token] ?? s.size) * scaleFor(config))}/{Math.round((config.adjustments["ds-text-" + s.token + "--line-height"] ?? s.line) * scaleFor(config) / 4) * 4}</div>
             </div>
             <div className={cn(typeClasses.find((c) => c === `text-${s.token}`), "text-fg")}>{sample[s.token.split("-")[0]]}</div>
-            <div className="text-body-xs text-fg-muted md:text-right">{s.use}</div>
+            <div className="text-body-xs text-fg-muted @3xl/stage:text-right">{s.use}</div>
           </div>
         ))}
-      </div>
+      </Card>
     </DocSection>
   );
 }
@@ -138,21 +142,22 @@ export function Shape() {
   const r = radiusScale(config.radius);
   return (
     <DocSection id="shape" title="Radius & elevation">
-      <div className="grid gap-4 rounded-2xl bg-surface shadow-sm p-6 sm:grid-cols-4 lg:grid-cols-7">
+      <ConcentricCorners />
+      <Card className="grid grid-cols-2 gap-4 p-6 @xl/stage:grid-cols-4 @4xl/stage:grid-cols-7">
         {(Object.entries(r) as [string, string][]).map(([k, v]) => (
           <div key={k} className="space-y-2">
             <div className="aspect-square bg-primary-subtle ring-1 ring-inset ring-primary-subtle-stronger" style={{ borderRadius: v }} />
             <div className="text-ui-xs text-fg">rounded-{k}</div>
-            <div className="font-mono text-[11px] text-fg-subtle">{v}</div>
+            <div className="font-mono text-body-xs text-fg-subtle">{v}</div>
           </div>
         ))}
-      </div>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      </Card>
+      <div className="grid gap-6 @xl/stage:grid-cols-2 @4xl/stage:grid-cols-4">
         {shadowLevels.map((l) => (
           <div key={l.name} className={cn("space-y-2 rounded-2xl bg-surface p-4", shadowClasses[l.name])}>
             <div className="font-mono text-body-xs text-fg">shadow-{l.name}</div>
             <div className="text-body-xs text-fg-muted">{l.use}</div>
-            <div className="font-mono text-[11px] break-all text-fg-subtle">{shadowValue(config, config.mode, l.k)}</div>
+            <div className="font-mono text-body-xs break-all text-fg-subtle">{shadowValue(config, config.mode, l.k)}</div>
           </div>
         ))}
       </div>
@@ -162,7 +167,7 @@ export function Shape() {
 
 export function Spacing() {
   const { config } = useTheme();
-  const unit = densities.find((d) => d.id === config.density)!.unit;
+  const unit = spacingFor(config);
   const steps = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16];
   const usage = [
     { range: "2", px: `${2 * unit}px`, use: "Icon ↔ label, inside controls" },
@@ -173,8 +178,8 @@ export function Spacing() {
   ];
   return (
     <DocSection id="spacing" title="Spacing">
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-3 rounded-2xl bg-surface p-6 shadow-sm">
+      <div className="grid gap-6 @4xl/stage:grid-cols-2">
+        <Card className="space-y-3 p-6">
           {steps.map((s) => (
             <div key={s} className="flex items-center gap-4">
               <span className="w-12 font-mono text-body-xs text-fg">{s}</span>
@@ -182,8 +187,8 @@ export function Spacing() {
               <span className="h-4 rounded-xs bg-primary-subtle-strong ring-1 ring-inset ring-primary-subtle-stronger" style={{ width: s * unit }} />
             </div>
           ))}
-        </div>
-        <div className="divide-y divide-line rounded-2xl bg-surface shadow-sm">
+        </Card>
+        <Card className="divide-y divide-line">
           {usage.map((u) => (
             <div key={u.range} className="space-y-1 px-5 py-4">
               <div className="flex items-baseline justify-between">
@@ -193,8 +198,9 @@ export function Spacing() {
               <p className="text-body-xs text-fg-muted">{u.use}</p>
             </div>
           ))}
-        </div>
+        </Card>
       </div>
+      <ConcentricCorners />
     </DocSection>
   );
 }

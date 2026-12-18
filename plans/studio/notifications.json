@@ -1,0 +1,24 @@
+{
+  "kind": "page",
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "CardHeader", "children": [
+        { "component": "CardTitle", "text": "Activity" },
+        { "component": "CardDescription", "text": "Choose when you want to hear from your team." }
+      ] },
+      { "component": "CardFooter", "children": [{ "component": "Switch" },{ "component": "Label", "text": "Mentions and replies" }] },
+      { "component": "CardDivider" },
+      { "component": "CardFooter", "children": [{ "component": "Switch" },{ "component": "Label", "text": "New team members" }] },
+      { "component": "CardDivider" },
+      { "component": "CardFooter", "children": [{ "component": "Switch" },{ "component": "Label", "text": "Weekly digest" },{ "component": "Badge", "text": "New", "props": { "status": "primary", "variant": "tint" } }] }
+    ] },
+    { "component": "Card", "children": [
+      { "component": "CardHeader", "children": [
+        { "component": "CardTitle", "text": "Delivery" },
+        { "component": "CardDescription", "text": "Send updates to these channels." }
+      ] },
+      { "component": "CardFooter", "children": [{ "component": "Checkbox" },{ "component": "Label", "text": "Email" }] },
+      { "component": "CardFooter", "children": [{ "component": "Checkbox" },{ "component": "Label", "text": "Push notifications" }] }
+    ] }
+  ]
+}

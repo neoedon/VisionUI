@@ -1,0 +1,10 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--floating",
+    "boxShadow": "--ds-shadow-menu",
+    "borderRadius": "--ds-radius-2xl",
+    "padding": "--ds-space-3",
+    "duration": "--ds-duration-fast"
+  }
+}

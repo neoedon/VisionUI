@@ -1,0 +1,16 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--control",
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--line",
+    "boxShadow": "--ds-shadow-control",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    { "component": "Select", "children": [
+      { "component": "SelectTrigger", "children": [{ "component": "SelectValue" }] },
+      { "component": "SelectContent", "children": [{ "component": "SelectItem", "text": "Editor" }] }
+    ] }
+  ]
+}

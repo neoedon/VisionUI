@@ -1,0 +1,12 @@
+{
+  "kind": "component",
+  "tokens": { "controlSize": "--ds-size-2xs", "iconSize": "--ds-icon-size", "focusColor": "--line-focus" },
+  "children": [
+    { "component": "Alert", "children": [
+      { "component": "Button", "text": "Dismiss", "props": { "variant": "neutral", "mode": "ghost", "size": "xxsmall" } }
+    ] },
+    { "component": "DialogContent", "children": [
+      { "component": "Button", "text": "Close", "props": { "variant": "neutral", "mode": "ghost", "size": "xxsmall" } }
+    ] }
+  ]
+}

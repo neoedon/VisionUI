@@ -6,12 +6,13 @@ import { AppleIcon, GooglePlayIcon } from "@/components/ui/brand-icons";
 import { Avatar, AvatarGroup } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDivider, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardDivider, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/misc";
+import { Kbd, Progress } from "@/components/ui/misc";
 import { Slider } from "@/components/ui/slider";
 import { SegmentedList, SegmentedTrigger, Tabs } from "@/components/ui/tabs";
 import { Tile, TileGroup } from "@/components/ui/tile-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import type { GradientId } from "@/lib/gradients";
 import { cn } from "@/lib/utils";
@@ -20,11 +21,11 @@ import { cn } from "@/lib/utils";
 export function PatternGallery() {
   return (
     <div className="mt-6 space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @3xl/stage:grid-cols-2">
         <RevenueCard />
         <AnalyticsCard />
       </div>
-      <div className="columns-1 gap-6 sm:columns-2 lg:columns-3 [&>*]:mb-6 [&>*]:break-inside-avoid">
+      <div className="columns-1 gap-6 @2xl/stage:columns-2 @5xl/stage:columns-3 [&>*]:mb-6 [&>*]:break-inside-avoid">
         <BlogCard />
         <PlanPickerCard />
         <StorageCard />
@@ -96,6 +97,12 @@ const revenue: Record<RevenueRange, { total: string; delta: string; up: boolean;
 
 const formatThousands = (v: number) => `$${Number.isInteger(v) ? v : v.toFixed(1)}k`;
 
+// Read the plot, including pointer moves that bubble through a Tooltip portal.
+function plotPosition(event: React.PointerEvent<HTMLDivElement>) {
+  const { left, width } = event.currentTarget.getBoundingClientRect();
+  return Math.min(1, Math.max(0, (event.clientX - left) / width));
+}
+
 export function RevenueCard() {
   const [range, setRange] = React.useState<RevenueRange>("12m");
   const [hovered, setHovered] = React.useState<number | null>(null);
@@ -138,30 +145,32 @@ export function RevenueCard() {
           ))}
         </div>
         <div className="min-w-0 flex-1">
-          <div role="img" aria-label={summary} className="relative h-48" onPointerLeave={() => setHovered(null)}>
+          <div
+            role="img"
+            aria-label={summary}
+            className="relative h-48"
+            onPointerMove={(event) => setHovered(Math.min(data.bars.length - 1, Math.floor(plotPosition(event) * data.bars.length)))}
+            onPointerLeave={() => setHovered(null)}
+          >
             {ticks.map((t) => (
               <div key={t} className="absolute inset-x-0 h-px bg-line" style={{ top: `${(1 - t) * 100}%` }} />
             ))}
             <div className="absolute inset-0 flex gap-1">
               {data.bars.map((b, i) => (
-                <div key={b.label} data-bar className="relative flex h-full min-w-0 flex-1 items-end justify-center" onPointerEnter={() => setHovered(i)}>
-                  <div
-                    className={cn("w-full max-w-10 rounded-t-xs transition-colors duration-200", i === active ? "bg-primary" : "bg-track-strong")}
-                    style={{ height: `${(b.value / data.max) * 100}%` }}
-                  />
-                  {hovered === i && (
-                    <div
-                      data-tooltip
-                      className={cn(
-                        "pointer-events-none absolute z-10 rounded-lg bg-floating px-3 py-2 whitespace-nowrap shadow-md",
-                        i < 2 ? "left-0" : i > data.bars.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2",
-                      )}
-                      style={{ bottom: `calc(${(b.value / data.max) * 100}% + 8px)` }}
-                    >
-                      <div className="text-body-xs text-fg-muted">{b.label}</div>
-                      <div className="text-ui-sm text-fg tabular-nums">{formatThousands(b.value)}</div>
-                    </div>
-                  )}
+                <div key={b.label} data-bar className="relative flex h-full min-w-0 flex-1 items-end justify-center">
+                  <Tooltip open={hovered === i}>
+                    <TooltipTrigger asChild>
+                      <div
+                        className={cn("w-full max-w-10 rounded-t-xs transition-colors duration-200", i === active ? "bg-primary" : "bg-track-strong")}
+                        style={{ height: `${(b.value / data.max) * 100}%` }}
+                      />
+                    </TooltipTrigger>
+                    {hovered === i && (
+                      <TooltipContent onEscapeKeyDown={() => setHovered(null)}>
+                        {b.label} · {formatThousands(b.value)}
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
                 </div>
               ))}
             </div>
@@ -195,13 +204,13 @@ export function AnalyticsCard() {
   const ticks = [8, 6, 4, 2, 0];
   const summary = `Daily visitors for ${visitors.labels[0]} to ${visitors.labels[count - 1]}, rising from ${visitors.current[0]}k to ${visitors.current[count - 1]}k. The previous period rose from ${visitors.previous[0]}k to ${visitors.previous[count - 1]}k.`;
 
-  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    setHovered(Math.round(ratio * (count - 1)));
-  };
-
   const x = hovered === null ? 0 : (hovered / (count - 1)) * 100;
+  const point = (value: number, color: string) => (
+    <span
+      className={cn("absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface", color)}
+      style={{ left: `${x}%`, top: `${(1 - value / visitors.max) * 100}%` }}
+    />
+  );
 
   return (
     <Card className="flex min-w-0 flex-col p-5">
@@ -235,7 +244,7 @@ export function AnalyticsCard() {
             aria-label={summary}
             data-analytics-plot
             className="relative h-40 touch-pan-y"
-            onPointerMove={onMove}
+            onPointerMove={(event) => setHovered(Math.round(plotPosition(event) * (count - 1)))}
             onPointerLeave={() => setHovered(null)}
           >
             {ticks.map((t) => (
@@ -248,25 +257,17 @@ export function AnalyticsCard() {
             {hovered !== null && (
               <>
                 <div className="absolute inset-y-0 w-px bg-line-strong" style={{ left: `${x}%` }} />
-                {[
-                  { value: visitors.previous[hovered], color: "bg-fg-subtle" },
-                  { value: visitors.current[hovered], color: "bg-primary" },
-                ].map((d) => (
-                  <span
-                    key={d.color}
-                    className={cn("absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface", d.color)}
-                    style={{ left: `${x}%`, top: `${(1 - d.value / visitors.max) * 100}%` }}
-                  />
-                ))}
-                <div
-                  data-tooltip
-                  className={cn("pointer-events-none absolute top-0 z-10 rounded-lg bg-floating px-3 py-2 whitespace-nowrap shadow-md", x > 55 ? "-translate-x-full" : "")}
-                  style={{ left: x > 55 ? `calc(${x}% - 8px)` : `calc(${x}% + 8px)` }}
-                >
-                  <div className="text-body-xs text-fg-muted">{visitors.labels[hovered]}</div>
-                  <div className="text-ui-sm text-fg">{visitors.current[hovered]}k this period</div>
-                  <div className="text-body-xs text-fg-muted">{visitors.previous[hovered]}k previous</div>
-                </div>
+                {point(visitors.previous[hovered], "bg-fg-subtle")}
+                <Tooltip open>
+                  <TooltipTrigger asChild>
+                    {point(visitors.current[hovered], "bg-primary")}
+                  </TooltipTrigger>
+                  <TooltipContent updatePositionStrategy="always" onEscapeKeyDown={() => setHovered(null)}>
+                    <div>{visitors.labels[hovered]}</div>
+                    <div>{visitors.current[hovered]}k this period</div>
+                    <div>{visitors.previous[hovered]}k previous</div>
+                  </TooltipContent>
+                </Tooltip>
               </>
             )}
           </div>
@@ -314,15 +315,15 @@ export function AppDownloadCard() {
         </ImagePlaceholder>
         <div className="min-w-0 space-y-1">
           <h3 className="truncate text-ui-lg text-fg">Murmur</h3>
-          <div className="flex items-center gap-1 text-body-xs text-fg-muted">
+          <CardDescription>
             <StarIcon fill="currentColor" className="size-4 text-caution" /> 4.8 · Productivity
-          </div>
+          </CardDescription>
         </div>
       </div>
       <p className="mt-4 text-body-sm text-fg-muted">Capture a thought before it slips away. Speak, and it lands in your notes as tidy text.</p>
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button variant="neutral" size="small" className="px-2"><AppleIcon /> App Store</Button>
-        <Button variant="neutral" mode="outline" size="small" className="px-2"><GooglePlayIcon /> Google Play</Button>
+        <Button variant="neutral" size="small"><AppleIcon /> App Store</Button>
+        <Button variant="neutral" mode="outline" size="small"><GooglePlayIcon /> Google Play</Button>
       </div>
       <div className="mt-4 grid grid-cols-3 divide-x divide-line text-center">
         {[
@@ -410,10 +411,7 @@ export function PlanPickerCard() {
       <h3 className="text-ui-md text-fg">Choose your plan</h3>
       <TileGroup value={plan} onValueChange={setPlan} aria-label="Billing plan">
         {plans.map((p) => (
-          <Tile key={p.id} value={p.id} className="group/tile flex-row justify-start gap-3 p-4 text-left">
-            <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-field ring-1 ring-inset ring-line-strong group-data-[state=checked]/tile:bg-primary group-data-[state=checked]/tile:ring-primary">
-              <span className="size-2 rounded-full bg-primary-foreground opacity-0 group-data-[state=checked]/tile:opacity-100" />
-            </span>
+          <Tile key={p.id} value={p.id} layout="choice">
             <span className="min-w-0 flex-1">
               <span className="block text-ui-sm text-fg">{p.name}</span>
               <span className="block text-body-xs text-fg-muted">{p.note}</span>
@@ -425,7 +423,7 @@ export function PlanPickerCard() {
           </Tile>
         ))}
       </TileGroup>
-      <Button className="w-full pr-3 has-[>svg:first-child]:pl-4">Start free trial <ArrowRightIcon /></Button>
+      <Button className="w-full">Start free trial <ArrowRightIcon /></Button>
       <p className="text-center text-body-xs text-fg-subtle">Cancel any time. No charge until your trial ends.</p>
     </Card>
   );
@@ -445,11 +443,11 @@ export function StorageCard() {
       <CardHeader icon={<FolderIcon />} title="Storage" description="56 GB of 100 GB used" />
       <CardDivider />
       <CardContent className="space-y-4">
-        <div role="img" aria-label="Storage used: Documents 28 GB, Photos 19 GB, Other 9 GB, 44 GB free." className="flex h-2 overflow-hidden rounded-full bg-track">
+        <Progress value={56} aria-label="Storage used: Documents 28 GB, Photos 19 GB, Other 9 GB, 44 GB free.">
           {storage.map((s) => (
             <span key={s.label} className={cn("h-full border-r-2 border-surface", s.color)} style={{ width: `${s.share}%` }} />
           ))}
-        </div>
+        </Progress>
         <ul className="grid grid-cols-2 gap-2 text-body-xs text-fg-muted">
           {storage.map((s) => (
             <li key={s.label} className="flex items-center gap-2">
@@ -467,7 +465,7 @@ export function StorageCard() {
       <CardContent className="space-y-3">
         <div className="text-ui-sm text-fg">Who has access</div>
         <div className="flex items-center justify-between gap-3">
-          <AvatarGroup className="-space-x-1">
+          <AvatarGroup>
             <Avatar size="32" color="blue">AL</Avatar>
             <Avatar size="32" color="purple">MK</Avatar>
             <Avatar size="32" color="orange">JS</Avatar>
@@ -608,9 +606,8 @@ export function FlightCard() {
           <div className="text-body-xs text-fg-muted">Los Angeles</div>
         </div>
       </div>
-      <div role="img" aria-label="Flight is 62% of the way to Los Angeles." className="relative mt-4 flex h-6 items-center">
-        <span className="h-0.5 w-full rounded-full bg-track" />
-        <span className="absolute inset-y-0 left-0 my-auto h-0.5 rounded-full bg-primary" style={{ width: "62%" }} />
+      <div className="relative mt-4 flex h-6 items-center">
+        <Progress value={62} aria-label="Flight to Los Angeles" />
         <span className="absolute flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-surface text-primary" style={{ left: "62%" }}>
           <PlaneIcon className="size-4 rotate-45" />
         </span>
@@ -656,12 +653,12 @@ export function DeliveryCard() {
   return (
     <Card className="p-5">
       <h3 className="text-ui-md text-fg">Out for delivery</h3>
-      <div className="mt-1 flex items-center gap-1">
+      <CardDescription>
         <span className="font-mono text-body-xs text-fg-muted">{PACKAGE_NUMBER}</span>
         <Button variant="neutral" mode="ghost" size="xxsmall" iconOnly aria-label={copied ? "Copied" : "Copy package number"} onClick={copy}>
           {copied ? <CheckIcon /> : <CopyIcon />}
         </Button>
-      </div>
+      </CardDescription>
       <ol className="mt-4">
         {deliverySteps.map((s, i) => {
           const done = i < CURRENT_STEP;
@@ -713,20 +710,17 @@ export function SidebarCard() {
         {sidebarItems.map(({ label, icon: Icon, count }) => {
           const isActive = label === active;
           return (
-            <button
+            <Button variant="neutral" mode="ghost"
               key={label}
               type="button"
               aria-current={isActive ? "page" : undefined}
               onClick={() => setActive(label)}
-              className={cn(
-                "flex h-9 w-full items-center gap-3 rounded-md px-3 text-left text-ui-sm outline-none transition duration-200 ease-out focus-visible:shadow-focus",
-                isActive ? "bg-hover text-fg" : "text-fg-muted hover:bg-hover hover:text-fg",
-              )}
+              layout="row"
             >
-              <Icon className={cn("size-5 shrink-0", isActive ? "text-fg-muted" : "text-fg-subtle")} />
+              <Icon />
               <span className="min-w-0 flex-1 truncate">{label}</span>
-              {count !== undefined && <Badge size="small">{count}</Badge>}
-            </button>
+              {count !== undefined && <Badge>{count}</Badge>}
+            </Button>
           );
         })}
       </nav>

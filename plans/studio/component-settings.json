@@ -1,0 +1,29 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--surface",
+    "color": "--fg",
+    "fontSize": "--ds-text-ui-sm",
+    "fontFamily": "--ds-font-mono",
+    "borderColor": "--line",
+    "borderWidth": "--ds-stroke",
+    "borderRadius": "--ds-radius-xl",
+    "gap": "--ds-space-3",
+    "padding": "--ds-space-2",
+    "iconSize": "--ds-icon-size",
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset"
+  },
+  "children": [
+    { "component": "Button", "text": "Reset", "props": { "variant": "neutral", "size": "xsmall", "mode": "ghost" } },
+    { "component": "Label", "text": "Background" },
+    { "component": "Select", "children": [
+      { "component": "SelectTrigger", "children": [{ "component": "SelectValue" }] },
+      { "component": "SelectContent", "children": [
+        { "component": "SelectItem", "text": "Default" },
+        { "component": "SelectItem", "text": "Surface" }
+      ] }
+    ] }
+  ]
+}

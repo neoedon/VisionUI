@@ -1,0 +1,11 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "Checkbox" },
+    { "component": "Label", "text": "Keep me signed in" },
+    { "component": "Button", "text": "Forgot?", "props": { "variant": "link", "size": "small" } },
+    { "component": "Label", "text": "Product updates" },
+    { "component": "FieldMessage", "text": "News about features and improvements." },
+    { "component": "Switch" }
+  ]
+}

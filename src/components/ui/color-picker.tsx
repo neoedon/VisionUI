@@ -1,10 +1,15 @@
 "use client";
 
+import { ColorSwatch, swatchEdge } from "@/components/color-swatch";
 import * as React from "react";
-import { Popover as PopoverPrimitive, Slider as SliderPrimitive } from "radix-ui";
+import { Popover as PopoverPrimitive } from "radix-ui";
 import { ChevronDownIcon } from "lucide-react";
 import { converter, formatHex } from "culori";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
+import { Slider } from "./slider";
+import { Input } from "./input";
+import { menuContentStyles, menuTriggerStyles } from "./select";
 
 type Hsv = { h: number; s: number; v: number };
 
@@ -16,11 +21,22 @@ const hexToHsv = (hex: string): Hsv => {
 const hsvToHex = ({ h, s, v }: Hsv) => formatHex({ mode: "hsv", h, s, v }).toUpperCase();
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
+type PickerProps = { value: string; onChange: (hex: string) => void; className?: string };
+
+function ColorPicker(props: PickerProps) {
+  const defaults = useComponentClass("Color picker");
+  return (
+    <div className={cn("rounded-parent-2xl bg-floating p-(--ds-space-3) shadow-menu", defaults)}>
+      <PickerControls {...props} />
+    </div>
+  );
+}
+
 /**
  * Saturation/brightness area + hue slider + hex field.
  * Keeps HSV internally so the hue doesn't reset when you drag into grey.
  */
-function ColorPicker({ value, onChange, className }: { value: string; onChange: (hex: string) => void; className?: string }) {
+function PickerControls({ value, onChange, className }: PickerProps) {
   const [hsv, setHsv] = React.useState(() => hexToHsv(value));
   const [synced, setSynced] = React.useState(value);
   if (value !== synced) {
@@ -80,84 +96,98 @@ function ColorPicker({ value, onChange, className }: { value: string; onChange: 
         }}
         onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && fromPointer(e)}
         onKeyDown={onKey}
-        className="relative h-40 w-full cursor-crosshair touch-none rounded-concentric-3 outline-none ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.06] focus-visible:shadow-focus-primary"
+        className={cn(focus, swatchEdge, "relative h-40 w-full cursor-crosshair touch-none rounded-concentric-3")}
         style={{
-          background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), ${hueColor}`,
+          backgroundColor: hueColor,
+          backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
         }}
       >
         <span
-          className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white shadow-[0_0_0_1px_rgb(0_0_0/0.2),0_2px_4px_rgb(0_0_0/0.2)]"
+          className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white shadow-control"
           style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: value }}
         />
       </div>
 
-      <SliderPrimitive.Root
+      <Slider
         min={0}
         max={360}
         step={1}
         value={[hsv.h]}
         onValueChange={([h]) => emit({ ...hsv, h })}
         aria-label="Hue"
-        className="relative flex h-4 w-full touch-none items-center select-none"
-      >
-        <SliderPrimitive.Track
-          className="relative h-3 w-full rounded-full ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.06]"
-          style={{ background: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
-        />
-        <SliderPrimitive.Thumb
-          className="block size-4 rounded-full ring-2 ring-white shadow-[0_0_0_1px_rgb(0_0_0/0.2),0_2px_4px_rgb(0_0_0/0.2)] outline-none focus-visible:shadow-focus-primary"
-          style={{ background: hueColor }}
-        />
-      </SliderPrimitive.Root>
+        trackImage="linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)"
+      />
 
-      <div className="flex h-8 items-center gap-2 rounded-concentric-3 bg-field px-2 shadow-field ring-1 ring-inset ring-field-line transition focus-within:shadow-focus focus-within:ring-line-focus">
-        <span className="size-4 shrink-0 rounded-xs ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.1]" style={{ background: value }} />
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commitDraft}
-          onKeyDown={(e) => e.key === "Enter" && commitDraft()}
-          aria-label="Hex color"
-          spellCheck={false}
-          className="w-full bg-transparent font-mono text-body-sm text-fg uppercase outline-none"
-        />
-      </div>
+      <Input
+        size="small"
+        wrapperClassName="rounded-concentric-3"
+        leading={<ColorSwatch value={value} className="size-4 rounded-xs" />}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commitDraft}
+        onKeyDown={(e) => e.key === "Enter" && commitDraft()}
+        aria-label="Hex color"
+        spellCheck={false}
+        className="uppercase"
+      />
     </div>
   );
 }
 
 /** A select-like field showing the swatch + hex; the picker opens in a popover. */
-function ColorField({ value, onChange, className, contentClassName, "aria-label": ariaLabel = "Color" }: {
+function ColorField({ value, onChange, className, contentClassName, align = "start", "aria-label": ariaLabel = "Color" }: {
   value: string;
   onChange: (hex: string) => void;
   className?: string;
   contentClassName?: string;
+  align?: React.ComponentProps<typeof PopoverPrimitive.Content>["align"];
   "aria-label"?: string;
 }) {
+  const defaults = useComponentClass("Color field");
+  const picker = useComponentClass("Color picker");
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const [collisionPadding, setCollisionPadding] = React.useState<number>();
+
+  function handleOpenChange(open: boolean) {
+    if (!open || !trigger.current) return;
+    // Radix needs pixels. Use the field's current inset to keep the menu edge visible.
+    setCollisionPadding(parseFloat(getComputedStyle(trigger.current).paddingInlineEnd));
+  }
+
   return (
-    <PopoverPrimitive.Root>
+    <PopoverPrimitive.Root onOpenChange={handleOpenChange}>
       <PopoverPrimitive.Trigger
+        ref={trigger}
+        data-slot="color-field"
         aria-label={ariaLabel}
         className={cn(
-          "group flex h-9 w-full items-center gap-2 rounded-md bg-control pr-2 pl-2 text-left shadow-control outline-none",
-          "ring-1 ring-inset ring-line transition duration-200 ease-out",
-          "hover:ring-line-strong focus-visible:shadow-focus focus-visible:ring-line-focus",
-          "data-[state=open]:shadow-focus data-[state=open]:ring-line-focus",
+          menuTriggerStyles,
+          "group flex h-(--ds-size-control) w-full min-w-0 items-center gap-2 rounded-md pr-3 pl-2 text-left transition duration-(--ds-duration-fast) ease-out",
+          focus,
+          "data-[state=open]:shadow-focus",
           className,
+          defaults,
         )}
       >
-        <span className="size-5 shrink-0 rounded-xs ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.1]" style={{ background: value }} />
-        <span className="flex-1 font-mono text-body-sm text-fg uppercase">{value}</span>
-        <ChevronDownIcon className="size-5 text-fg-subtle transition group-data-[state=open]:rotate-180" />
+        <ColorSwatch value={value} className="size-(--ds-icon-size) rounded-xs" />
+        <span className="min-w-0 flex-1 truncate font-mono text-body-xs text-fg uppercase">{value}</span>
+        <ChevronDownIcon className="size-(--ds-icon-size) shrink-0 text-fg-muted transition duration-(--ds-duration-fast) [stroke-width:var(--ds-icon-stroke)] group-data-[state=open]:rotate-180" />
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           side="bottom"
-          align="start"
+          align={align}
           sideOffset={8}
-          className={cn("z-50 w-(--radix-popover-trigger-width) min-w-64 animate-in rounded-parent-2xl bg-floating p-3 shadow-md outline-none", contentClassName)}
+          collisionPadding={collisionPadding}
+          className={cn(
+            menuContentStyles,
+            // Leave room for the thumb at the edges of the color area.
+            "w-64 min-w-(--radix-popover-trigger-width) max-w-(--radix-popover-content-available-width) origin-(--radix-popover-content-transform-origin) p-3 outline-none",
+            contentClassName,
+            picker,
+          )}
         >
-          <ColorPicker value={value} onChange={onChange} />
+          <PickerControls value={value} onChange={onChange} />
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>

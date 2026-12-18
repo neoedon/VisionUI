@@ -1,0 +1,17 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-3",
+    "fontSize": "--ds-text-heading-5",
+    "controlSize": "--ds-size-control",
+    "iconSize": "--ds-icon-field"
+  },
+  "children": [
+    { "component": "Input", "props": { "size": "medium" }, "children": [
+      { "component": "Kbd", "text": "/" }
+    ] },
+    { "component": "Button", "text": "Clear search", "props": { "variant": "neutral", "mode": "ghost", "size": "xxsmall" } },
+    { "component": "Button", "text": "Clear filter", "props": { "variant": "neutral", "mode": "ghost", "size": "xxsmall" } },
+    { "component": "Button", "text": "Editable only", "props": { "variant": "neutral", "mode": "ghost", "size": "xxsmall" } }
+  ]
+}

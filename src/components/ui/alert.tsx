@@ -1,7 +1,11 @@
+"use client";
+
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
+import { Button } from "./button";
 
 const icons = {
   success: CircleCheckIcon,
@@ -62,19 +66,20 @@ function Alert({
   title?: React.ReactNode;
   onDismiss?: () => void;
 }) {
+  const defaults = useComponentClass("Alert");
   const stock = variant && variant in stockVariants ? stockVariants[variant as keyof typeof stockVariants] : undefined;
   const resolvedVariant = (stock ? stock.variant : variant) as Variant | null | undefined;
   const resolvedStatus = status ?? stock?.status ?? "info";
   const Icon = icons[resolvedStatus];
   const composed = title === undefined && isComposed(children);
   const dismiss = onDismiss && (
-    <button
+    <Button type="button" variant="neutral" mode="ghost" size="xxsmall" iconOnly
       onClick={onDismiss}
       aria-label="Dismiss"
-      className={cn("-m-1 rounded-sm p-1 opacity-60 transition hover:opacity-100 [&_svg]:size-4", composed && "absolute top-4 right-4")}
+      className={cn("-m-1 text-inherit [&>svg]:text-inherit!", composed && "absolute top-4 right-4")}
     >
       <XIcon />
-    </button>
+    </Button>
   );
   if (composed) {
     return (
@@ -84,8 +89,9 @@ function Alert({
         data-variant={resolvedVariant ?? "soft"}
         className={cn(
           alertVariants({ variant: resolvedVariant, status: resolvedStatus }),
-          "group/alert relative grid grid-cols-1 gap-y-1 has-[>svg]:grid-cols-[auto_1fr]",
+          "group/alert relative grid grid-cols-1 gap-(--ds-space-2) has-[>svg]:grid-cols-[auto_1fr]",
           className,
+          defaults,
         )}
         {...props}
       >
@@ -95,11 +101,11 @@ function Alert({
     );
   }
   return (
-    <div role="alert" data-slot="alert" data-variant={resolvedVariant ?? "soft"} className={cn(alertVariants({ variant: resolvedVariant, status: resolvedStatus }), className)} {...props}>
+    <div role="alert" data-slot="alert" data-variant={resolvedVariant ?? "soft"} className={cn(alertVariants({ variant: resolvedVariant, status: resolvedStatus }), className, defaults)} {...props}>
       <Icon />
-      <div className="flex-1 space-y-1">
-        {title && <div className="text-ui-sm">{title}</div>}
-        {children && <div className={cn("text-body-sm", resolvedVariant === "solid" ? "opacity-90" : "text-fg-muted")}>{children}</div>}
+      <div className="flex flex-1 flex-col gap-(--ds-space-2)">
+        {title && <AlertTitle>{title}</AlertTitle>}
+        {children && <AlertDescription className={resolvedVariant === "solid" ? "text-white/90" : undefined}>{children}</AlertDescription>}
       </div>
       {dismiss}
     </div>
@@ -121,7 +127,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
     <div
       data-slot="alert-description"
       className={cn(
-        "col-start-1 grid justify-items-start gap-1 text-body-sm text-fg-muted group-has-[>svg]/alert:col-start-2 group-data-[variant=solid]/alert:text-white/90",
+        "col-start-1 grid justify-items-start gap-(--ds-space-2) text-body-sm text-fg-muted group-has-[>svg]/alert:col-start-2 group-data-[variant=solid]/alert:text-white/90",
         className,
       )}
       {...props}

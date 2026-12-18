@@ -1,7 +1,11 @@
+"use client";
+
 import * as React from "react";
 import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
+import { Tooltip } from "./tooltip";
+import { useComponentClass } from "./component-defaults";
 
 // The white button: raised off whatever it sits on by a fine ring and a crisp drop, not a border or a grey fill.
 const secondary = "bg-control text-fg shadow-button not-disabled:[&_svg]:text-fg-subtle hover:bg-control-hover";
@@ -11,9 +15,10 @@ const solidDisabledDark = "dark:disabled:bg-control dark:disabled:text-fg-disabl
 
 const buttonBase = cva(
   [
-    "group relative inline-flex shrink-0 items-center justify-center whitespace-nowrap outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-line-focus",
-    "transition-[color,background-color,box-shadow,filter,scale] duration-150 ease-tactile",
-    "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:[stroke-width:2.25]",
+    "group relative inline-flex shrink-0 items-center justify-center whitespace-nowrap",
+    focus,
+    "transition-[color,background-color,box-shadow,filter,scale] duration-(--ds-duration-fast) ease-tactile",
+    "[&_svg]:pointer-events-none [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
     "disabled:pointer-events-none disabled:opacity-60 disabled:active:scale-100",
   ],
   {
@@ -21,18 +26,19 @@ const buttonBase = cva(
       variant: { primary: "", neutral: "", danger: "", link: "" },
       mode: { solid: "", outline: "", soft: "", ghost: "", raised: secondary },
       size: {
-        medium: "h-9 gap-1 rounded-button px-4 text-ui-sm has-[>svg:first-child]:pl-3 max-md:h-11",
-        small: "h-8 gap-1 rounded-button-sm px-4 text-ui-sm has-[>svg:first-child]:pl-3",
-        xsmall: "h-7 gap-1 rounded-button-sm px-2 text-ui-sm",
-        xxsmall: "h-6 gap-1 rounded-button-sm px-2 text-ui-sm",
+        medium: "h-(--ds-size-control) gap-(--ds-space-3) rounded-button px-4 text-ui-sm has-[>svg:first-child]:pl-3 max-md:h-(--ds-size-touch)",
+        small: "h-(--ds-size-sm) gap-(--ds-space-2) rounded-button-sm px-4 text-ui-sm has-[>svg:first-child]:pl-3",
+        xsmall: "h-(--ds-size-xs) gap-(--ds-space-2) rounded-button-sm px-2 text-ui-sm",
+        xxsmall: "h-(--ds-size-2xs) gap-(--ds-space-2) rounded-button-sm px-2 text-ui-sm",
       },
       // The squeeze gets deeper as the target gets smaller.
       flat: { true: "", false: "" },
-      iconOnly: { true: "px-0 not-disabled:[&_svg]:text-fg-muted has-[>svg:first-child]:pl-0 active:scale-[0.94] disabled:opacity-40", false: "active:scale-[0.97]" },
+      iconOnly: { true: "px-0 not-disabled:[&_svg]:text-fg-muted has-[>svg:first-child]:pl-0 active:scale-(--ds-icon-press-scale) disabled:opacity-40", false: "active:scale-(--ds-press-scale)" },
     },
     compoundVariants: [
       // primary
-      { variant: "primary", mode: "solid", class: cn("bg-primary text-primary-foreground shadow-primary hover:bg-primary-hover", solidDisabledDark) },
+      { variant: "primary", mode: "solid", class: cn("bg-primary-action text-primary-foreground shadow-primary hover:bg-primary-action-hover", solidDisabledDark) },
+      { variant: "primary", mode: "solid", iconOnly: true, class: "not-disabled:[&_svg]:text-inherit" },
       { variant: "primary", mode: ["outline", "soft"], class: "bg-control text-primary shadow-button hover:bg-control-hover" },
       { variant: "primary", mode: "ghost", class: "bg-transparent text-primary hover:bg-primary-subtle" },
       // neutral
@@ -42,15 +48,15 @@ const buttonBase = cva(
       // danger: solid is the final confirm, outline the softer trigger that opens it
       { variant: "danger", mode: "solid", class: "bg-danger text-white shadow-danger hover:brightness-95" },
       { variant: "danger", mode: "outline", class: "bg-control text-danger-fg shadow-button hover:bg-danger-subtle" },
-      { variant: "danger", mode: "soft", class: "bg-danger-subtle text-danger-fg ring-[0.5px] ring-danger-line hover:bg-danger-line" },
+      { variant: "danger", mode: "soft", class: "bg-danger-subtle text-danger-fg ring-1 ring-inset ring-danger-line hover:bg-danger-line" },
       { variant: "danger", mode: "ghost", class: "bg-transparent text-danger hover:bg-danger-subtle" },
       // text link
       { variant: "link", class: "bg-transparent text-primary underline-offset-4 hover:underline" },
       // icon-only squares
-      { iconOnly: true, size: "medium", class: "w-9 max-md:w-11" },
-      { iconOnly: true, size: "small", class: "w-8" },
-      { iconOnly: true, size: "xsmall", class: "w-7" },
-      { iconOnly: true, size: "xxsmall", class: "w-6" },
+      { iconOnly: true, size: "medium", class: "w-(--ds-size-control) max-md:w-(--ds-size-touch)" },
+      { iconOnly: true, size: "small", class: "w-(--ds-size-sm)" },
+      { iconOnly: true, size: "xsmall", class: "w-(--ds-size-xs)" },
+      { iconOnly: true, size: "xxsmall", class: "w-(--ds-size-2xs)" },
       // flat: no shadow and no squeeze. White buttons take a plain 1px line for their edge instead.
       { flat: true, class: "shadow-none active:scale-100" },
       { flat: true, mode: "raised", class: "ring-1 ring-inset ring-line hover:ring-line-strong" },
@@ -105,25 +111,41 @@ function resolveButton({ variant, mode, size, iconOnly, flat }: ButtonVariantOpt
   };
 }
 
-/** Accepts the Cards API (variant/mode/size/iconOnly/flat) and the stock shadcn one (default, destructive, outline, secondary, ghost, link; default, xs, sm, lg, icon*). */
+/** Accepts the VisionUI API (variant/mode/size/iconOnly/flat) and the stock shadcn one (default, destructive, outline, secondary, ghost, link; default, xs, sm, lg, icon*). */
 function buttonVariants({ variant, mode, size, iconOnly, flat, className }: ButtonVariantOptions = {}) {
   return buttonBase({ ...resolveButton({ variant, mode, size, iconOnly, flat }), class: className });
 }
 
 type ButtonProps = React.ComponentProps<"button"> &
-  Omit<ButtonVariantOptions, "className"> & { asChild?: boolean };
+  Omit<ButtonVariantOptions, "className"> & {
+    asChild?: boolean;
+    layout?: "row" | "content" | "stack" | "rail";
+    tooltip?: string;
+  };
 
-function Button({ className, variant, mode, size, iconOnly, flat, asChild, ...props }: ButtonProps) {
+function Button({ className, variant, mode, size, iconOnly, flat, asChild, layout, tooltip, ...props }: ButtonProps) {
+  const defaults = useComponentClass("Button");
   const Comp = asChild ? Slot.Root : "button";
-  return (
+  const button = (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, mode, size, iconOnly, flat }), className)}
+      className={cn(
+        buttonVariants({ variant, mode, size, iconOnly, flat }),
+        layout && layout !== "rail" && "h-auto min-w-0 text-left whitespace-normal [overflow-wrap:anywhere] max-md:h-auto",
+        !iconOnly && !layout && (size === "small" || size === "medium" || !size) && "has-[>svg:last-child]:pr-(--ds-space-3)",
+        layout === "rail" && "h-auto flex-col rounded-xl px-(--ds-space-2) py-(--ds-space-3) text-ui-xs aria-[current=page]:bg-raised aria-[current=page]:shadow-sm aria-[current=page]:hover:bg-control-hover lg:aspect-square lg:p-0 [&_svg]:size-(--ds-icon-field)",
+        layout === "row" && "aria-[current=page]:bg-selected aria-[current=page]:text-fg w-full justify-between rounded-lg p-(--ds-space-2) has-[>svg:first-child]:pl-(--ds-space-2) aria-[current=location]:bg-selected aria-[current=location]:text-fg",
+        layout === "content" && "p-0 text-fg has-[>svg:first-child]:pl-0",
+        layout === "stack" && "flex-col items-stretch justify-start p-0 text-fg has-[>svg:first-child]:pl-0",
+        className,
+        defaults,
+      )}
       {...props}
     />
   );
+  return tooltip ? <Tooltip content={tooltip}>{button}</Tooltip> : button;
 }
 
 export { Button, buttonVariants };

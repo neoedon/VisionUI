@@ -1,0 +1,25 @@
+{
+  "kind": "component",
+  "tokens": {
+    "maxWidth": "--ds-secondary-nav-max-width",
+    "backgroundColor": "--surface",
+    "hoverBackground": "--hover",
+    "selectedBackground": "--raised",
+    "color": "--fg-muted",
+    "fontSize": "--ds-text-ui-sm",
+    "controlSize": "--ds-size-control",
+    "iconSize": "--ds-icon-field",
+    "iconStroke": "--ds-icon-stroke",
+    "borderRadius": "--ds-radius-lg",
+    "boxShadow": "--ds-shadow-sm",
+    "padding": "--ds-space-2",
+    "gap": "--ds-space-1",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    { "component": "Button", "text": "Foundations", "props": { "variant": "primary", "mode": "ghost", "size": "small" } },
+    { "component": "Button", "text": "Components", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } }
+  ]
+}

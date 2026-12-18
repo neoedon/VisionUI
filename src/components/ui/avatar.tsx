@@ -4,6 +4,7 @@ import * as React from "react";
 import { Avatar as AvatarPrimitive } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
 
 const avatarVariants = cva("relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full", {
   variants: {
@@ -33,6 +34,8 @@ function isComposed(children: React.ReactNode) {
   return React.Children.toArray(children).some((c) => React.isValidElement(c) && (c.type === AvatarImage || c.type === AvatarFallback));
 }
 
+const AvatarGroupDefaults = React.createContext<string | undefined>(undefined);
+
 function Avatar({
   className,
   size,
@@ -43,11 +46,13 @@ function Avatar({
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Root> &
   Omit<VariantProps<typeof avatarVariants>, "size"> & { size?: VariantProps<typeof avatarVariants>["size"] | keyof typeof stockSizes; src?: string; alt?: string }) {
+  const defaults = useComponentClass("Avatar");
+  const group = React.useContext(AvatarGroupDefaults);
   const resolvedSize = size && size in stockSizes ? stockSizes[size as keyof typeof stockSizes] : (size as VariantProps<typeof avatarVariants>["size"]);
   return (
-    <AvatarPrimitive.Root data-slot="avatar" className={cn(avatarVariants({ size: resolvedSize, color }), className)} {...props}>
-      {src && <AvatarPrimitive.Image src={src} alt={alt} className="size-full object-cover" />}
-      {isComposed(children) ? children : <AvatarPrimitive.Fallback className="[font-family:inherit]">{children}</AvatarPrimitive.Fallback>}
+    <AvatarPrimitive.Root data-slot="avatar" className={cn(avatarVariants({ size: resolvedSize, color }), className, defaults, group)} {...props}>
+      {src && <AvatarImage src={src} alt={alt} />}
+      {isComposed(children) ? children : <AvatarFallback>{children}</AvatarFallback>}
     </AvatarPrimitive.Root>
   );
 }
@@ -77,14 +82,20 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
 }
 
 function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex -space-x-2 *:ring-2 *:ring-line-inverse", className)} {...props} />;
+  const defaults = useComponentClass("Avatar group");
+  return (
+    <AvatarGroupDefaults.Provider value={defaults}>
+      <div data-slot="avatar-group" className={cn("flex -space-x-2 *:ring-2 *:ring-line-inverse", className)} {...props} />
+    </AvatarGroupDefaults.Provider>
+  );
 }
 
 function AvatarGroupCount({ className, ...props }: React.ComponentProps<"div">) {
+  const defaults = useComponentClass("Avatar group");
   return (
     <div
       data-slot="avatar-group-count"
-      className={cn("relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ui-sm text-fg-muted ring-2 ring-line-inverse [&>svg]:size-4", className)}
+      className={cn("relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ui-sm text-fg-muted ring-2 ring-line-inverse [&>svg]:size-4", className, defaults)}
       {...props}
     />
   );

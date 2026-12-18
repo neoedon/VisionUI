@@ -1,0 +1,7 @@
+{
+  "kind": "component",
+  "tokens": {
+    "controlSize": "--ds-size-2xs",
+    "borderRadius": "--ds-radius-sm"
+  }
+}

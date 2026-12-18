@@ -1,75 +1,91 @@
 "use client";
 
 import * as React from "react";
-import {
-  decodeConfig,
-  defaultConfig,
-  configId,
-  encodeConfig,
-  fontStylesheets,
-  sanitizeConfig,
-  type ThemeConfig,
-} from "@/design-system/config";
+import { ComponentDefaults } from "@/components/ui/component-defaults";
+import { defaultConfig, configId, encodeConfig, fontStylesheets, type ThemeConfig } from "@/design-system/config";
+import { componentId } from "@/design-system/component-settings";
+import { systemMark } from "@/design-system/guidelines";
+import { activeTheme, createThemeStore, type SavedTheme, type Snapshot } from "@/design-system/theme-library";
 import { generateThemeCss } from "@/design-system/tokens";
+import { componentFile, readComponentFile, type ConfigurableComponent } from "@/lib/component-options";
 
-type Ctx = {
-  config: ThemeConfig;
+type Ctx = Snapshot & Pick<ReturnType<typeof createThemeStore>,
+  "selectTheme" | "createTheme" | "importTheme" | "renameTheme" | "deleteTheme" | "publishTheme" | "setBrandName" | "setBrandCopy" | "setLogo" | "undo" | "redo"
+> & {
+  theme: SavedTheme;
+  mark: string;
+  themes: SavedTheme[];
   update: (patch: Partial<ThemeConfig>) => void;
+  setComponent: (name: ConfigurableComponent, choices: Record<string, string>) => void;
+  storageError: boolean;
   reset: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
   shareUrl: () => string;
   installCommand: () => string;
   skillCommand: () => string;
 };
 
 const ThemeContext = React.createContext<Ctx | null>(null);
-const STORAGE_KEY = "cards:theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig] = React.useState<ThemeConfig>(defaultConfig);
-  const [ready, setReady] = React.useState(false);
+  const [store] = React.useState(createThemeStore);
+  const { library, past, future, storageError } = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const theme = activeTheme(library);
+  const { config, components } = theme;
 
-  // Restore: share link (#t=…) wins over local storage.
+  React.useEffect(() => store.connect(window), [store]);
   React.useEffect(() => {
-    const fromHash = decodeConfig(new URLSearchParams(window.location.hash.slice(1)).get("t"));
-    let stored: ThemeConfig | null = null;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      stored = raw ? sanitizeConfig(JSON.parse(raw)) : null;
-    } catch {}
-    const initial = fromHash ?? stored;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from browser-only storage
-    if (initial) setConfig(initial);
-    setReady(true);
-  }, []);
-
-  React.useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
     document.documentElement.classList.toggle("dark", config.mode === "dark");
-  }, [config, ready]);
+  }, [config.mode]);
 
-  const value = React.useMemo<Ctx>(
-    () => ({
-      config,
-      update: (patch) => setConfig((c) => ({ ...c, ...patch })),
-      reset: () => setConfig({ ...defaultConfig, mode: config.mode }), // back to Inter, #335CFF, 10px
-      shareUrl: () => `${window.location.origin}${window.location.pathname}#t=${encodeConfig(config)}`,
-      installCommand: () => `npx shadcn@latest add ${window.location.origin}/r/${configId(config)}.json`,
-      skillCommand: () => `mkdir -p .claude/skills/cards && curl -fsSL ${window.location.origin}/skill/${configId(config)}.md -o .claude/skills/cards/SKILL.md`,
-    }),
-    [config],
-  );
+  const appIcon = theme.logos?.appIcon;
+
+  const update = React.useCallback((patch: Partial<ThemeConfig>) => {
+    store.commit((s) => ({ ...s, config: { ...s.config, ...patch } }));
+  }, [store]);
+
+  const value = React.useMemo<Ctx>(() => {
+    const id = componentId(components);
+    const endpoint = (path: string) => {
+      const url = window.location.origin + path;
+      return id ? `'${url}?c=${id}'` : url;
+    };
+    const { selectTheme, createTheme, importTheme, renameTheme, deleteTheme, publishTheme, undo, redo } = store;
+    return {
+      config, components, storageError, update, theme, themes: library.themes,
+      brandName: theme.brandName, setBrandName: store.setBrandName,
+      brandCopy: theme.brandCopy, setBrandCopy: store.setBrandCopy,
+      logos: theme.logos, mark: theme.logos?.mark ?? systemMark, setLogo: store.setLogo,
+      selectTheme, createTheme, importTheme, renameTheme, deleteTheme, publishTheme, undo, redo,
+      setComponent: (name, choices) => store.commit((s) => {
+        const next = readComponentFile(componentFile({ ...s.components, [name]: choices }));
+        return next ? { ...s, components: next } : s;
+      }),
+      reset: () => update({ ...defaultConfig, mode: config.mode }),
+      canUndo: past.length > 0,
+      canRedo: future.length > 0,
+      shareUrl: () => `${window.location.origin}${window.location.pathname}#t=${encodeURIComponent(encodeConfig(config))}&c=${id}`,
+      installCommand: () => `npx shadcn@latest add ${endpoint("/r/" + configId(config) + ".json")}`,
+      skillCommand: () => `mkdir -p .claude/skills/visionui && curl -fsSL ${endpoint("/skill/" + configId(config) + ".md")} -o .claude/skills/visionui/SKILL.md`,
+    };
+  }, [config, components, storageError, theme, library.themes, store, past.length, future.length, update]);
 
   const css = React.useMemo(() => generateThemeCss(config), [config]);
 
   return (
     <ThemeContext.Provider value={value}>
+      {/* React hoists the active icon links and removes them on reset. Keep Next's defaults intact. */}
+      {appIcon && <>
+        <link rel="icon" type="image/png" sizes="any" href={appIcon} />
+        <link rel="apple-touch-icon" type="image/png" href={appIcon} />
+      </>}
       {/* Later in the document than the SSR defaults, so these win. */}
       <style id="ds-theme">{css}</style>
       {fontStylesheets(config).map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}
-      {children}
+      <ComponentDefaults settings={components}>{children}</ComponentDefaults>
     </ThemeContext.Provider>
   );
 }

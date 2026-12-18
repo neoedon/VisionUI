@@ -1,0 +1,16 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg-muted",
+    "fontSize": "--ds-text-body-xs",
+    "gap": "--ds-space-1"
+  },
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "CardContent", "children": [
+        { "component": "CardTitle", "text": "Primary contrast" },
+        { "component": "CardDescription", "text": "The viaim brand exception applies only to white content on the exact solid Primary orange." }
+      ] }
+    ] }
+  ]
+}

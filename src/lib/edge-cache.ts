@@ -15,9 +15,11 @@ export const edgeCacheHeaders = {
 export function resolveConfigItem(request: Request, item: string, ext: string): ThemeConfig | Response {
   if (!item.endsWith(ext)) return notFound();
   const id = item.slice(0, -ext.length);
-  const config = configFromId(id);
+  // Keep the original public default links working alongside the new name.
+  const isDefault = id === "visionui" || id === "cards";
+  const config = configFromId(isDefault ? "cards" : id);
   if (!config) return notFound();
-  if (id !== "cards") {
+  if (!isDefault) {
     const canonical = configId(config);
     if (canonical !== id) {
       const url = new URL(request.url);

@@ -3,7 +3,9 @@
 import * as React from "react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
+import { Separator } from "./separator";
+import { useComponentClass } from "./component-defaults";
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
@@ -11,30 +13,46 @@ const SelectGroup = SelectPrimitive.Group;
 
 const stockSizes = { default: "medium", sm: "small" } as const;
 
+// Select and ColorField share the same perimeter at every stroke setting.
+const menuTriggerStyles = cn(
+  "bg-control shadow-control ring-(length:--ds-stroke) ring-inset ring-line outline-none",
+  "hover:ring-line-strong focus-visible:ring-line-focus data-[state=open]:ring-line-focus",
+);
+
 function SelectTrigger({ className, children, size: sizeProp = "medium", ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger> & { size?: "medium" | "small" | "xsmall" | "default" | "sm" }) {
+  const defaults = useComponentClass("Select");
   const size = sizeProp in stockSizes ? stockSizes[sizeProp as keyof typeof stockSizes] : sizeProp;
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "group flex w-full items-center gap-2 bg-control text-left text-body-sm text-fg shadow-button outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-line-focus",
-        "transition-[color,background-color,box-shadow,scale] duration-150 ease-tactile [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:[stroke-width:2.25]",
-        "hover:bg-control-hover active:scale-[0.97] disabled:active:scale-100 data-[state=open]:bg-control-hover",
-        "data-placeholder:text-fg-subtle [&>span]:flex [&>span]:flex-1 [&>span]:items-center [&>span]:gap-2 [&>span]:truncate",
-        size === "medium" && "h-9 rounded-lg pr-3 pl-3 max-md:h-11",
-        size === "small" && "h-8 rounded-md pr-2 pl-3",
-        size === "xsmall" && "h-7 rounded-md pr-2 pl-2",
+        menuTriggerStyles,
+        "group flex w-full items-center gap-2 text-left text-body-sm text-fg",
+        focus,
+        "transition-[color,background-color,box-shadow,scale] duration-(--ds-duration-fast) ease-tactile [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
+        "active:scale-(--ds-press-scale) disabled:pointer-events-none disabled:active:scale-100",
+        "data-placeholder:text-fg-subtle [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate",
+        size === "medium" && "h-(--ds-size-control) rounded-lg pr-3 pl-3 max-md:h-(--ds-size-touch)",
+        size === "small" && "h-(--ds-size-sm) rounded-md pr-3 pl-3",
+        size === "xsmall" && "h-(--ds-size-xs) rounded-md pr-3 pl-2",
         className,
+        defaults,
       )}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4! text-fg-subtle transition-[color,rotate] duration-150 ease-tactile group-data-[state=open]:rotate-180 group-hover:text-fg-muted" />
+        <ChevronDownIcon className="size-(--ds-icon-size)! text-fg-muted transition-[color,rotate] duration-(--ds-duration-fast) ease-tactile group-data-[state=open]:rotate-180 group-hover:text-fg-muted" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
 }
+
+// The menu shadow includes the full outline in both themes.
+const menuContentStyles = cn(
+  "z-50 rounded-parent-2xl bg-floating shadow-menu",
+  "animate-menu-in data-[state=closed]:animate-menu-out motion-reduce:animate-menu-fade-in motion-reduce:data-[state=closed]:animate-menu-fade-out",
+);
 
 function SelectContent({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (
@@ -43,27 +61,34 @@ function SelectContent({ className, children, ...props }: React.ComponentProps<t
         position="popper"
         sideOffset={8}
         className={cn(
-          "z-50 max-h-[min(var(--radix-select-content-available-height),320px)] w-(--radix-select-trigger-width) min-w-40 overflow-y-auto",
-          "origin-(--radix-select-content-transform-origin) rounded-parent-2xl bg-floating p-2 shadow-menu",
-          "animate-menu-in data-[state=closed]:animate-menu-out motion-reduce:animate-menu-fade-in motion-reduce:data-[state=closed]:animate-menu-fade-out",
+          menuContentStyles,
+          "max-h-[min(var(--radix-select-content-available-height),320px)] w-(--radix-select-trigger-width) min-w-40 overflow-y-auto origin-(--radix-select-content-transform-origin)",
           className,
         )}
         {...props}
       >
-        <SelectPrimitive.Viewport>{children}</SelectPrimitive.Viewport>
+        <SelectPrimitive.Viewport className="scroll-p-3 p-3">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );
 }
 
 function SelectItem({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+  const defaults = useComponentClass("Select");
   return (
     <SelectPrimitive.Item
+      data-slot="select-item"
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-concentric-2 p-2 text-body-sm text-fg-muted outline-none select-none transition-colors duration-150 ease-tactile not-first:mt-1",
+        "relative flex cursor-pointer items-center gap-2 p-2 text-body-sm text-fg-muted select-none transition-colors duration-(--ds-duration-fast) ease-tactile not-first:mt-1",
+        // Let the icon and label inside Radix ItemText share the option's gap.
+        "[&>span]:contents",
         // The chosen item carries no tick: its stronger fill and full-ink text say it, and stay a step past a highlight.
+        focus,
         "data-highlighted:bg-hover data-highlighted:text-fg data-[state=checked]:bg-selected data-[state=checked]:text-fg data-disabled:pointer-events-none data-disabled:text-fg-disabled",
         className,
+        defaults,
+        // The trigger owns its radius. Options follow the inset of the menu.
+        "rounded-concentric-3",
       )}
       {...props}
     >
@@ -73,11 +98,11 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
 }
 
 function SelectLabel({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Label>) {
-  return <SelectPrimitive.Label className={cn("px-2 py-1 text-overline-xs text-fg-subtle", className)} {...props} />;
+  return <SelectPrimitive.Label className={cn("px-2 py-1 text-overline-xs text-fg-muted", className)} {...props} />;
 }
 
 function SelectSeparator({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
-  return <SelectPrimitive.Separator data-slot="select-separator" className={cn("pointer-events-none -mx-2 my-2 h-px bg-line", className)} {...props} />;
+  return <SelectPrimitive.Separator asChild {...props}><Separator className={className} /></SelectPrimitive.Separator>;
 }
 
 function SelectScrollUpButton({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
@@ -97,6 +122,8 @@ function SelectScrollDownButton({ className, ...props }: React.ComponentProps<ty
 }
 
 export {
+  menuTriggerStyles,
+  menuContentStyles,
   Select,
   SelectValue,
   SelectGroup,

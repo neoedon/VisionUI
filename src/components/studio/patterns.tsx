@@ -6,14 +6,17 @@ import { GoogleIcon } from "@/components/ui/brand-icons";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge, type Status } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDivider, CardFooter, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardDivider, CardFooter, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FieldMessage, Label } from "@/components/ui/label";
 import { Divider } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { PatternGallery } from "./pattern-gallery";
+import type { View } from "./navigation";
 import { DocSection } from "./section";
+import { BrandAvatar } from "./brand-image";
+import { useTheme } from "./theme-provider";
 
 const members: { name: string; email: string; role: string; status: Status; label: string; color: "blue" | "purple" | "orange" | "green" }[] = [
   { name: "Ava Laurent", email: "ava@example.com", role: "Owner", status: "success", label: "Active", color: "blue" },
@@ -22,31 +25,33 @@ const members: { name: string; email: string; role: string; status: Status; labe
   { name: "Rae Wilson", email: "rae@example.com", role: "Viewer", status: "neutral", label: "Inactive", color: "green" },
 ];
 
-export function Patterns() {
+export function Patterns({ view }: { view: View }) {
+  const { brandName } = useTheme();
+  const notifications = React.useId();
   return (
-    <DocSection id="patterns" title="Patterns">
-      <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
-        <Card className="self-start p-8">
-          <div aria-hidden className="mx-auto mb-6 size-12 rounded-full bg-track" />
+    <DocSection id="patterns" title={view.item} view={view}>
+      <div className="grid grid-cols-1 gap-6 @5xl/stage:grid-cols-2">
+        <Card className="min-w-0 self-start p-(--ds-space-4) @md/stage:p-(--ds-space-8)">
           <div className="mb-6 space-y-1 text-center">
+            <BrandAvatar />
             <h3 className="text-heading-5 text-fg">Welcome back</h3>
-            <p className="text-body-sm text-fg-muted">Sign in to continue to Cards.</p>
+            <CardDescription>Sign in to continue to {brandName}.</CardDescription>
           </div>
           <div className="space-y-4">
             <Button variant="neutral" mode="outline" className="w-full"><GoogleIcon /> Continue with Google</Button>
             <Divider label="or" />
             <div className="space-y-2"><Label htmlFor="p-email">Email</Label><Input id="p-email" placeholder="you@company.com" /></div>
             <div className="space-y-2"><Label htmlFor="p-pass">Password</Label><Input id="p-pass" type="password" placeholder="••••••••" /></div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2"><Checkbox id="p-keep" defaultChecked /><Label htmlFor="p-keep" className="text-body-sm">Keep me signed in</Label></div>
-              <a href="#" className="text-ui-sm text-fg-muted underline decoration-line-strong underline-offset-4 hover:text-fg">Forgot?</a>
+            <div className="flex flex-wrap items-center justify-between gap-(--ds-space-2)">
+              <div className="flex items-center gap-2"><Checkbox id="p-keep" defaultChecked /><Label htmlFor="p-keep">Keep me signed in</Label></div>
+              <Button variant="link" size="small">Forgot?</Button>
             </div>
             <Button className="w-full">Sign in</Button>
           </div>
         </Card>
 
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-3">
+        <div className="min-w-0 space-y-6">
+          <div className="grid gap-4 @xl/stage:grid-cols-3">
             {[
               { label: "Revenue", value: "$48,290", delta: "+12.4%", up: true },
               { label: "Active users", value: "2,814", delta: "+3.1%", up: true },
@@ -116,15 +121,15 @@ export function Patterns() {
               ].map((n) => (
                 <div key={n.t} className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-ui-sm text-fg">{n.t}</div>
-                    <div className="text-body-xs text-fg-muted">{n.d}</div>
+                    <Label htmlFor={notifications + n.t.replaceAll(" ", "-")}>{n.t}</Label>
+                    <FieldMessage>{n.d}</FieldMessage>
                   </div>
-                  <Switch defaultChecked={n.on} aria-label={n.t} />
+                  <Switch id={notifications + n.t.replaceAll(" ", "-")} defaultChecked={n.on} aria-label={n.t} />
                 </div>
               ))}
             </CardContent>
             <CardDivider />
-            <CardFooter className="justify-between">
+            <CardFooter className="flex-wrap justify-between">
               <span className="flex items-center gap-2 text-body-xs text-fg-subtle"><CreditCardIcon className="size-4" /> Pro plan · renews May 2</span>
               <div className="flex gap-3">
                 <Button variant="neutral" mode="outline" size="small">Cancel</Button>
@@ -134,7 +139,7 @@ export function Patterns() {
           </Card>
         </div>
       </div>
-      <PatternGallery />
+      {view.item === "All patterns" && <PatternGallery />}
     </DocSection>
   );
 }

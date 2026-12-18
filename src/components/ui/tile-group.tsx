@@ -2,34 +2,39 @@
 
 import * as React from "react";
 import { RadioGroup as RadioPrimitive } from "radix-ui";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
+import { RadioIndicator } from "./radio";
+import { useComponentClass } from "./component-defaults";
 
-/**
- * A single-choice group of tiles (plans, layouts, swatches, options).
- * Hover darkens the border only (like form fields). Selected tiles rise a level: raised + the
- * system shadow + a 1px border: black/50% in light mode, white/50% in dark mode. In dark mode the
- * border replaces the light edge cards carry, so a selected tile never has two outlines.
- */
+/** A single-choice group of tiles. Selection stays visible even at zero field stroke. */
 function TileGroup({ className, ...props }: React.ComponentProps<typeof RadioPrimitive.Root>) {
-  return <RadioPrimitive.Root data-slot="tile-group" className={cn("grid gap-2", className)} {...props} />;
+  const defaults = useComponentClass("Tile group");
+  return <RadioPrimitive.Root data-slot="tile-group" className={cn("grid gap-2", className, defaults)} {...props} />;
 }
 
-function Tile({ className, ...props }: React.ComponentProps<typeof RadioPrimitive.Item>) {
+function Tile({ className, layout, children, ...props }: React.ComponentProps<typeof RadioPrimitive.Item> & {
+  layout?: "compact" | "row" | "choice";
+}) {
   return (
     <RadioPrimitive.Item
       data-slot="tile"
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-parent-lg p-2 text-ui-xs text-fg-muted outline-none",
-        "ring-1 ring-inset ring-line transition duration-200 ease-out",
-        "hover:ring-line-strong hover:text-fg focus-visible:shadow-focus",
-        "data-[state=checked]:bg-raised data-[state=checked]:text-fg data-[state=checked]:shadow-sm",
-        "data-[state=checked]:ring-[rgb(0_0_0/0.5)] dark:data-[state=checked]:ring-[rgb(255_255_255/0.5)] dark:data-[state=checked]:shadow-control",
-        "data-[state=checked]:focus-visible:shadow-focus dark:data-[state=checked]:focus-visible:shadow-focus",
+        "flex min-w-0 flex-col items-center justify-center gap-(--ds-space-2) rounded-parent-lg p-(--ds-space-2) text-ui-xs text-fg-muted",
+        layout === "compact" && "gap-(--ds-space-1) p-(--ds-space-1)",
+        layout === "choice" && "flex-row justify-start gap-(--ds-space-3) p-(--ds-space-4) text-left",
+        layout === "row" && "flex-row flex-wrap justify-between p-(--ds-space-3) text-ui-sm",
+        "ring-(length:--ds-stroke) ring-inset ring-line transition duration-(--ds-duration-normal) ease-out",
+        focus,
+        "hover:ring-line-strong hover:text-fg",
+        "data-[state=checked]:bg-selected data-[state=checked]:text-fg data-[state=checked]:ring-line-strong",
         "disabled:pointer-events-none disabled:opacity-50",
         className,
       )}
       {...props}
-    />
+    >
+      {layout === "choice" && <RadioIndicator />}
+      {children}
+    </RadioPrimitive.Item>
   );
 }
 

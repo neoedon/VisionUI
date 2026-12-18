@@ -1,25 +1,31 @@
+"use client";
+
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
 
 const inputWrapper = cva(
   [
-    "group relative flex w-full items-center overflow-hidden bg-field text-fg shadow-field",
-    "ring-1 ring-inset ring-field-line transition duration-200 ease-out",
+    "group relative flex w-full items-center bg-field text-fg shadow-field",
+    "ring-(length:--ds-stroke) ring-inset ring-field-line transition duration-(--ds-duration-normal) ease-out",
+    // Leave room for either slot without changing the embedded control's own padding.
+    "min-h-min [&>:not(input)]:my-(--ds-space-1)",
     "hover:ring-line-strong",
-    "focus-within:shadow-focus focus-within:ring-line-focus!",
-    "has-[input:disabled]:pointer-events-none has-[input:disabled]:bg-subtle has-[input:disabled]:shadow-none has-[input:disabled]:ring-transparent",
-    "[&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-fg-subtle focus-within:[&_svg]:text-fg-muted",
+    "has-[>input:focus-visible]:outline-solid has-[>input:focus-visible]:outline-(length:--ds-focus-width) has-[>input:focus-visible]:outline-offset-(--ds-focus-offset) has-[>input:focus-visible]:outline-line-focus",
+    "focus-within:ring-line-focus!",
+    "has-[input:disabled]:pointer-events-none has-[input:disabled]:bg-subtle has-[input:disabled]:shadow-none has-[input:disabled]:ring-transparent dark:has-[input:disabled]:ring-line",
+    "[&>svg]:size-(--ds-icon-field) [&>svg]:shrink-0 [&>svg]:[stroke-width:var(--ds-icon-stroke)] [&>svg]:text-fg-subtle focus-within:[&>svg]:text-fg-muted",
   ],
   {
     variants: {
       size: {
-        medium: "h-9 gap-2 rounded-lg px-3 max-md:h-11",
-        small: "h-8 gap-2 rounded-md px-3",
-        xsmall: "h-7 gap-2 rounded-md px-2 [&_svg]:size-4",
+        medium: "h-(--ds-size-control) gap-2 rounded-lg px-3 max-md:h-(--ds-size-touch)",
+        small: "h-(--ds-size-sm) gap-2 rounded-md px-3",
+        xsmall: "h-(--ds-size-xs) gap-2 rounded-md px-2 [&>svg]:size-(--ds-icon-size)",
       },
       hasError: {
-        true: "ring-danger hover:ring-danger focus-within:shadow-focus-danger focus-within:ring-danger!",
+        true: "ring-danger hover:ring-danger focus-within:ring-danger!",
       },
     },
     defaultVariants: { size: "medium" },
@@ -34,15 +40,23 @@ type InputProps = Omit<React.ComponentProps<"input">, "size"> &
   };
 
 function Input({ className, wrapperClassName, size, hasError, leading, trailing, ...props }: InputProps) {
+  const defaults = useComponentClass("Input");
+  const text = useComponentClass("Input text");
   const invalid = hasError ?? (props["aria-invalid"] === true || props["aria-invalid"] === "true" ? true : undefined);
   return (
-    <div data-slot="input" className={cn(inputWrapper({ size, hasError: invalid }), wrapperClassName)}>
+    <div data-slot="input" className={cn(
+      inputWrapper({ size, hasError: invalid }),
+      !invalid && !props.disabled && "dark:ring-line-strong",
+      wrapperClassName,
+      defaults,
+    )}>
       {leading}
       <input
         className={cn(
           "h-full w-full min-w-0 bg-transparent text-body-sm text-fg outline-none",
           "placeholder:text-fg-subtle group-hover:placeholder:text-fg-muted disabled:text-fg-disabled disabled:placeholder:text-fg-disabled",
           className,
+          text,
         )}
         {...props}
       />
@@ -52,15 +66,19 @@ function Input({ className, wrapperClassName, size, hasError, leading, trailing,
 }
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const defaults = useComponentClass("Textarea");
   return (
     <textarea
       data-slot="textarea"
       className={cn(
-        "block min-h-24 w-full resize-none rounded-xl bg-field px-3 py-3 text-body-sm text-fg shadow-field outline-none",
-        "ring-1 ring-inset ring-field-line transition duration-200 ease-out placeholder:text-fg-subtle",
-        "hover:ring-line-strong hover:placeholder:text-fg-muted focus:shadow-focus focus:ring-line-focus",
-        "aria-invalid:ring-danger aria-invalid:hover:ring-danger aria-invalid:focus:shadow-focus-danger aria-invalid:focus:ring-danger",
+        "block min-h-24 w-full resize-none rounded-xl bg-field px-3 py-3 text-body-sm text-fg shadow-field",
+        focus,
+        "ring-(length:--ds-stroke) ring-inset ring-field-line transition duration-(--ds-duration-normal) ease-out placeholder:text-fg-subtle",
+        "hover:ring-line-strong hover:placeholder:text-fg-muted focus:ring-line-focus!",
+        props["aria-invalid"] !== true && props["aria-invalid"] !== "true" && (props.disabled ? "dark:ring-line" : "dark:ring-line-strong"),
+        "aria-invalid:ring-danger aria-invalid:hover:ring-danger aria-invalid:focus:ring-danger!",
         className,
+        defaults,
       )}
       {...props}
     />

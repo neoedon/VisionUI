@@ -1,0 +1,25 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--canvas",
+    "color": "--fg",
+    "fontSize": "--ds-text-ui-sm",
+    "fontFamily": "--ds-font-sans",
+    "padding": "--ds-space-3",
+    "gap": "--ds-space-2",
+    "maxWidth": "--ds-content-width",
+    "gutter": "--ds-gutter",
+    "iconSize": "--ds-icon-size",
+    "iconStroke": "--ds-icon-stroke",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    { "component": "Button", "text": "Undo", "props": { "size": "small", "variant": "neutral", "mode": "ghost" } },
+    { "component": "Button", "text": "Redo", "props": { "size": "small", "variant": "neutral", "mode": "ghost" } },
+    { "component": "Button", "text": "Reset theme", "props": { "size": "small", "variant": "neutral", "mode": "ghost" } },
+    { "component": "Button", "text": "Connect AI", "props": { "size": "small", "variant": "neutral", "mode": "ghost" } },
+    { "component": "Button", "text": "Publish", "props": { "size": "small", "variant": "primary" } }
+  ]
+}

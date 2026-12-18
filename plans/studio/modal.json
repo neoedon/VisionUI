@@ -1,0 +1,13 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--floating",
+    "backdropColor": "--overlay",
+    "backdropBlur": "--ds-material-blur",
+    "borderRadius": "--ds-radius-3xl"
+  },
+  "children": [{ "component": "Dialog", "children": [
+    { "component": "DialogTrigger" },
+    { "component": "DialogContent", "children": [{ "component": "DialogHeader" }, { "component": "DialogFooter" }] }
+  ] }]
+}

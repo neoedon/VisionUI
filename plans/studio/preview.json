@@ -1,0 +1,17 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--surface",
+    "color": "--fg-muted",
+    "borderColor": "--line-strong",
+    "borderWidth": "--ds-stroke",
+    "fontSize": "--ds-text-body-sm",
+    "fontFamily": "--ds-font-mono",
+    "iconSize": "--ds-icon-size",
+    "iconStroke": "--ds-icon-stroke",
+    "borderRadius": "--ds-radius-3xl",
+    "gap": "--ds-space-6",
+    "padding": "--ds-space-5",
+    "gutter": "--ds-gutter-mobile"
+  }
+}

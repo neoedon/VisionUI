@@ -1,0 +1,11 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg",
+    "fontSize": "--ds-text-ui-sm",
+    "iconSize": "--ds-icon-size",
+    "gap": "--ds-space-1",
+    "padding": "--ds-space-2",
+    "gutter": "--ds-gutter-mobile"
+  }
+}

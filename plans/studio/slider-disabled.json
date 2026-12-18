@@ -1,0 +1,8 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--track-strong",
+    "borderColor": "--line-strong",
+    "borderWidth": "--ds-stroke"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "component",
+  "tokens": {
+    "padding": "--ds-space-1",
+    "gap": "--ds-space-3",
+    "fontSize": "--ds-text-ui-sm",
+    "controlSize": "--ds-size-control",
+    "maxWidth": "--ds-global-controls-max-width"
+  },
+  "children": [{ "component": "Input" }]
+}

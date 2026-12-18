@@ -1,0 +1,9 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "Card", "children": [
+      { "component": "Avatar", "text": "VisionUI" },
+      { "component": "CardDescription", "text": "Sign in to continue." }
+    ] }
+  ]
+}

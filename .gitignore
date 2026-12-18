@@ -42,3 +42,6 @@ next-env.d.ts
 
 # rendered marketing images (from /marketing)
 /marketing/
+
+# Local browser acceptance artifacts
+/output/playwright/

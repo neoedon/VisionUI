@@ -1,0 +1,5 @@
+{
+  "kind": "component",
+  "tokens": { "padding": "--ds-space-2" },
+  "children": [{ "component": "Kbd", "text": "⌘K" }]
+}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
@@ -11,14 +12,16 @@ function TooltipTrigger(props: React.ComponentProps<typeof TooltipPrimitive.Trig
 }
 
 function TooltipContent({ className, sideOffset = 6, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+  const defaults = useComponentClass("Tooltip");
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 animate-in rounded-md bg-inverse px-2 py-1 text-body-xs text-fg-inverse shadow-md",
+          "z-50 max-w-(--radix-tooltip-content-available-width) animate-in rounded-md wrap-anywhere bg-inverse px-2 py-1 text-body-xs text-fg-inverse shadow-md",
           className,
+          defaults,
         )}
         {...props}
       >
@@ -36,7 +39,7 @@ type ShorthandProps = {
 };
 
 /**
- * Cards shorthand: `<Tooltip content="Save">{trigger}</Tooltip>` (needs a TooltipProvider above).
+ * VisionUI shorthand: `<Tooltip content="Save">{trigger}</Tooltip>` (needs a TooltipProvider above).
  * Stock shadcn composition: `<Tooltip><TooltipTrigger/><TooltipContent/></Tooltip>` (provides its own provider).
  */
 function Tooltip(props: ShorthandProps | React.ComponentProps<typeof TooltipPrimitive.Root>) {

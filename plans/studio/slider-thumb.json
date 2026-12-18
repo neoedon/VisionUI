@@ -1,0 +1,8 @@
+{
+  "kind": "component",
+  "tokens": {
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--line-strong",
+    "boxShadow": "--ds-shadow-control"
+  }
+}

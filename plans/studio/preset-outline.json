@@ -1,0 +1,16 @@
+{
+  "kind": "component",
+  "tokens": {
+    "borderWidth": "--ds-stroke",
+    "borderColor": "--line",
+    "borderRadius": "--ds-radius-lg",
+    "selectedBackground": "--selected",
+    "hoverBackground": "--hover",
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "color": "--fg",
+    "padding": "--ds-space-3",
+    "gap": "--ds-space-2"
+  }
+}

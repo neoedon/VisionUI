@@ -1,15 +1,16 @@
+import { componentFile, type ComponentSettings } from "@/lib/component-options";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type ThemeConfig, fontStylesheets } from "./config";
 import { tailwindTheme } from "./theme";
-import { primaryRamp, semanticTokens, staticTokens } from "./tokens";
+import { themeVariables } from "./tokens";
 
 /** Component files shipped by the registry. The color picker is studio-only, so it stays out. */
 const uiFiles = [
-  "accordion", "alert", "avatar", "badge", "brand-icons", "button", "card", "checkbox", "dialog", "image-placeholder",
+  "accordion", "alert", "avatar", "badge", "brand-icons", "button", "card", "checkbox", "component-defaults", "dialog", "image-placeholder",
   "input", "label", "misc", "radio", "radio-group", "select", "separator", "slider", "switch", "tabs", "textarea", "tile-group", "tooltip",
 ];
-const libFiles = ["utils", "gradients"];
+const libFiles = ["utils", "gradients", "component-options"];
 const dependencies = ["class-variance-authority", "clsx", "lucide-react", "radix-ui", "tailwind-merge"];
 
 type CssTree = { [selector: string]: string | CssTree };
@@ -42,7 +43,7 @@ function parseCss(source: string): CssTree {
   return parseBlock();
 }
 
-export function registryItem(config: ThemeConfig, files: { path: string; type: string; content: string }[]) {
+export function registryItem(config: ThemeConfig, files: { path: string; type: string; content: string }[], components: ComponentSettings = {}) {
   // shadcn projects already declare the dark variant.
   const { "@theme inline": themeBlock, ...rules } = parseCss(tailwindTheme.replace(/@custom-variant[^;]*;/, ""));
   // Wildcard resets are dropped: an existing project keeps its Tailwind palette and only gains tokens.
@@ -55,20 +56,23 @@ export function registryItem(config: ThemeConfig, files: { path: string; type: s
   const fontLinks = fontStylesheets(config).map((href) => `<link rel="stylesheet" href="${href}" />`).join("\n");
   return {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
-    name: "cards",
+    name: "visionui",
     // Only theme items may overwrite the color variables shadcn init created.
     type: "registry:theme",
-    title: "Cards",
-    description: "The Cards design system: tokens, type, elevation and components for a shadcn/ui project.",
+    title: "VisionUI",
+    description: "The VisionUI design system: tokens, type, elevation and components for a shadcn/ui project.",
     dependencies,
     cssVars: {
       theme,
-      light: { ...staticTokens(config), ...semanticTokens(config, "light") },
-      dark: { ...primaryRamp(config.primaryDark), ...semanticTokens(config, "dark") },
+      ...themeVariables(config),
     },
     css: rules,
-    docs: `Cards is installed. Add these font links to your document head:\n\n${fontLinks}\n`,
-    files,
+    docs: `VisionUI is installed. Add these font links to your document head:\n\n${fontLinks}\n`,
+    files: [...files, {
+      path: "lib/visionui-components.json",
+      type: "registry:lib",
+      content: JSON.stringify(componentFile(components), null, 2),
+    }],
   };
 }
 

@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { MoonIcon, RefreshCwIcon, SunIcon } from "lucide-react";
-import { defaultShadow, densities, fontByName, fonts, radiusStops, type Density, type FontDef, type NeutralName, type ShadowConfig, type ThemeConfig } from "@/design-system/config";
-import { CHROME_CLASS, neutralScale, primaryFor, semanticTokens, shadowValue } from "@/design-system/tokens";
+import { defaultShadow, densities, densityPatch, fontByName, fonts, radiusStops, type Density, type FontDef, type NeutralName, type ShadowConfig, type ThemeConfig } from "@/design-system/config";
+import { neutralScale, primaryFor, semanticTokens, shadowValue } from "@/design-system/tokens";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { ColorField } from "@/components/ui/color-picker";
@@ -84,11 +84,11 @@ export function Customizer() {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
             <Label>Light</Label>
-            <ColorField value={primaryFor(config, "light")} onChange={(primary) => update({ primary })} aria-label="Primary color in light mode" contentClassName={CHROME_CLASS} />
+            <ColorField value={primaryFor(config, "light")} onChange={(primary) => update({ primary })} aria-label="Primary color in light mode" />
           </div>
           <div className="space-y-2">
             <Label>Dark</Label>
-            <ColorField value={primaryFor(config, "dark")} onChange={(primaryDark) => update({ primaryDark })} aria-label="Primary color in dark mode" contentClassName={CHROME_CLASS} />
+            <ColorField align="end" value={primaryFor(config, "dark")} onChange={(primaryDark) => update({ primaryDark })} aria-label="Primary color in dark mode" />
           </div>
         </div>
       </Section>
@@ -125,7 +125,7 @@ export function Customizer() {
           <Tabs value={config.buttonShape} onValueChange={(v) => update({ buttonShape: v as ThemeConfig["buttonShape"] })}>
             <SegmentedList>
               <SegmentedTrigger value="match">
-                <span className="size-3 rounded-[3px] border-2 border-current" /> Match
+                <span className="size-3 rounded-xs border-2 border-current" /> Match
               </SegmentedTrigger>
               <SegmentedTrigger value="pill">
                 <span className="h-3 w-5 rounded-full border-2 border-current" /> Pill
@@ -136,7 +136,7 @@ export function Customizer() {
       </Section>
 
       <Section title="Spacing">
-        <TileGroup value={config.density} onValueChange={(v) => update({ density: v as Density })} aria-label="Spacing" className="grid-cols-1 gap-1">
+        <TileGroup value={config.density} onValueChange={(v) => update(densityPatch(config, v as Density))} aria-label="Spacing" className="grid-cols-1 gap-1">
           {densities.map((d) => (
             <Tile key={d.id} value={d.id} aria-label={d.label} className="group/tile h-10 flex-row justify-start gap-3 px-3 text-ui-sm">
               <span className="flex w-6 shrink-0 flex-col" style={{ gap: d.unit / 2 }}>
@@ -158,7 +158,7 @@ export function Customizer() {
   );
 }
 
-function FontSelect({ label, value, onChange, categories }: { label: string; value: string; onChange: (v: string) => void; categories: FontDef["category"][] }) {
+export function FontSelect({ label, value, onChange, categories }: { label: string; value: string; onChange: (v: string) => void; categories: FontDef["category"][] }) {
   const id = React.useId();
   return (
     <div className="space-y-2">
@@ -167,7 +167,7 @@ function FontSelect({ label, value, onChange, categories }: { label: string; val
         <SelectTrigger id={id} size="small">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent className={CHROME_CLASS}>
+        <SelectContent>
           {categories.map((cat) => (
             <SelectGroup key={cat}>
               {categories.length > 1 && <SelectLabel>{cat}</SelectLabel>}
@@ -186,13 +186,27 @@ function FontSelect({ label, value, onChange, categories }: { label: string; val
   );
 }
 
-function ShadowSection() {
+export function ShadowSection({ standalone = false }: { standalone?: boolean }) {
+  const { config, update } = useTheme();
+  const shadow = config.shadow;
+  const set = (patch: Partial<ShadowConfig>) => update({ shadow: { ...shadow, ...patch } });
+
+  const changed = (Object.keys(defaultShadow) as (keyof ShadowConfig)[]).some((k) => shadow[k] !== defaultShadow[k]);
+
+  const reset = changed && <Button variant="neutral" mode="ghost" size="xxsmall" onClick={() => set(defaultShadow)}>Reset shadows</Button>;
+  if (standalone) return <><ShadowControls />{reset}</>;
+  return (
+    <Section title="Shadow" action={reset}>
+      <ShadowControls />
+    </Section>
+  );
+}
+
+export function ShadowControls() {
   const { config, update } = useTheme();
   const shadow = config.shadow;
   const set = (patch: Partial<ShadowConfig>) => update({ shadow: { ...shadow, ...patch } });
   const themeTokens = semanticTokens(config, config.mode);
-  const changed = (Object.keys(defaultShadow) as (keyof ShadowConfig)[]).some((k) => shadow[k] !== defaultShadow[k]);
-
   const controls: { key: "y" | "blur" | "spread" | "opacity" | "opacityDark"; label: string; min: number; max: number; unit: string }[] = [
     { key: "y", label: "Offset Y", min: 0, max: 16, unit: "px" },
     { key: "blur", label: "Blur", min: 0, max: 32, unit: "px" },
@@ -202,16 +216,7 @@ function ShadowSection() {
   ];
 
   return (
-    <Section
-      title="Shadow"
-      action={
-        changed && (
-          <Button variant="neutral" mode="ghost" size="xxsmall" onClick={() => set(defaultShadow)}>
-            Reset
-          </Button>
-        )
-      }
-    >
+    <div className="space-y-3">
       {/* live preview: a white card on the canvas, plus the floating level it scales to */}
       <div className="flex h-24 items-center justify-center gap-4 rounded-lg" style={{ background: themeTokens["canvas"] }}>
         {[
@@ -230,7 +235,7 @@ function ShadowSection() {
       <div className="space-y-3">
         {controls.map((c) => (
           <div key={c.key} className="flex h-5 items-center gap-3">
-            <Label className="w-20 shrink-0 text-body-xs text-fg-muted">{c.label}</Label>
+            <Label className="w-20 shrink-0">{c.label}</Label>
             <Slider min={c.min} max={c.max} step={1} value={[shadow[c.key]]} onValueChange={([v]) => set({ [c.key]: v })} aria-label={`Shadow ${c.label}`} />
             <span className="w-9 shrink-0 text-right font-mono text-body-xs text-fg">
               {shadow[c.key]}
@@ -245,6 +250,6 @@ function ShadowSection() {
           </SegmentedList>
         </Tabs>
       </div>
-    </Section>
+    </div>
   );
 }

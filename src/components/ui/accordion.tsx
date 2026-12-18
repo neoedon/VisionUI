@@ -3,28 +3,55 @@
 import * as React from "react";
 import { Accordion as AccordionPrimitive } from "radix-ui";
 import { ChevronDownIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
+import { useComponentClass } from "./component-defaults";
 
 const Accordion = AccordionPrimitive.Root;
 
 function AccordionItem({ className, ...props }: React.ComponentProps<typeof AccordionPrimitive.Item>) {
-  return <AccordionPrimitive.Item data-slot="accordion-item" className={cn("border-b border-line last:border-b-0", className)} {...props} />;
+  return <AccordionPrimitive.Item data-slot="accordion-item" className={cn("min-w-0", className)} {...props} />;
 }
 
-/** Header row: the trigger fills it; `action` sits beside it (never inside the button). */
-function AccordionTrigger({ className, children, action, ...props }: React.ComponentProps<typeof AccordionPrimitive.Trigger> & { action?: React.ReactNode }) {
+const headerLayout = "flex min-w-0 items-center gap-(--ds-space-2)";
+
+function useRowLayout(className?: string) {
+  const defaults = useComponentClass("Accordion");
+  return cn(
+    "flex min-w-0 flex-1 items-center justify-between gap-(--ds-space-2) p-(--ds-space-2) text-left text-ui-sm text-fg",
+    className,
+    defaults,
+  );
+}
+
+/** Non-interactive column headings reserve the same chevron and action slots as the rows. */
+function AccordionColumns({ children, action }: React.PropsWithChildren<{ action?: React.ReactNode }>) {
+  const layout = useRowLayout();
   return (
-    <AccordionPrimitive.Header className="flex items-center gap-2">
+    <div className={headerLayout} data-slot="accordion-columns">
+      <div className={layout}>
+        {children}
+        <span aria-hidden className="size-(--ds-icon-size) shrink-0" />
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** The action sits beside the trigger so each remains independently focusable. */
+function AccordionTrigger({ className, children, action, ...props }: React.ComponentProps<typeof AccordionPrimitive.Trigger> & { action?: React.ReactNode }) {
+  const layout = useRowLayout(className);
+  return (
+    <AccordionPrimitive.Header className={headerLayout}>
       <AccordionPrimitive.Trigger
+        data-slot="accordion-trigger"
         className={cn(
-          "group flex flex-1 items-center justify-between gap-2 py-4 text-left text-ui-sm text-fg outline-none transition",
-          "hover:text-fg focus-visible:shadow-focus [&_svg]:size-5",
-          className,
+          layout, focus,
+          "group rounded-lg transition duration-(--ds-duration-normal) hover:bg-hover hover:text-fg",
         )}
         {...props}
       >
         {children}
-        <ChevronDownIcon className="shrink-0 text-fg-subtle transition-transform duration-200 group-hover:text-fg-muted group-data-[state=open]:rotate-180" />
+        <ChevronDownIcon className="size-(--ds-icon-size) shrink-0 text-fg-subtle transition-transform duration-(--ds-duration-normal) group-hover:text-fg-muted group-data-[state=open]:rotate-180" />
       </AccordionPrimitive.Trigger>
       {action}
     </AccordionPrimitive.Header>
@@ -34,12 +61,12 @@ function AccordionTrigger({ className, children, action, ...props }: React.Compo
 function AccordionContent({ className, children, ...props }: React.ComponentProps<typeof AccordionPrimitive.Content>) {
   return (
     <AccordionPrimitive.Content
-      className="-mx-1 overflow-hidden px-1 data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+      className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
       {...props}
     >
-      <div className={cn("pb-5 text-body-sm text-fg-muted", className)}>{children}</div>
+      <div className={cn("grid min-w-0 gap-(--ds-space-2) text-body-sm text-fg", className)}>{children}</div>
     </AccordionPrimitive.Content>
   );
 }
 
-export { Accordion, AccordionItem, AccordionTrigger, AccordionContent };
+export { Accordion, AccordionColumns, AccordionItem, AccordionTrigger, AccordionContent };

@@ -1,0 +1,5 @@
+{
+  "kind": "component",
+  "tokens": { "borderRadius": "--ds-radius-lg" },
+  "children": [{ "component": "Avatar", "text": "VisionUI" }]
+}

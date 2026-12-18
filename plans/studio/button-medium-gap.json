@@ -1,0 +1,7 @@
+{
+  "kind": "component",
+  "tokens": { "gap": "--ds-space-3" },
+  "children": [
+    { "component": "Button", "text": "Share", "props": { "size": "medium", "variant": "neutral", "mode": "outline" } }
+  ]
+}

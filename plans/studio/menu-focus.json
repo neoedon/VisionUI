@@ -1,0 +1,11 @@
+{
+  "kind": "component",
+  "tokens": {
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "focusColor": "--line-focus",
+    "padding": "--ds-space-3",
+    "duration": "--ds-duration-fast"
+  },
+  "children": [{ "component": "SelectContent", "children": [{ "component": "SelectItem", "text": "Editor" }] }]
+}

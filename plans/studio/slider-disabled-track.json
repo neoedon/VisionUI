@@ -1,0 +1,5 @@
+{
+  "kind": "component",
+  "tokens": { "backgroundColor": "--floating" },
+  "children": [{ "component": "Slider" }]
+}
