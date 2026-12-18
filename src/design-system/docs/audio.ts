@@ -37,8 +37,8 @@ export const audioDocs = {
     description: "Plot a normalized array of amplitudes.",
     anatomy: "Each sample becomes a bar with a filled and remaining portion across time.",
     code: "<Waveform samples={[.3,.5,.8,.5,.2]} progress={.5}/>",
-    customize: "Set Bar width from 1 to 12 px. Default uses 70% of each sample slot. Bars narrow to leave a gap when space is tight. Set progress between zero and one.",
-    foundations: ["Spacing", "Radius", "Typography"],
+    customize: "Choose a Waveform bar width token in Sizing (1–12 px). Default uses 70% of each sample slot. Bars narrow to leave a gap when space is tight. Set progress between zero and one.",
+    foundations: ["Sizing", "Spacing", "Radius", "Typography"],
     related: ["Voice visualizer", "Audio player"],
     api: [
       ["samples", "number[]", "—"],
@@ -52,8 +52,8 @@ export const audioDocs = {
     description: "Show recent microphone amplitude.",
     anatomy: "A time-domain analyzer supplies peaks to Waveform. A static array can be passed for preview.",
     code: "<VoiceVisualizer samples={[.1,.3,.8,.5,.4]}/>",
-    customize: "Set bar width in Waveform. The caller owns the stream and its lifetime.",
-    foundations: ["Spacing", "Radius", "Typography"],
+    customize: "Bar width follows the token selected in Waveform. The caller owns the stream and its lifetime.",
+    foundations: ["Sizing", "Spacing", "Radius", "Typography"],
     related: ["Waveform", "Speech input"],
     api: [
       ["stream", "MediaStream", "—"],

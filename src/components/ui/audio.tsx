@@ -3,8 +3,7 @@
 import * as React from "react";
 import { Mic, Pause, Play, RefreshCw, Repeat, Shuffle, SkipBack, SkipForward, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { waveformBarWidth } from "@/lib/component-options";
-import { useComponentChoice, useComponentClass } from "./component-defaults";
+import { useComponentClass } from "./component-defaults";
 import { Button } from "./button";
 import { ButtonGroup, ToggleButton } from "./button-group";
 import { InlineSelect } from "./action-menu";
@@ -198,17 +197,19 @@ function Waveform({
   label?: string;
 }) {
   const defaults = useComponentClass("Waveform");
-  const barWidth = useComponentChoice("Waveform", waveformBarWidth);
   const values = samples.map((v) => Math.max(0, Math.min(1, Math.abs(v))));
   return (
-    <div data-slot="waveform" role="img" aria-label={label} className={cn("grid min-w-0", defaults)}>
+    <div data-slot="waveform" role="img" aria-label={label} className={cn(
+      "grid min-w-0 [&_[data-wave-bar]]:w-(--ds-wave-bar-width-auto) [&_[data-wave-bar]]:max-w-(--ds-wave-bar-max-width)",
+      defaults,
+    )}>
       <div className="grid h-16 auto-cols-fr grid-flow-col place-items-center" aria-hidden>
         {values.map((v, i) => (
           <span
             key={i}
             data-wave-bar=""
-            style={{ width: barWidth, height: 100 * v + "%" }}
-            className={cn("w-7/10 max-w-9/10 rounded-xs", i / values.length < progress ? "bg-primary-action" : "bg-track-strong")}
+            style={{ height: 100 * v + "%" }}
+            className={cn("rounded-xs", i / values.length < progress ? "bg-primary-action" : "bg-track-strong")}
           />
         ))}
       </div>

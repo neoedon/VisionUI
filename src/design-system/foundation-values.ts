@@ -48,6 +48,12 @@ export const layoutMaxWidths = {
   "ds-global-controls-max-width": "480px",
 } as const;
 
+// Waveform samples use a fixed pixel scale independent of control density.
+// Percentages are relative to a single sample slot, not the full waveform.
+export const waveBarWidths: Record<string, string> = Object.fromEntries(
+  Array.from({ length: 12 }, (_, i) => [`ds-wave-bar-width-${i + 1}`, `${i + 1}px`]),
+);
+
 export const typeMetrics: Record<string, Metric> = {};
 for (const style of typeScale) {
   const key = `ds-text-${style.token}`;
@@ -93,6 +99,9 @@ export const stepList = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 20, 24];
 export function foundationValues(config: ThemeConfig, unit: number, scale: number, headingWeight: number) {
   const result: Record<string, string> = {
     ...layoutMaxWidths,
+    "ds-wave-bar-width-auto": "70%",
+    ...waveBarWidths,
+    "ds-wave-bar-max-width": "90%",
     "ds-slider-thumb-stroke": "0.5px",
   };
   for (const [key, m] of Object.entries(metrics)) {

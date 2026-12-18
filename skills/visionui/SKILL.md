@@ -564,6 +564,24 @@ Allowed component slots and existing semantic references:
     "--ds-size-2xs",
     "--ds-size-touch"
   ],
+  "waveformBarWidth": [
+    "--ds-wave-bar-width-auto",
+    "--ds-wave-bar-width-1",
+    "--ds-wave-bar-width-2",
+    "--ds-wave-bar-width-3",
+    "--ds-wave-bar-width-4",
+    "--ds-wave-bar-width-5",
+    "--ds-wave-bar-width-6",
+    "--ds-wave-bar-width-7",
+    "--ds-wave-bar-width-8",
+    "--ds-wave-bar-width-9",
+    "--ds-wave-bar-width-10",
+    "--ds-wave-bar-width-11",
+    "--ds-wave-bar-width-12"
+  ],
+  "waveformBarMaxWidth": [
+    "--ds-wave-bar-max-width"
+  ],
   "iconSize": [
     "--ds-icon-size",
     "--ds-icon-field"

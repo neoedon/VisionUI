@@ -1,5 +1,5 @@
 import { typeScale } from "./theme";
-import { stepList } from "./foundation-values";
+import { stepList, waveBarWidths } from "./foundation-values";
 import { bridge, shadowLevels, stateColors, themeVariables } from "./tokens";
 import { defaultConfig } from "./config";
 
@@ -32,6 +32,8 @@ allow("focusOffset", ["ds-focus-offset"]);
 allow("boxShadow", [...shadowLevels.map((s) => s.name), "field", "control", "button", "primary", "inverse", "danger", "badge", "menu"].map((s) => "ds-shadow-" + s));
 for (const key of ["gap", "margin", "padding"]) allow(key, stepList.map((s) => "ds-space-" + s));
 allow("controlSize", ["ds-size-control", "ds-size-sm", "ds-size-xs", "ds-size-2xs", "ds-size-touch"]);
+allow("waveformBarWidth", ["ds-wave-bar-width-auto", ...Object.keys(waveBarWidths)]);
+allow("waveformBarMaxWidth", ["ds-wave-bar-max-width"]);
 allow("iconSize", ["ds-icon-size", "ds-icon-field"]);
 allow("iconStroke", ["ds-icon-stroke"]);
 allow("duration", ["ds-duration-enter", "ds-duration-exit", "ds-duration-fast", "ds-duration-normal"]);

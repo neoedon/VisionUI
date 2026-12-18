@@ -31,6 +31,24 @@ const padding = field("Padding", "padding", {
   "--ds-space-1": "p-(--ds-space-1)", "--ds-space-2": "p-(--ds-space-2)",
   "--ds-space-3": "p-(--ds-space-3)", "--ds-space-4": "p-(--ds-space-4)",
 });
+const waveBarWidth = field("Bar width", "waveformBarWidth", {
+  "--ds-wave-bar-width-1": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-1)",
+  "--ds-wave-bar-width-2": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-2)",
+  "--ds-wave-bar-width-3": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-3)",
+  "--ds-wave-bar-width-4": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-4)",
+  "--ds-wave-bar-width-5": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-5)",
+  "--ds-wave-bar-width-6": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-6)",
+  "--ds-wave-bar-width-7": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-7)",
+  "--ds-wave-bar-width-8": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-8)",
+  "--ds-wave-bar-width-9": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-9)",
+  "--ds-wave-bar-width-10": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-10)",
+  "--ds-wave-bar-width-11": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-11)",
+  "--ds-wave-bar-width-12": "[&_[data-wave-bar]]:w-(--ds-wave-bar-width-12)",
+});
+// Old version-1 files and links used pixel strings. Only migrate exact choices.
+const legacyWaveWidths = new Map(Object.keys(waveBarWidth.choices).map(token => [
+  token.slice("--ds-wave-bar-width-".length) + "px", token,
+]));
 const horizontalPadding = field("Horizontal padding", "padding", {
   "--ds-space-1": "px-(--ds-space-1)", "--ds-space-2": "px-(--ds-space-2)",
   "--ds-space-3": "px-(--ds-space-3)", "--ds-space-4": "px-(--ds-space-4)",
@@ -73,7 +91,7 @@ export const fields = {
   "Wheel date time picker": [gap, padding],
   "Audio player": [gap, padding],
   "Mic selector": [gap],
-  "Waveform": [padding],
+  "Waveform": [padding, waveBarWidth],
   "Voice visualizer": [gap],
   "Speech input": [gap, padding],
   "Copy button": [family, type],
@@ -265,17 +283,6 @@ export type ConfigurableComponent = keyof typeof fields;
 export type ComponentSettings = Partial<Record<ConfigurableComponent, Record<string, string>>>;
 type Part = ConfigurableComponent | "Input text";
 
-// Bar width is a sample dimension in pixels. Only the listed numeric values
-// reach the renderer. Token fields continue to use their own semantic slots.
-export const waveformBarWidth = {
-  label: "Bar width",
-  choices: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`${i + 1}px`, i + 1] as const)),
-};
-
-export function componentFields(name: ConfigurableComponent) {
-  return name === "Waveform" ? [...fields[name], waveformBarWidth] : fields[name];
-}
-
 export function componentFile(settings: ComponentSettings) {
   return { version: 1, components: settings };
 }
@@ -296,19 +303,25 @@ export function readComponentSnapshot(input: unknown) {
     const values = data[name];
     if (!record(values)) return null;
     const selected: Record<string, string> = {};
-    const options = name === "Kbd" && Object.hasOwn(values, padding.label) ? legacyKbd : componentFields(name);
-    for (const { label, choices } of options) {
+    const options = name === "Kbd" && Object.hasOwn(values, padding.label) ? legacyKbd : fields[name];
+    for (const option of options) {
+      const { label, choices } = option;
       if (!Object.hasOwn(values, label)) continue;
       const token = values[label];
-      if (typeof token !== "string" || !Object.hasOwn(choices, token)) return null;
+      if (typeof token !== "string") return null;
+      if (!Object.hasOwn(choices, token) && !(option === waveBarWidth && legacyWaveWidths.has(token))) return null;
       selected[label] = token;
     }
     const count = Object.keys(selected).length;
     if (count !== Object.keys(values).length) return null;
     if (count) result[name] = selected;
   }
-  // Verify old links against their original field order. New exports always use both axes.
-  if (!result.Kbd?.Padding) return { source: result, settings: result };
+  // Verify old links against the original values and order before migrating.
+  const settings = { ...result };
+  const width = result.Waveform?.[waveBarWidth.label];
+  const mapped = width && legacyWaveWidths.get(width);
+  if (mapped) settings.Waveform = { ...result.Waveform, [waveBarWidth.label]: mapped };
+  if (!result.Kbd?.Padding) return { source: result, settings };
   const kbd: Record<string, string> = {};
   for (const [label, token] of Object.entries(result.Kbd)) {
     if (label === padding.label) {
@@ -318,7 +331,7 @@ export function readComponentSnapshot(input: unknown) {
       kbd[label] = token;
     }
   }
-  return { source: result, settings: { ...result, Kbd: kbd } };
+  return { source: result, settings: { ...settings, Kbd: kbd } };
 }
 
 export function readComponentFile(input: unknown): ComponentSettings | null {

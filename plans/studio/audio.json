@@ -10,7 +10,9 @@
     "fontFamily": "--ds-font-sans",
     "selectedBackground": "--selected",
     "focusColor": "--line-focus",
-    "iconSize": "--ds-icon-size"
+    "iconSize": "--ds-icon-size",
+    "waveformBarWidth": "--ds-wave-bar-width-auto",
+    "waveformBarMaxWidth": "--ds-wave-bar-max-width"
   },
   "children": [
     {

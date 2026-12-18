@@ -29,6 +29,8 @@ function violations(text: string) {
       const utility = /([\w-]+?)-(?:\[|\()(?:length:)?(?:var\()?\s*$/.exec(before);
       const name = css?.[1] ?? utility?.[1] ?? "";
       let slot = Object.hasOwn(property, name) ? property[name] : "";
+      if (before.endsWith("[&_[data-wave-bar]]:w-(")) slot = "waveformBarWidth";
+      if (before.endsWith("[&_[data-wave-bar]]:max-w-(")) slot = "waveformBarMaxWidth";
       if (/animate-\[ds-fade_var\($/.test(before)) slot = "duration";
       if (/^p[xytsbrel]?$/.test(name)) slot = "padding";
       if (/^m[xytsbrel]?$/.test(name)) slot = "margin";
@@ -45,6 +47,12 @@ assert.equal(violations('className="rounded-(--ds-radius-md)"').length, 0);
 assert.equal(violations('className="rounded-[var(--ds-text-ui-xs)]"').length, 1);
 assert.equal(violations('style={{ borderRadius: "var(--ds-text-ui-xs)" }}').length, 1);
 assert.equal(violations('style={{ "--ds-text-ui-xs": "8px" }}').length, 1);
+assert.equal(violations('[&_[data-wave-bar]]:w-(--ds-wave-bar-width-1)').length, 0);
+assert.equal(violations('[&_[data-wave-bar]]:w-(--ds-size-control)').length, 1);
+assert.equal(violations('[&_[data-wave-bar]]:w-(--ds-space-1)').length, 1);
+assert.equal(violations('[&_[data-wave-bar]]:max-w-(--ds-content-width)').length, 1);
+assert.equal(violations('w-(--ds-wave-bar-width-1)').length, 1);
+assert.equal(violations('max-w-(--ds-wave-bar-max-width)').length, 1);
 
 const errors = [];
 for (const file of readdirSync("src/components/ui", { recursive: true }).filter((name) => /\.(?:tsx?|css)$/.test(name))) {

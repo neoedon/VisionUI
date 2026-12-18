@@ -8,7 +8,8 @@ import { FieldMessage, Label } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ComponentName } from "@/design-system/component-docs";
-import { componentFields, componentFile } from "@/lib/component-options";
+import { waveBarWidths } from "@/design-system/foundation-values";
+import { fields, componentFile } from "@/lib/component-options";
 import { save } from "@/lib/download";
 import { slug } from "./navigation";
 import { useTheme } from "./theme-provider";
@@ -42,7 +43,7 @@ export function ComponentSettings({ name }: { name: ComponentName }) {
         <Button variant="neutral" mode="ghost" size="xsmall" onClick={reset} disabled={!Object.keys(draft).length}>Reset</Button>
       </div>
       <Card className="grid min-w-0 grid-cols-1 gap-(--ds-space-4) p-(--ds-space-3)">
-        {componentFields(name).map(({ label, choices }, i) => (
+        {fields[name].map(({ label, choices, slot }, i) => (
           <div key={label} className="grid min-w-0 grid-cols-1 gap-(--ds-space-2)">
             <Label htmlFor={id + i}>{label}</Label>
             <Select value={draft[label] ?? "default"} onValueChange={(token) => {
@@ -59,7 +60,9 @@ export function ComponentSettings({ name }: { name: ComponentName }) {
               <SelectContent align="end">
                 <SelectItem value="default">Default</SelectItem>
                 {Object.keys(choices).map((token) => (
-                  <SelectItem key={token} value={token} className="[overflow-wrap:anywhere]">{token}</SelectItem>
+                  <SelectItem key={token} value={token} className="[overflow-wrap:anywhere]">
+                    {slot === "waveformBarWidth" ? token + " · " + waveBarWidths[token.slice(2)] : token}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>

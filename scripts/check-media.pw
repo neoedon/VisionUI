@@ -25,7 +25,10 @@ async current => {
       const s = getComputedStyle(el), r = s.getPropertyValue("--ds-radius-xs").trim();
       const box = el.getBoundingClientRect(), next = el.nextElementSibling;
       const slot = el.parentElement.getBoundingClientRect().width / el.parentElement.childElementCount;
-      return Math.abs(box.width - Math.min(width, slot * 0.9)) < 0.1 &&
+      const token = "--ds-wave-bar-width-" + width;
+      return !el.style.width && s.getPropertyValue(token).trim() === width + "px" &&
+        el.closest("[data-slot=waveform]").classList.contains("[&_[data-wave-bar]]:w-(" + token + ")") &&
+        Math.abs(box.width - Math.min(width, slot * 0.9)) < 0.1 &&
         (!next || box.right < next.getBoundingClientRect().left) && [s.borderTopLeftRadius, s.borderTopRightRadius,
         s.borderBottomRightRadius, s.borderBottomLeftRadius].every(value => value === r);
     }), width), "Waveform bars must follow the configured width and theme radius without overlapping");
@@ -60,7 +63,7 @@ async current => {
     await button(usage,"Next track").click();await usage.getByText("Paper Skies").waitFor();
     await button(usage,"Repeat").click();check(await media.evaluate(e=>e.loop),"Repeat");
     await open("components/waveform");
-    await choose(side,"Bar width","2px");
+    await choose(side,"Bar width","--ds-wave-bar-width-2 · 2px");
     await checkWave(main,2);
     await open("patterns/media");
     await button(main,"Record").click();
@@ -77,7 +80,7 @@ async current => {
     await button(main,"Record").click();await button(main,"Stop recording").waitFor();
     await open("components/waveform");
     check(await p.evaluate(()=>window.testStream.getTracks().every(t=>t.readyState==="ended")),"Microphone cleanup");
-    await choose(side,"Bar width","12px");
+    await choose(side,"Bar width","--ds-wave-bar-width-12 · 12px");
     await p.reload();
     await checkWave(main,12);
     const nav=main.getByRole("navigation",{name:"Component navigation"});

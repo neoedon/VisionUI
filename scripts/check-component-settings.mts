@@ -4,6 +4,9 @@ import { checkComponentUsage } from "./check-component-usage.mts";
 
 const { componentFile, fields, readComponentFile, resolveComponentClasses } = await import("../src/lib/component-options.ts");
 const { componentId, componentsFromId } = await import("../src/design-system/component-settings.ts");
+const { waveBarWidths } = await import("../src/design-system/foundation-values.ts");
+const { catalog } = await import("../src/design-system/catalog.ts");
+const { validatePlan } = await import("../src/design-system/ai-policy.ts");
 const { componentNames, componentPrompt } = await import("../src/design-system/component-docs.ts");
 const { configId, defaultConfig } = await import("../src/design-system/config.ts");
 const { generatePrompt } = await import("../src/design-system/prompt.ts");
@@ -23,6 +26,7 @@ for (const [name, options] of Object.entries(fields)) {
     assert.ok(!Object.hasOwn(selected, label), "Duplicate field " + name + " " + label);
     const part = name === "Input" && ["color", "fontSize", "fontFamily"].includes(slot) ? "Input text" : name;
     for (const [token, utility] of Object.entries(choices)) {
+      validatePlan({ kind: "component", tokens: { [slot]: token } });
       const one = { [name]: { [label]: token } };
       assert.deepEqual(readComponentFile(componentFile(one)), one);
       assert.deepEqual(resolveComponentClasses(one), { [part]: utility });
@@ -33,13 +37,22 @@ for (const [name, options] of Object.entries(fields)) {
   settings[name] = selected;
 }
 
+const sizing = catalog(defaultConfig).filter(row => row.section === "Sizing");
+const widths = fields.Waveform.find(field => field.slot === "waveformBarWidth");
+assert.deepEqual(Object.keys(widths.choices), Object.keys(waveBarWidths).map(key => "--" + key));
 for (let width = 1; width <= 12; width++) {
-  const wave = { Waveform: { Padding: "--ds-space-1", "Bar width": width + "px" } };
+  const token = "--ds-wave-bar-width-" + width;
+  const row = sizing.find(item => "--" + item.key === token);
+  assert.deepEqual([row.light, row.dark, row.uses], [width + "px", width + "px", ["waveformBarWidth"]]);
+  assert.equal(widths.choices[token], "[&_[data-wave-bar]]:w-(" + token + ")");
+  const wave = { Waveform: { Padding: "--ds-space-1", "Bar width": token } };
+  const old = { Waveform: { Padding: "--ds-space-1", "Bar width": width + "px" } };
   assert.deepEqual(readComponentFile(componentFile(wave)), wave);
   assert.deepEqual(componentsFromId(componentId(wave)), wave);
-  choicesChecked++;
+  assert.deepEqual(readComponentFile(componentFile(old)), wave);
+  assert.deepEqual(componentsFromId(componentId(old)), wave);
+  assert.deepEqual(resolveComponentClasses(old), { Waveform: "p-(--ds-space-1)" });
 }
-settings.Waveform["Bar width"] = "6px";
 const file = componentFile(settings);
 const json = JSON.stringify(file, null, 2);
 const id = componentId(settings);
@@ -60,13 +73,18 @@ const migrated = { Input: previous.Input, Kbd: {
 assert.deepEqual(readComponentFile(componentFile(previous)), migrated);
 assert.deepEqual(componentsFromId(componentId(previous)), migrated);
 assert.equal(componentId(componentsFromId(componentId(previous))), componentId(migrated));
+assert.deepEqual(componentsFromId(componentId({ Waveform: { "Bar width": "2px" }, ...previous })), {
+  Waveform: { "Bar width": "--ds-wave-bar-width-2" }, ...migrated,
+});
 assert.equal(componentsFromId(componentId({ Kbd: { Stroke: "--line", Padding: "--ds-space-1" } })), null);
 
 for (const bad of [
-  ...[0, "0px", "13px", "1.5px", "12px;", "3", "100%", "--ds-space-1", "__proto__"].map(
+  ...[0, "0px", "01px", "13px", "1.5px", "12px;", "3", "100%", "--ds-space-1", "--ds-wave-bar-width-0",
+    "--ds-wave-bar-width-13", "--ds-wave-bar-max-width", "--ds-size-xs", "__proto__"].map(
     value => componentFile({ Waveform: { "Bar width": value } }),
   ),
   componentFile({ "Voice visualizer": { "Bar width": "3px" } }),
+  componentFile({ Waveform: { Padding: "--ds-wave-bar-width-1" } }),
   null, [], { ...file, version: 2 }, { ...file, theme: {} }, componentFile({ Input: null }),
   componentFile({ Unknown: {} }), componentFile({ Input: { Background: "--ds-text-body-xs" } }),
   componentFile({ Slider: { Track: "--inverse" } }), componentFile({ Button: { "Corner radius": "4px" } }),
@@ -133,5 +151,7 @@ for (const path of ["ui/component-defaults.tsx", "lib/component-options.ts", "li
 }
 const snapshot = (registry) => JSON.parse(registry.files.find((file) => file.path === "lib/visionui-components.json").content);
 assert.deepEqual(snapshot(custom), file);
+assert.equal(custom.cssVars.light["ds-wave-bar-width-12"], "12px");
+assert.equal(snapshot(custom).components.Waveform["Bar width"], "--ds-wave-bar-width-12");
 assert.deepEqual(snapshot(original), componentFile({}));
 console.log(componentNames.length, "components,", choicesChecked, "choices. Snapshots, prompts and registry defaults verified.");

@@ -74,6 +74,36 @@ assert.equal(json.themes, undefined);
 assert.equal(json.id, undefined);
 assert.equal(json.logos, undefined);
 
+// Existing libraries can contain both active and inactive drafts with literal widths.
+const legacyWaves = JSON.parse(tab.data.get(libraryKey));
+for (const [i, theme] of legacyWaves.themes.entries()) {
+  theme.componentSettings.components.Waveform = { "Bar width": (i + 1) + "px" };
+}
+const waveTab = browser({ [libraryKey]: JSON.stringify(legacyWaves) });
+const waves = createThemeStore();
+const stopWaves = waves.connect(waveTab);
+const expectedWaves = structuredClone(legacyWaves);
+for (const [i, theme] of expectedWaves.themes.entries()) {
+  theme.componentSettings.components.Waveform["Bar width"] = "--ds-wave-bar-width-" + (i + 1);
+}
+assert.deepEqual(JSON.parse(waveTab.data.get(libraryKey)), expectedWaves);
+const firstWave = activeTheme(waves.getSnapshot().library);
+const exportedWave = JSON.parse(themeJson(firstWave));
+assert.equal(exportedWave.componentSettings.components.Waveform["Bar width"], "--ds-wave-bar-width-1");
+assert.equal(exportedWave.light["ds-wave-bar-width-1"], "1px");
+assert.equal(exportedWave.dark["ds-wave-bar-width-12"], "12px");
+exportedWave.componentSettings.components.Waveform["Bar width"] = "12px";
+const importedWave = waves.importTheme(JSON.stringify(exportedWave), "previous.json");
+assert.equal(importedWave.components.Waveform["Bar width"], "--ds-wave-bar-width-12");
+assert.deepEqual(activeTheme(waves.getSnapshot().library), firstWave);
+stopWaves();
+legacyWaves.themes[1].componentSettings.components.Waveform["Bar width"] = "13px";
+const invalidWaves = JSON.stringify(legacyWaves);
+const invalidWaveTab = browser({ [libraryKey]: invalidWaves });
+waves.connect(invalidWaveTab)();
+assert.equal(waves.getSnapshot().storageError, true);
+assert.equal(invalidWaveTab.data.get(libraryKey), invalidWaves, "Never partially migrate an invalid library");
+
 // Brand names, text and logos travel together, independent of the theme's own name.
 const images = browser();
 const brand = createThemeStore();

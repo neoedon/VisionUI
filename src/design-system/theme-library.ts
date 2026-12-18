@@ -122,24 +122,32 @@ function readThemeExport(raw: string, filename: string) {
   return { name: name.trim(), config, components, ...readBrand(data) };
 }
 
-function readLibrary(raw: string): Library {
+function readLibrary(raw: string) {
   const data = JSON.parse(raw);
   if (data?.version !== 1 || !Array.isArray(data.themes)) throw Error("Unsupported theme library");
   const themes: SavedTheme[] = [];
   const ids = new Set<string>();
+  let migrated = false;
   for (const item of data.themes) {
     const { id, name, published } = item;
     if (!id || typeof id !== "string" || ids.has(id) || typeof name !== "string" || !name.trim() || nameTaken(themes, name)) {
       throw Error("Invalid theme identity");
     }
+    const components = readComponents(item.componentSettings);
+    // Patch only the old setting, preserving the rest of the stored document.
+    const width = components.Waveform?.["Bar width"];
+    if (width && width !== item.componentSettings.components.Waveform["Bar width"]) {
+      item.componentSettings.components.Waveform["Bar width"] = width;
+      migrated = true;
+    }
     themes.push({
       id, name: name.trim(), ...readBrand(item), config: readConfig(item.config),
-      components: readComponents(item.componentSettings), published: publication(published),
+      components, published: publication(published),
     });
     ids.add(id);
   }
   if (!ids.has(data.activeId)) throw Error("Missing active theme");
-  return { activeId: data.activeId, themes };
+  return { library: { activeId: data.activeId, themes }, migrated: migrated ? JSON.stringify(data) : null };
 }
 
 function serialize(library: Library) {
@@ -219,8 +227,11 @@ export function createThemeStore() {
     try {
       storage = browser.localStorage;
       const raw = storage.getItem(libraryKey);
-      if (raw !== null) library = readLibrary(raw);
-      else if (initial) {
+      if (raw !== null) {
+        const saved = readLibrary(raw);
+        library = saved.library;
+        if (initial && saved.migrated) storage.setItem(libraryKey, saved.migrated);
+      } else if (initial) {
         ({ library, damaged } = migrate(storage));
         migrated = !damaged;
       } else library = initialLibrary();
