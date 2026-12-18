@@ -40,6 +40,16 @@ export function WorkspaceSearch({title,count,label,query,onChange,shortcut,onSea
   );
 }
 
+// Both preview types contribute to the same desktop row as the navigation and settings.
+function SectionHeader({ title, view, workspace }: { title: string; view?: View; workspace?: boolean }) {
+  return (
+    <header className={cn("flex w-full flex-wrap items-center justify-between gap-(--ds-space-2) self-center", workspace && "max-lg:py-(--ds-space-2)")}>
+      <h2 className="text-heading-5 text-fg">{title}</h2>
+      {view && <RecipeActions view={view} kind={view.tab === "Pages" ? "page" : "pattern"} />}
+    </header>
+  );
+}
+
 export function DocSection({ id, title, description, children, className, view }: {
   view?: View;
   id: string;
@@ -50,10 +60,7 @@ export function DocSection({ id, title, description, children, className, view }
 }) {
   return (
     <section id={id} className={cn(workspaceRows, className)}>
-      <header className="flex flex-wrap items-center justify-between gap-(--ds-space-2) self-center">
-        <h2 className="text-heading-5 text-fg">{title}</h2>
-        {view && <RecipeActions view={view} kind={id==="pages"?"page":"pattern"}/>}
-      </header>
+      <SectionHeader title={title} view={view} />
       <div className={cn(workspaceBody, "gap-(--ds-space-5) pt-(--ds-space-5)")}>
         {description && <p className="max-w-2xl text-body-md text-fg-muted">{description}</p>}
         {children}
@@ -64,14 +71,10 @@ export function DocSection({ id, title, description, children, className, view }
 
 /** Stretch interactive workspace previews to the remaining studio track. */
 export function WorkspaceSection({view,children}:React.PropsWithChildren<{view:View}>) {
-  const page=view.tab==="Pages";
   return <main aria-label={view.native?"Native preview":"Web preview"} data-platform={view.native?"native":"web"}
     className={cn("group/stage flex min-h-0 min-w-0 flex-1 flex-col lg:row-span-2 lg:grid lg:grid-cols-1 lg:grid-rows-subgrid",
       view.full && "fixed inset-0 z-40 block! bg-canvas",!view.full && "px-(--ds-space-3) pb-(--ds-space-3)")}>
-    {!view.full && <header className="flex w-full flex-wrap items-center justify-between gap-(--ds-space-2) self-center py-(--ds-space-2)">
-      <h2 className="text-heading-5">{view.item}</h2>
-      <RecipeActions view={view} kind={page?"page":"pattern"}/>
-    </header>}
+    {!view.full && <SectionHeader title={view.item} view={view} workspace />}
     <div key={view.item} data-preview-scroll="" className="@container/viewport min-h-0 w-full min-w-0 flex-1 h-full">
       <div className={cn("mx-auto h-full min-h-0 w-full min-w-0",
       view.native && "@lg/viewport:w-4/5 @xl/viewport:w-2/3 @2xl/viewport:w-3/5 @3xl/viewport:w-1/2 @5xl/viewport:w-2/5 @7xl/viewport:w-1/3")}>

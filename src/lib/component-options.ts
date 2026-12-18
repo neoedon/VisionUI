@@ -265,6 +265,17 @@ export type ConfigurableComponent = keyof typeof fields;
 export type ComponentSettings = Partial<Record<ConfigurableComponent, Record<string, string>>>;
 type Part = ConfigurableComponent | "Input text";
 
+// Bar width is a sample dimension in pixels. Only the listed numeric values
+// reach the renderer. Token fields continue to use their own semantic slots.
+export const waveformBarWidth = {
+  label: "Bar width",
+  choices: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`${i + 1}px`, i + 1] as const)),
+};
+
+export function componentFields(name: ConfigurableComponent) {
+  return name === "Waveform" ? [...fields[name], waveformBarWidth] : fields[name];
+}
+
 export function componentFile(settings: ComponentSettings) {
   return { version: 1, components: settings };
 }
@@ -285,7 +296,7 @@ export function readComponentSnapshot(input: unknown) {
     const values = data[name];
     if (!record(values)) return null;
     const selected: Record<string, string> = {};
-    const options = name === "Kbd" && Object.hasOwn(values, padding.label) ? legacyKbd : fields[name];
+    const options = name === "Kbd" && Object.hasOwn(values, padding.label) ? legacyKbd : componentFields(name);
     for (const { label, choices } of options) {
       if (!Object.hasOwn(values, label)) continue;
       const token = values[label];

@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Mic, Pause, Play, RefreshCw, Repeat, Shuffle, SkipBack, SkipForward, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useComponentClass } from "./component-defaults";
+import { waveformBarWidth } from "@/lib/component-options";
+import { useComponentChoice, useComponentClass } from "./component-defaults";
 import { Button } from "./button";
 import { ButtonGroup, ToggleButton } from "./button-group";
 import { InlineSelect } from "./action-menu";
@@ -197,21 +198,20 @@ function Waveform({
   label?: string;
 }) {
   const defaults = useComponentClass("Waveform");
+  const barWidth = useComponentChoice("Waveform", waveformBarWidth);
   const values = samples.map((v) => Math.max(0, Math.min(1, Math.abs(v))));
   return (
     <div data-slot="waveform" role="img" aria-label={label} className={cn("grid min-w-0", defaults)}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-16 w-full" aria-hidden>
+      <div className="grid h-16 auto-cols-fr grid-flow-col place-items-center" aria-hidden>
         {values.map((v, i) => (
-          <rect
+          <span
             key={i}
-            x={(i * 100) / values.length}
-            y={50 - v * 50}
-            width={70 / values.length}
-            height={100 * v}
-            className={i / values.length < progress ? "fill-primary-action" : "fill-track-strong"}
+            data-wave-bar=""
+            style={{ width: barWidth, height: 100 * v + "%" }}
+            className={cn("w-7/10 max-w-9/10 rounded-xs", i / values.length < progress ? "bg-primary-action" : "bg-track-strong")}
           />
         ))}
-      </svg>
+      </div>
     </div>
   );
 }

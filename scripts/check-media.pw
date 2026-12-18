@@ -18,6 +18,18 @@ async current => {
   const button = (root, name) => root.getByRole("button", {name,exact:true});
   const focused = async el => el.evaluate(e=>e === document.activeElement);
   const trigger = (root, name) => root.getByRole("combobox",{name,exact:true});
+  const checkWave = async (root, width) => {
+    const bars = root.locator("[data-wave-bar]");
+    await bars.nth(8).waitFor();
+    check(await bars.evaluateAll((nodes, width) => nodes.length > 0 && nodes.every(el => {
+      const s = getComputedStyle(el), r = s.getPropertyValue("--ds-radius-xs").trim();
+      const box = el.getBoundingClientRect(), next = el.nextElementSibling;
+      const slot = el.parentElement.getBoundingClientRect().width / el.parentElement.childElementCount;
+      return Math.abs(box.width - Math.min(width, slot * 0.9)) < 0.1 &&
+        (!next || box.right < next.getBoundingClientRect().left) && [s.borderTopLeftRadius, s.borderTopRightRadius,
+        s.borderBottomRightRadius, s.borderBottomLeftRadius].every(value => value === r);
+    }), width), "Waveform bars must follow the configured width and theme radius without overlapping");
+  };
   const choose = async (root, name, text) => {
     await trigger(root,name).click();
     await p.getByRole("option",{name:text,exact:true}).click();
@@ -47,11 +59,14 @@ async current => {
     check(await media.evaluate(el=>el.currentTime>=el.duration-.1),"Seek end");
     await button(usage,"Next track").click();await usage.getByText("Paper Skies").waitFor();
     await button(usage,"Repeat").click();check(await media.evaluate(e=>e.loop),"Repeat");
+    await open("components/waveform");
+    await choose(side,"Bar width","2px");
+    await checkWave(main,2);
     await open("patterns/media");
     await button(main,"Record").click();
     await main.getByText(/Microphone unavailable/).waitFor();
     await button(main,"Refresh microphones").click();await choose(main,"Microphone","Test microphone");
-    await button(main,"Record").click();await main.locator("[data-slot=voice-visualizer] rect").nth(8).waitFor();
+    await button(main,"Record").click();await checkWave(main.locator("[data-slot=voice-visualizer]"),2);
     await button(main,"Stop recording").click();await main.getByText("Last recording").waitFor();
     const rec=main.locator("[data-slot=speech-input]");
     check(await p.evaluate(()=>window.testStream.getTracks().every(t=>t.readyState==="ended")),"Stream left active");
@@ -62,6 +77,22 @@ async current => {
     await button(main,"Record").click();await button(main,"Stop recording").waitFor();
     await open("components/waveform");
     check(await p.evaluate(()=>window.testStream.getTracks().every(t=>t.readyState==="ended")),"Microphone cleanup");
+    await choose(side,"Bar width","12px");
+    await p.reload();
+    await checkWave(main,12);
+    const nav=main.getByRole("navigation",{name:"Component navigation"});
+    const copy=button(main,"Copy prompt");
+    check((await nav.boundingBox()).x < (await copy.boundingBox()).x,"Pager must precede Copy prompt");
+    await nav.getByRole("button",{name:/^Next/}).click();
+    await checkWave(main.locator("[data-slot=voice-visualizer]"),12);
+    await open("components/all-components");
+    for (const radius of [0, 16]) {
+      await side.getByRole("radio",{name:"Radius "+radius+"px",exact:true}).click();
+      check(await main.locator("[data-slot=waveform]").count() === 2, "Missing waveform or voice demo");
+      await checkWave(main,12);
+    }
+    await p.setViewportSize({width:390,height:844});
+    await checkWave(main,12);
     check(!errors.length,errors.join(", "));
     return "media passed";
   } finally { await context.close(); }

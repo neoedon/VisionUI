@@ -65,8 +65,16 @@ export function RecipeActions({ view, kind }: { view: View; kind: "page" | "patt
     ].join("\n\n");
   }
   return (
-    <ButtonGroup>
-      <CopyButton variant="neutral" mode="raised" size="small" label="Copy prompt" text={() => prompt()} />
+    <ButtonGroup className="lg:@container/recipe lg:flex-1 lg:justify-end">
+      <CopyButton
+        variant="neutral"
+        mode="raised"
+        size="small"
+        label="Copy prompt"
+        tooltip="Copy prompt"
+        text={() => prompt()}
+        className="@max-2xs/recipe:w-(--ds-size-sm) @max-2xs/recipe:px-0! @max-2xs/recipe:[&>span]:sr-only"
+      />
       <Dialog>
         <DialogTrigger asChild>
           <Button size="small" variant="neutral" mode="outline">

@@ -158,7 +158,7 @@ export function Navigation({ view, navigate, counts, anchor, jump, desktop }: {
                   onClick={() => brand ? jump(name) : navigate(tab, name)}>
                   <span className="flex min-w-0 items-center">{name}</span>
                   {tab === "Foundations" ? <span className="flex shrink-0 items-center text-body-xs text-fg-muted tabular-nums">{counts[name as Scope]}</span>
-                    : selected && <ChevronRight className="size-(--ds-icon-size) h-auto shrink-0" />}
+                    : <span aria-hidden className="size-(--ds-icon-size) shrink-0">{selected && <ChevronRight />}</span>}
                 </Button>
               </React.Fragment>
             );

@@ -87,7 +87,8 @@ function AppLayout({
   const defaults = useComponentClass("App layout");
   if (workbar) {
     const { title, mark, search, expand, notice } = workbar;
-    return <section aria-label={title} data-slot="app-layout" className={cn("@container/app flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-surface text-fg", !expand?.active && "rounded-2xl ring-(length:--ds-stroke) ring-inset ring-line", defaults)}>
+    // Draw outside the clipped panes so their opaque backgrounds cannot cover the frame.
+    return <section aria-label={title} data-slot="app-layout" className={cn("@container/app flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-surface text-fg", !expand?.active && "rounded-2xl ring-(length:--ds-stroke) ring-line", defaults)}>
       <header data-slot="workbar" className="flex shrink-0 items-center justify-between gap-(--ds-space-2) p-(--ds-space-2) @md/app:px-(--ds-space-4)">
         <div className="flex min-w-0 items-center gap-(--ds-space-3) [&_img]:h-auto [&_img]:shrink-0">
           {mark}

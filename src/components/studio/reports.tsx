@@ -119,7 +119,7 @@ const balances = [
   { label: "Bitcoin", value: 6180, units: 0.1 },
   { label: "Ether", value: 3450, units: 1.25 },
   { label: "USDC", value: 2100, units: 2100 },
-];
+].map((asset, colorIndex) => ({ ...asset, colorIndex }));
 export function Portfolio() {
   const [hidden, conceal] = React.useState(false);
   const [asset, select] = React.useState("All assets");

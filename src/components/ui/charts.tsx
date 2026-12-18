@@ -9,7 +9,7 @@ import { Button } from "./button";
 import { EmptyState, Typography } from "./surface";
 import { Progress } from "./misc";
 
-type Datum = { label: string; value: number; compare?: number };
+type Datum = { label: string; value: number; compare?: number; colorIndex?: number };
 type ChartProps = {
   label: string;
   data: readonly Datum[];
@@ -21,14 +21,27 @@ type ChartProps = {
 type Cartesian = ChartProps & { compact?: boolean };
 type Point = { x: number; y: number };
 const formatValue = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
-const ink = [
-  "text-info-fg",
-  "text-success-fg",
-  "text-warning-fg",
-  "text-highlight-fg",
-  "text-danger-fg",
-  "text-fg-muted",
+// Use the theme's five chart colors, then two distinct slots for a full week.
+const categoryColors = [
+  "text-chart-1",
+  "text-chart-2",
+  "text-chart-3",
+  "text-chart-4",
+  "text-chart-5",
+  "text-neutral",
+  "text-caution",
 ];
+
+function categoryColor({ colorIndex }: Datum, position: number) {
+  const index = colorIndex !== undefined && Number.isInteger(colorIndex) && colorIndex >= 0 ? colorIndex : position;
+  return categoryColors[index % categoryColors.length];
+}
+
+function LegendDot({ color, column }: { color: string; column?: boolean }) {
+  return <span aria-hidden data-slot="chart-legend-dot"
+    className={cn("size-2 shrink-0 bg-current", color, column ? "rounded-t-xs" : "rounded-full")} />;
+}
+
 const clamp = (x: number, max: number) => Math.max(0, Math.min(max, x));
 
 function Widget({
@@ -60,7 +73,7 @@ function ChartIndicator({ x, y, secondary = false }: Point & { secondary?: boole
       data-slot="chart-indicator"
       className={cn(
         "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface",
-        secondary ? "bg-inverse" : "bg-primary-action",
+        secondary ? "bg-current text-fg" : "bg-primary-action",
         defaults,
       )}
       style={{ left: x + "%", top: y + "%" }}
@@ -148,6 +161,19 @@ function useInspection({ data, label, onInspect }: ChartProps) {
   return { current, inspect, clear, bind };
 }
 
+function PlotLayer({ children }: React.PropsWithChildren) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-0 size-full overflow-visible"
+    >
+      {children}
+    </svg>
+  );
+}
+
 function Plot({
   mode,
   defaults,
@@ -157,6 +183,7 @@ function Plot({
   const { current, inspect, clear, bind } = useInspection(props);
   if (!data.length) return <EmptyState title={"No data for " + label} />;
   const bars = mode === "bar" || mode === "composed";
+  const showComparisonPoints = mode === "composed" && !compact;
   const values = data.flatMap((d) => (d.compare === undefined ? [d.value] : [d.value, d.compare]));
   const compare = data.some((d) => d.compare !== undefined);
   const lo = compact ? Math.min(...values) : Math.min(...values, 0);
@@ -177,23 +204,21 @@ function Plot({
       .split(/ {2,}/)
       .map((p) => p.trim())
       .filter(Boolean);
-    return (
-      <>
-        {segments.map((s, i) => (
-          <polyline
-            key={i}
-            points={s}
-            vectorEffect="non-scaling-stroke"
-            fill="none"
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            strokeDasharray={second && mode !== "composed" ? "4 4" : undefined}
-            className={second ? "stroke-fg-muted" : "stroke-primary-action"}
-          />
-        ))}
-      </>
-    );
+    return segments.map((points, i) => (
+      <g key={i} fill="none" strokeLinejoin="round" strokeLinecap="round"
+        strokeDasharray={second && mode !== "composed" ? "4 4" : undefined}>
+        {/* Separate the trace from columns even when the primary and foreground match. */}
+        {second && bars && (
+          <polyline points={points} vectorEffect="non-scaling-stroke" strokeWidth="4" className="stroke-line-inverse" />
+        )}
+        <polyline
+          points={points}
+          vectorEffect="non-scaling-stroke"
+          strokeWidth="2"
+          className={second ? "stroke-fg" : "stroke-primary-action"}
+        />
+      </g>
+    ));
   };
   const selected = current === null ? null : data[current];
   const describe = (d: Datum) => [
@@ -217,11 +242,11 @@ function Plot({
           {compare && (
             <span className="flex flex-wrap gap-(--ds-space-3)">
               <span className="inline-flex items-center gap-(--ds-space-1)">
-                <span className="size-2 rounded-full bg-primary-action" />
+                <LegendDot color="text-primary-action" column={bars} />
                 {series[0]}
               </span>
               <span className="inline-flex items-center gap-(--ds-space-1)">
-                <span className="size-2 rounded-full bg-current" />
+                <LegendDot color="text-fg" />
                 {series[1]}
               </span>
             </span>
@@ -260,12 +285,7 @@ function Plot({
             focus,
           )}
         >
-          <svg
-            aria-hidden
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 size-full overflow-visible"
-          >
+          <PlotLayer>
             {!compact &&
               ticks.map((_, i) => (
                 <line
@@ -295,29 +315,39 @@ function Plot({
               />
             )}
             {!bars && lines(false)}
-            {bars &&
-              data.map((d, i) => (
-                <rect
-                  key={i}
-                  data-bar=""
-                  x={x(i) - 34 / n}
-                  y={Math.min(baseline, y(d.value))}
-                  width={68 / n}
-                  height={Math.abs(y(d.value) - baseline)}
-                  className={cn(
-                    "pointer-events-auto",
-                    mode === "composed" || i === (current ?? n - 1) ? "fill-primary-action" : "fill-track-strong",
-                  )}
-                />
-              ))}
-            {compare && lines(true)}
-          </svg>
+          </PlotLayer>
+          {/* CSS corners stay circular outside the stretched SVG. Keep the comparison above the bars. */}
+          {bars &&
+            data.map((d, i) => (
+              <span
+                key={i}
+                aria-hidden
+                data-bar=""
+                style={{
+                  left: x(i) - 34 / n + "%",
+                  top: Math.min(baseline, y(d.value)) + "%",
+                  width: 68 / n + "%",
+                  height: Math.abs(y(d.value) - baseline) + "%",
+                }}
+                className={cn(
+                  "absolute rounded-t-lg",
+                  mode === "composed" || i === (current ?? n - 1) ? "bg-primary-action" : "bg-track-strong",
+                )}
+              />
+            ))}
+          {compare && <PlotLayer>{lines(true)}</PlotLayer>}
+          {showComparisonPoints &&
+            data.map((d, i) => d.compare !== undefined && (
+              <ChartIndicator key={i} x={x(i)} y={y(d.compare)} secondary />
+            ))}
           {n === 1 && !bars && <ChartIndicator x={x(0)} y={y(data[0].value)} />}
           {current !== null && selected && (
             <>
               <ChartCrosshair x={x(current)} />
               {!bars && n !== 1 && <ChartIndicator x={x(current)} y={y(selected.value)} />}
-              {selected.compare !== undefined && <ChartIndicator x={x(current)} y={y(selected.compare)} secondary />}
+              {selected.compare !== undefined && !showComparisonPoints && (
+                <ChartIndicator x={x(current)} y={y(selected.compare)} secondary />
+              )}
               <ChartTooltip
                 x={x(current)}
                 y={y(selected.value)}
@@ -407,6 +437,22 @@ const turn = 2 * Math.PI;
 function polar(angle: number, distance: number): Point {
   return { x: 50 + Math.sin(angle) * distance, y: 50 - Math.cos(angle) * distance };
 }
+
+// Adjacent slices share exact endpoints. Wide dashed strokes left a gap at noon.
+function PieSlice({ start, end }: { start: number; end: number }) {
+  const r = 46;
+  if (end <= start) return null;
+  if (end - start === 1) return <circle cx={50} cy={50} r={r} fill="currentColor" />;
+  const a = polar(start * turn, r);
+  const b = polar((end % 1) * turn, r);
+  return (
+    <path
+      fill="currentColor"
+      d={`M50 50 L${a.x} ${a.y} A${r} ${r} 0 ${end - start > 0.5 ? 1 : 0} 1 ${b.x} ${b.y} Z`}
+    />
+  );
+}
+
 function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radial" | "radar"; defaults?: string }) {
   const { data, label, format = formatValue, max = 0 } = props;
   const { current, bind, inspect, clear } = useInspection(props);
@@ -416,6 +462,7 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
   if (!n || (!sum && mode === "pie") || (n < 3 && mode === "radar"))
     return <EmptyState title={"Not enough data for " + label} />;
   const peak = Math.max(1, ...values, max);
+  const colors = data.map(categoryColor);
   const angle = (i: number) => (i * turn) / n;
   const coords = values.map((value, i) => polar(angle(i), (44 * value) / peak));
   const start: number[] = [];
@@ -491,34 +538,34 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
             </>
           ) : (
             values.map((v, i) => {
-              const pie = mode === "pie";
+              const color = cn(colors[i], current !== null && i !== current && "opacity-50");
+              if (mode === "pie") {
+                return (
+                  <g key={i} className={color}>
+                    <PieSlice start={start[i]} end={start[i + 1] ?? 1} />
+                  </g>
+                );
+              }
               return (
-                <g
-                  key={i}
-                  transform="rotate(-90 50 50)"
-                  className={cn(ink[i % ink.length], current !== null && i !== current && "opacity-50")}
-                >
-                  {!pie && (
-                    <circle
-                      fill="none"
-                      cx={50}
-                      cy={50}
-                      r={radius(i)}
-                      className="stroke-track"
-                      strokeWidth={thickness * 0.8}
-                    />
-                  )}
+                <g key={i} transform="rotate(-90 50 50)" className={color}>
+                  <circle
+                    fill="none"
+                    cx={50}
+                    cy={50}
+                    r={radius(i)}
+                    className="stroke-track"
+                    strokeWidth={thickness * 0.8}
+                  />
                   {v > 0 && (
                     <circle
                       fill="none"
                       cx={50}
                       cy={50}
-                      r={pie ? 23 : radius(i)}
+                      r={radius(i)}
                       pathLength={100}
                       stroke="currentColor"
-                      strokeWidth={pie ? 46 : thickness * 0.8}
-                      strokeDasharray={(v / (pie ? sum : peak)) * 100 + " 100"}
-                      strokeDashoffset={pie ? -start[i] * 100 : 0}
+                      strokeWidth={thickness * 0.8}
+                      strokeDasharray={(v / peak) * 100 + " 100"}
                     />
                   )}
                 </g>
@@ -554,9 +601,7 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
               if (e.key === "Escape") clear();
             }}
           >
-            {mode !== "radar" && (
-              <span aria-hidden className={cn("size-2 shrink-0 rounded-full bg-current", ink[i % ink.length])} />
-            )}
+            {mode !== "radar" && <LegendDot color={colors[i]} />}
             {d.label} · {format(d.value)}
           </Button>
         ))}
@@ -582,9 +627,11 @@ function StackedMeter({
   format = formatValue,
 }: Pick<ChartProps, "label" | "data" | "max" | "format">) {
   const defaults = useComponentClass("Stacked meter");
-  const items = data.map((d) => ({ ...d, value: Math.max(0, d.value) }));
+  const progress = useComponentClass("Progress");
+  const items = data.map((d, i) => ({ label: d.label, value: Math.max(0, d.value), color: categoryColor(d, i) }));
   const sum = items.reduce((acc, d) => acc + d.value, 0),
     total = Math.max(sum, max, 1);
+  const legend = max > sum ? [...items, { label: "Free", value: max - sum, color: cn("bg-track", progress) }] : items;
   return (
     <div data-slot="stacked-meter" className={cn("grid min-w-0 gap-(--ds-space-2)", defaults)}>
       <Typography variant="label">{label}</Typography>
@@ -592,20 +639,15 @@ function StackedMeter({
         {items.map((d, i) => (
           <span
             key={i}
-            className={cn("h-full bg-current", ink[i % ink.length])}
+            className={cn("h-full bg-current", d.color)}
             style={{ width: (100 * d.value) / total + "%" }}
           />
         ))}
       </Progress>
       <div className="flex flex-wrap gap-(--ds-space-3) text-body-xs text-fg-muted">
-        {[...items, ...(max > sum ? [{ label: "Free", value: max - sum }] : [])].map((d, i) => (
+        {legend.map((d, i) => (
           <span key={i} className="inline-flex items-center gap-(--ds-space-2)">
-            <span
-              className={cn(
-                "size-2 shrink-0 rounded-full",
-                i === items.length ? "bg-track" : ["bg-current", ink[i % ink.length]],
-              )}
-            />
+            <LegendDot color={d.color} />
             {d.label}, {format(d.value)}
           </span>
         ))}

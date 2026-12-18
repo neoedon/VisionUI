@@ -33,6 +33,13 @@ for (const [name, options] of Object.entries(fields)) {
   settings[name] = selected;
 }
 
+for (let width = 1; width <= 12; width++) {
+  const wave = { Waveform: { Padding: "--ds-space-1", "Bar width": width + "px" } };
+  assert.deepEqual(readComponentFile(componentFile(wave)), wave);
+  assert.deepEqual(componentsFromId(componentId(wave)), wave);
+  choicesChecked++;
+}
+settings.Waveform["Bar width"] = "6px";
 const file = componentFile(settings);
 const json = JSON.stringify(file, null, 2);
 const id = componentId(settings);
@@ -56,6 +63,10 @@ assert.equal(componentId(componentsFromId(componentId(previous))), componentId(m
 assert.equal(componentsFromId(componentId({ Kbd: { Stroke: "--line", Padding: "--ds-space-1" } })), null);
 
 for (const bad of [
+  ...[0, "0px", "13px", "1.5px", "12px;", "3", "100%", "--ds-space-1", "__proto__"].map(
+    value => componentFile({ Waveform: { "Bar width": value } }),
+  ),
+  componentFile({ "Voice visualizer": { "Bar width": "3px" } }),
   null, [], { ...file, version: 2 }, { ...file, theme: {} }, componentFile({ Input: null }),
   componentFile({ Unknown: {} }), componentFile({ Input: { Background: "--ds-text-body-xs" } }),
   componentFile({ Slider: { Track: "--inverse" } }), componentFile({ Button: { "Corner radius": "4px" } }),

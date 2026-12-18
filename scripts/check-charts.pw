@@ -23,6 +23,28 @@ async current => {
     await p.getByRole("option",{name:text,exact:true}).click();
     await p.getByRole("listbox").waitFor({state:"hidden"});
   };
+  const checkColors = async (plot, indices, free = false) => {
+    const { kind, palette, marks, dots, track } = await plot.evaluate(el => {
+      const style = getComputedStyle(el);
+      const probe = document.createElement("span");
+      const palette = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "neutral", "caution"].map(name => {
+        probe.style.color = style.getPropertyValue("--" + name).trim();
+        return probe.style.color;
+      });
+      const read = (selector, property) => Array.from(el.querySelectorAll(selector), node => getComputedStyle(node)[property]);
+      const kind = el.dataset.slot;
+      const marks = kind === "pie-chart" ? read("svg g > *", "fill")
+        : kind === "radial-chart" ? read("svg g circle[stroke]", "stroke")
+        : read("[role=progressbar] > span", "backgroundColor");
+      return { kind, palette, marks, dots: read("[data-slot=chart-legend-dot]", "backgroundColor"),
+        track: read("[role=progressbar]", "backgroundColor")[0] };
+    });
+    const expected = indices.map(i => palette[i]);
+    check(marks.length === indices.length && new Set(marks).size === marks.length &&
+      marks.every((color, i) => color === expected[i]), kind + " series colors " + marks);
+    if (free) expected.push(track);
+    check(dots.length === expected.length && dots.every((color, i) => color === expected[i]), kind + " legend " + dots);
+  };
   try {
     const tip=p.locator('[data-slot="tooltip-content"]');
     for(const name of ["area","bar","line","composed","radar","pie","radial","live"]){
@@ -33,11 +55,52 @@ async current => {
       await p.keyboard.press("End");
       check((await tip.textContent())!==first,"No change "+name);
       await p.keyboard.press("Escape");await tip.waitFor({state:"hidden"});
-      check(await chart.evaluate(el=>[...el.querySelectorAll("path,circle,polygon,polyline,rect")].some(s=>{
+      if (name === "bar" || name === "composed") {
+        check(await chart.evaluate(el => {
+          const bars = [...el.querySelectorAll("[data-bar]")];
+          return bars.length > 0 && bars.every(bar => bar.offsetHeight && getComputedStyle(bar).backgroundColor !== "rgba(0, 0, 0, 0)");
+        }), "Chart blank " + name);
+      } else check(await chart.evaluate(el=>[...el.querySelectorAll("path,circle,polygon,polyline,rect")].some(s=>{
         const style=getComputedStyle(s);return style.stroke!=="none"||style.fill!=="none";
       })),"Chart blank "+name);
     }
     await button(usage,"Pause feed").click();await button(usage,"Resume feed").click();
+    await open("components/all-components");
+    for (const radius of [0, 8, 16]) {
+      await side.getByRole("radio",{name:"Radius "+radius+"px",exact:true}).click();
+      for (const kind of ["bar", "composed"]) {
+        const bars = main.locator("[data-slot=" + kind + "-chart] [data-bar]");
+        check(await bars.evaluateAll(nodes => nodes.length > 0 && nodes.every(el => {
+          const s = getComputedStyle(el), r = s.getPropertyValue("--ds-radius-lg").trim();
+          return s.borderTopLeftRadius === r && s.borderTopRightRadius === r &&
+            s.borderBottomLeftRadius === "0px" && s.borderBottomRightRadius === "0px";
+        })), kind + " corners " + radius);
+      }
+    }
+    await open("components/progress");
+    await choose(side, "Track", "--track-strong");
+    for (const theme of ["Light", "Dark"]) {
+      if (theme === "Dark") await button(p, "Dark").click();
+      await open("components/composed-chart");
+      check(await usage.locator("[data-slot=composed-chart]").evaluate(el => {
+        const stroke = getComputedStyle(el.querySelector("polyline:last-child")).stroke;
+        const dots = el.querySelectorAll("[data-slot=chart-legend-dot]");
+        const markers = [...el.querySelectorAll("[data-slot=chart-indicator]")];
+        const probe = document.createElement("span");
+        probe.style.color = getComputedStyle(el).getPropertyValue("--fg").trim();
+        return stroke === probe.style.color && getComputedStyle(dots[1]).backgroundColor === stroke &&
+          markers.length > 0 && markers.every(node => getComputedStyle(node).backgroundColor === stroke);
+      }), theme + " comparison line, markers and legend must agree");
+      for (const kind of ["pie-chart", "radial-chart", "stacked-meter"]) {
+        await open("components/" + kind);
+        const selector = "[data-slot=" + kind + "]";
+        await checkColors(usage.locator(selector), [0,1,2,3]);
+        const sample = main.locator("[data-topic=examples]").locator(selector).first();
+        if (kind === "stacked-meter") await checkColors(sample, [0,1,2,3], true);
+        else await checkColors(sample, [0,1,2,3,4,5,6]);
+      }
+    }
+    await button(p, "Light").click();
     await open("pages/dashboard");
     const aligned=async expected=>{
       const plot=main.locator('[data-slot="composed-chart"]');
@@ -62,10 +125,13 @@ async current => {
     const applied=await gap(usage.locator("[data-slot=area-chart]"));
     await open("pages/crypto-wallet");
     check(await gap(main.locator("[data-slot=area-chart]"))===applied,"Area chart settings");
+    const allocation = main.locator("[data-slot=pie-chart]");
+    await checkColors(allocation, [0,1,2]);
     await choose(main,"Asset","Ether");
     check(await main.getByRole("table").locator("tbody tr").count()===1,"Asset filter");
+    await checkColors(allocation, [1]);
     await main.getByRole("switch",{name:"Hide values"}).click();
-    check(await main.getByText("Balance hidden").isVisible()&&!await main.locator('svg rect[data-bar],[data-slot=number-value]').count(),"Conceal");
+    check(await main.getByText("Balance hidden").isVisible()&&!await main.locator('[data-bar],[data-slot=number-value]').count(),"Conceal");
     await open("pages/finances");
     await main.getByRole("textbox",{name:"Expense name"}).fill("Conference");
     await main.getByRole("spinbutton").fill("42.80");

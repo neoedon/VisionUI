@@ -23,6 +23,28 @@ async (current) => {
     p.evaluate(
       () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))),
     );
+  const checkNavigation = async () => {
+    const nav = p.getByRole("navigation", { name: "Pages sections" });
+    const positions = async (name) => {
+      await b(name, nav).click();
+      await stable();
+      return nav.evaluate((root) => {
+        const nodes = [document.querySelector('nav[aria-label="Workspace"] button'),
+          document.querySelector("#studio-controls [role=tablist]"), ...root.querySelectorAll("h2, button")];
+        return nodes.map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width, height];
+        });
+      });
+    };
+    const before = await positions("Profile");
+    const after = await positions("Customer support");
+    assert(JSON.stringify(before) === JSON.stringify(after), "Pages navigation moved at " + p.viewportSize().width);
+    assert(await app.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return !s.boxShadow.includes("inset") && s.boxShadow.includes("0px 0px 0px " + s.getPropertyValue("--ds-stroke").trim());
+    }), "Embedded workspace needs a visible outer stroke");
+  };
   const check = async (label) => {
     await stable();
     const stats = await app.evaluate((root) => {
@@ -123,6 +145,8 @@ async (current) => {
   try {
     await p.goto(origin + "/#pages/customer-support", { waitUntil: "domcontentloaded", timeout: 45000 });
     await app.waitFor({ timeout: 35000 });
+    await p.evaluate(() => document.fonts.ready);
+    await checkNavigation();
     await check("Embedded");
     for (const mode of ["Light", "Dark"]) {
       await b(mode + " --primary", panel).click();
@@ -188,6 +212,9 @@ async (current) => {
     await b("返回 Vision UI").click();
     for (const key of ["Home", "End"]) {
       await set(key);
+      await resize(1024);
+      await checkNavigation();
+      await resize(1509, 1000);
       await check(key + " embedded");
       await b("展开案例").click();
       await b("返回 Vision UI").waitFor();

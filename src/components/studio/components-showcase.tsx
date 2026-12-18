@@ -164,11 +164,11 @@ function ComponentGuide({ name, navigate, view }: { name: ComponentName; navigat
     <article ref={guide} className={workspaceRows}>
       <header className="flex flex-wrap items-center justify-between gap-(--ds-space-3) self-center lg:group-data-[platform=web]/stage:flex-nowrap">
         <h2 className="min-w-0 text-heading-4 [overflow-wrap:anywhere]">{name}</h2>
-        <div className="flex flex-wrap items-center gap-(--ds-space-2)">
+        <div className="flex flex-wrap items-center gap-(--ds-space-2) max-md:grow max-md:justify-between">
+          <Pager name={name} navigate={navigate} compact />
           <CopyButton variant="neutral" mode="raised" size="small" label="Copy prompt"
             tooltip={previewOnly ? "Copy a maintainer brief for " + name : "Copy a VisionUI AI prompt for " + name}
             text={() => componentPrompt(name, config.mode, view.native, components)} />
-          <Pager name={name} navigate={navigate} compact />
         </div>
       </header>
       <div className={cn(workspaceBody, "gap-(--ds-space-8) pt-(--ds-space-3)")}>
