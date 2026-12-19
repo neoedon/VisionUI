@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { CalendarDays, ChevronDown } from "lucide-react";
-import { type DateSpan, formatDay, isDay, isTime } from "@/lib/civil-date";
+import { type DateSpan, type DateTimeSpan, type LocalDateTime, type TimeSpan, formatDay, isDay, isTime, localStamp, selectRange } from "@/lib/civil-date";
 import { useControlState } from "@/lib/control-state";
 import { surfaceClasses } from "@/lib/utils";
 import { Calendar, RangeCalendar, type CalendarOptions } from "./calendar";
@@ -10,11 +10,14 @@ import { useComponentClass } from "./component-defaults";
 import { DateField, TimeField, type DateFieldProps, type TimeFieldProps } from "./date-field";
 import { Button, CloseButton } from "./button";
 import { Label, FieldMessage } from "./label";
+import { useFormConstraint, useFormReset } from "./form";
+import { Input } from "./input";
 import { Popover, PopoverTrigger, PopoverContent } from "./popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
 type DatePickerProps = CalendarOptions & Omit<DateFieldProps, "trailing">;
 type DateRangePickerProps = CalendarOptions & {
+  required?: boolean;
   value?: DateSpan;
   defaultValue?: DateSpan;
   onValueChange?: (span: DateSpan) => void;
@@ -22,7 +25,7 @@ type DateRangePickerProps = CalendarOptions & {
   error?: string;
 };
 type TimePickerProps = Omit<TimeFieldProps, "trailing" | "step"> & { minuteStep?: 1 | 5 | 10 | 15 | 30 };
-type DateTimeValue = { date: string; time: string };
+type DateTimeValue = LocalDateTime;
 type DateTimePickerProps = CalendarOptions & {
   value?: DateTimeValue;
   defaultValue?: DateTimeValue;
@@ -107,8 +110,9 @@ function DateRangePicker({
   defaultValue = emptyRange,
   onValueChange,
   label = "Date range",
+  required,
   description,
-  error,
+  error: externalError,
   ...calendar
 }: DateRangePickerProps) {
   const defaults = useComponentClass("Date range picker");
@@ -116,8 +120,26 @@ function DateRangePicker({
   const [pending, stage] = React.useState<DateSpan>();
   const [open, show] = React.useState(false);
   const id = React.useId();
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const [touched, touch] = React.useState(false);
+  const zh = calendar.locale?.startsWith("zh");
+  const invalid = (stored.start || stored.end)
+    ? stored.start > stored.end || !stored.start || !selectRange({ start: stored.start, end: "" }, stored.end, calendar)
+    : required;
+  const problem = externalError || (invalid ? (zh ? "请选择有效的起止日期" : "Choose a valid start and end date.") : "");
+  const error = externalError || (touched && problem);
+  useFormConstraint(() => {
+    if (calendar.disabled || calendar.readOnly || !problem) return;
+    touch(true);
+    return trigger.current ?? undefined;
+  });
+  useFormReset(trigger, () => {
+    touch(false);
+    toggle(false);
+    if (value === undefined) change(defaultValue);
+  });
   const fmt = (d: string) => (isDay(d) ? formatDay(d, calendar.locale ?? "en-US", { dateStyle: "medium" }) : "…");
-  const text = stored.start ? fmt(stored.start) + " – " + fmt(stored.end) : "Select dates";
+  const text = stored.start ? fmt(stored.start) + " – " + fmt(stored.end) : zh ? "选择日期" : "Select dates";
   function toggle(next: boolean) {
     stage(undefined);
     show(next);
@@ -130,6 +152,7 @@ function DateRangePicker({
           <PopoverTrigger asChild>
             <Button
               id={id}
+              ref={trigger}
               type="button"
               size="small"
               variant="neutral"
@@ -161,7 +184,7 @@ function DateRangePicker({
         {stored.start && !calendar.readOnly && (
           <CloseButton
             size="small"
-            aria-label={"Clear " + label}
+            aria-label={(zh ? "清除" : "Clear ") + label}
             disabled={calendar.disabled}
             onClick={() => change(emptyRange)}
           />
@@ -169,7 +192,7 @@ function DateRangePicker({
       </div>
       {(error || description) && (
         <FieldMessage id={id + "-hint"} hasError={!!error}>
-          {error ?? description}
+          {error || description}
         </FieldMessage>
       )}
     </div>
@@ -299,5 +322,151 @@ function DateTimePicker({
   );
 }
 
-export { DatePicker, DateRangePicker, TimePicker, DateTimePicker };
-export type { DatePickerProps, DateRangePickerProps, TimePickerProps, DateTimePickerProps };
+type TimeRangePickerProps = Pick<
+  TimePickerProps,
+  "disabled" | "readOnly" | "required" | "locale" | "minuteStep" | "min" | "max" | "name" | "label"
+> & {
+  value?: TimeSpan;
+  defaultValue?: TimeSpan;
+  onValueChange?: (value: TimeSpan) => void;
+};
+type DateTimeRangePickerProps = CalendarOptions & {
+  value?: DateTimeSpan;
+  defaultValue?: DateTimeSpan;
+  onValueChange?: (value: DateTimeSpan) => void;
+  minuteStep?: TimePickerProps["minuteStep"];
+  required?: boolean;
+  name?: string;
+};
+
+function TimeRangePicker(props: TimeRangePickerProps) {
+  return <TimeRangeFields {...props} acrossDates={false} />;
+}
+
+// Only a confirmed later date can make an earlier clock time a valid end.
+function TimeRangeFields({
+  value,
+  defaultValue = emptyRange,
+  onValueChange,
+  required,
+  name,
+  label,
+  acrossDates,
+  ...field
+}: TimeRangePickerProps & { acrossDates: boolean }) {
+  const defaults = useComponentClass("Time range picker");
+  const host = React.useRef<HTMLDivElement>(null);
+  const [times, change] = useControlState(value, defaultValue, onValueChange);
+  const zh = field.locale?.startsWith("zh");
+  const invalid = !acrossDates && isTime(times.start) && isTime(times.end) && times.start >= times.end;
+  useFormReset(host, () => {
+    if (value === undefined) change(defaultValue);
+  });
+  return (
+    <div
+      ref={host}
+      role="group"
+      aria-label={label ?? (zh ? "时间段" : "Time range")}
+      className="@container/times min-w-0"
+    >
+      <div
+        data-slot="time-range-picker"
+        className={surfaceClasses(
+          "grid min-w-0 grid-cols-1 items-start gap-(--ds-space-3) @xs/times:grid-cols-2",
+          defaults,
+        )}
+      >
+        <TimePicker
+          {...field}
+          label={zh ? "开始时间" : "Start time"}
+          name={name && name + ".start"}
+          value={times.start}
+          onValueChange={(start) => change({ ...times, start })}
+          required={required || !!times.end}
+        />
+        <TimePicker
+          {...field}
+          label={zh ? "结束时间" : "End time"}
+          name={name && name + ".end"}
+          value={times.end}
+          onValueChange={(end) => change({ ...times, end })}
+          required={required || !!times.start}
+          error={invalid ? (zh ? "结束时间必须晚于开始时间" : "End time must be after start time.") : undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
+const emptyInterval = { start: { date: "", time: "" }, end: { date: "", time: "" } };
+
+function DateTimeRangePicker({
+  value,
+  defaultValue = emptyInterval,
+  onValueChange,
+  required,
+  minuteStep,
+  name,
+  label,
+  ...calendar
+}: DateTimeRangePickerProps) {
+  const defaults = useComponentClass("Date and time range picker");
+  const host = React.useRef<HTMLDivElement>(null);
+  const [range, change] = useControlState(value, defaultValue, onValueChange);
+  const { start, end } = range;
+  const zh = calendar.locale?.startsWith("zh");
+  const complete = !!(start.date && start.time && end.date && end.time);
+  useFormReset(host, () => {
+    if (value === undefined) change(defaultValue);
+  });
+  return (
+    <div
+      ref={host}
+      data-slot="date-time-range-picker"
+      role="group"
+      aria-label={label ?? (zh ? "日期和时间段" : "Date and time range")}
+      className={surfaceClasses("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
+    >
+      <DateRangePicker
+        {...calendar}
+        label={zh ? "起止日期" : "Dates"}
+        required={required || !!(start.time || end.time)}
+        value={{ start: start.date, end: end.date }}
+        onValueChange={(dates) =>
+          change(
+            dates.start
+              ? {
+                  start: { ...start, date: dates.start },
+                  end: { ...end, date: dates.end },
+                }
+              : emptyInterval,
+          )
+        }
+      />
+      <TimeRangeFields
+        locale={calendar.locale}
+        disabled={calendar.disabled}
+        readOnly={calendar.readOnly}
+        minuteStep={minuteStep}
+        required={required || !!(start.date || end.date)}
+        acrossDates={!!start.date && end.date > start.date}
+        value={{ start: start.time, end: end.time }}
+        onValueChange={(times) => change({ start: { ...start, time: times.start }, end: { ...end, time: times.end } })}
+      />
+      {name &&
+        complete &&
+        (["start", "end"] as const).map((key) => (
+          <Input
+            key={key}
+            type="hidden"
+            disabled={calendar.disabled}
+            name={name + "." + key}
+            value={localStamp(range[key])}
+          />
+        ))}
+    </div>
+  );
+}
+
+export { DatePicker, DateRangePicker, TimePicker, DateTimePicker, TimeRangePicker, DateTimeRangePicker };
+export type { DatePickerProps, DateRangePickerProps, TimePickerProps, DateTimePickerProps, TimeRangePickerProps, DateTimeRangePickerProps };

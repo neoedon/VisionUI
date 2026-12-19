@@ -74,6 +74,7 @@ export const chartsSamples = {
     wide: true,
     usage: <AreaChart label="Weekly orders" data={activity} />,
     examples: [
+      { label: "Stacked areas", content: <AreaChart label="Combined orders" arrangement="stacked" data={days} /> },
       {
         label: "Against the previous week",
         content: <AreaChart label="Comparison" data={days} series={["orders", "previous week"]} />,
@@ -85,6 +86,12 @@ export const chartsSamples = {
     wide: true,
     usage: <BarChart label="Weekly orders" data={activity} />,
     examples: [
+      { label: "Grouped", content: <BarChart label="Order groups" arrangement="grouped" data={days} /> },
+      { label: "Stacked", content: <BarChart label="Order totals" arrangement="stacked" data={days} /> },
+      {
+        label: "Horizontal",
+        content: <BarChart label="Horizontal totals" horizontal arrangement="stacked" data={days} />,
+      },
       {
         label: "Against the previous week",
         content: <BarChart label="Comparison" data={days} series={["orders", "previous week"]} />,
@@ -97,6 +104,24 @@ export const chartsSamples = {
     usage: <LineChart label="Weekly orders" data={activity} />,
     examples: [
       {
+        label: "Multiple sources with gaps",
+        content: (
+          <LineChart
+            label="Traffic sources"
+            data={days}
+            series={["Direct", "Social"]}
+            overlays={[
+              { label: "Referral", values: [12, 18, 22, null, 15, 9, 18] },
+              { label: "Campaign", values: [15, 14, 20, 17, 28, 38, 32], dashed: true },
+            ]}
+          />
+        ),
+      },
+      {
+        label: "Data points and custom tooltips",
+        content: <LineChart label="Daily trend" dots data={days} tooltip={(d) => [d.value + " orders"]} />,
+      },
+      {
         label: "Against the previous week",
         content: <LineChart label="Comparison" data={days} series={["orders", "previous week"]} />,
       },
@@ -107,6 +132,20 @@ export const chartsSamples = {
     wide: true,
     usage: <ComposedChart label="Weekly orders" data={days} />,
     examples: [
+      {
+        label: "Stacked bars with a target line",
+        content: (
+          <ComposedChart
+            label="Fulfilment"
+            data={days}
+            arrangement="stacked"
+            series={["Retail", "Online"]}
+            overlays={[{ label: "Target", values: [59, 54, 65, 66, 58, 55, 72] }]}
+          />
+        ),
+      },
+      { label: "Area with line", content: <ComposedChart label="Daily totals" data={days} combination="area-line" /> },
+      { label: "Bar with area", content: <ComposedChart label="Order history" data={days} combination="bar-area" /> },
       {
         label: "Against the previous week",
         content: <ComposedChart label="Comparison" data={days} series={["orders", "previous week"]} />,
@@ -127,6 +166,23 @@ export const chartsSamples = {
     usage: <PieChart label="Traffic share" data={channel} />,
     examples: [
       { label: "Weekly activity", content: <PieChart label="Activity" data={activity} max={50} /> },
+      {
+        label: "Donut with total",
+        content: <PieChart label="By source" donut data={channel} center={<NumberValue value={100} />} />,
+      },
+      {
+        label: "Nested rings",
+        content: (
+          <PieChart
+            label="Sources and devices"
+            innerData={[
+              { label: "Desktop", value: 55 },
+              { label: "Mobile", value: 45 },
+            ]}
+            data={channel}
+          />
+        ),
+      },
       { label: "No results", content: <PieChart label="Orders" data={[]} /> },
     ],
   },
@@ -135,6 +191,18 @@ export const chartsSamples = {
     usage: <RadialChart label="Traffic share" data={channel} max={100} />,
     examples: [
       { label: "Weekly activity", content: <RadialChart label="Activity" data={activity} max={50} /> },
+      {
+        label: "Gauge",
+        content: (
+          <RadialChart
+            label="Quota"
+            gauge
+            max={100}
+            data={[{ label: "Used", value: 72 }]}
+            center={<NumberValue value={72} suffix="%" />}
+          />
+        ),
+      },
       { label: "No results", content: <RadialChart label="Orders" data={[]} /> },
     ],
   },
@@ -143,6 +211,7 @@ export const chartsSamples = {
     usage: <RadarChart label="Traffic share" data={channel} />,
     examples: [
       { label: "Weekly activity", content: <RadarChart label="Activity" data={activity} max={50} /> },
+      { label: "Compare weeks", content: <RadarChart label="Comparison" data={days} /> },
       { label: "No results", content: <RadarChart label="Orders" data={[]} /> },
     ],
   },

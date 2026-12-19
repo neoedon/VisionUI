@@ -1,29 +1,38 @@
 "use client";
 
 import * as React from "react";
+import { marked, type MarkedToken, type Token, type Tokens } from "marked";
+import { Checkbox } from "./checkbox";
+import { Separator } from "./separator";
+import { Table } from "./table";
 import { Bold, Code, Italic, List, Quote } from "lucide-react";
 import { useControlState } from "@/lib/control-state";
 import { cn } from "@/lib/utils";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useComponentSettings } from "./component-defaults";
 import { Button } from "./button";
 import { Toolbar, ToggleButton } from "./button-group";
 import { CopyButton } from "./copy-button";
 import { Textarea } from "./input";
 import { Link } from "./navigation";
 import { Typography } from "./surface";
+import type { DocumentProps } from "./document-editor";
 
+const CodeHighlight = React.lazy(() => import("./code-highlight"));
 function CodeBlock({
   code,
   language,
   wrap = true,
   copy = true,
+  highlight = true,
 }: {
   code: string;
   language?: string;
   wrap?: boolean;
   copy?: boolean;
+  highlight?: boolean;
 }) {
   const defaults = useComponentClass("Code block");
+  const override = useComponentSettings("Code block")?.Text;
   return (
     <div data-slot="code-block" className="grid min-w-0 grid-cols-1 gap-(--ds-space-2)">
       {(language || copy) && (
@@ -39,7 +48,15 @@ function CodeBlock({
           defaults,
         )}
       >
-        <code>{code}</code>
+        <code>
+          {highlight && !override && language ? (
+            <React.Suspense fallback={code}>
+              <CodeHighlight code={code} language={language} />
+            </React.Suspense>
+          ) : (
+            code
+          )}
+        </code>
       </pre>
     </div>
   );
@@ -48,94 +65,184 @@ function CodeBlock({
 function safeLink(href: string) {
   return /^(https?:\/\/|mailto:|#|\/(?!\/))/i.test(href) && !/[\\\s]/.test(href);
 }
-const fence = "```";
-function inline(text: string) {
-  return text.split(/(\*\*[^*\n]+\*\*|_[^_\n]+_|`[^`\n]+`|\[[^\]\n]+\]\([^()\s]+\))/g).map((part, i) => {
-    if (i % 2 === 0) return part;
-    if (part.startsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("_")) return <em key={i}>{part.slice(1, -1)}</em>;
-    if (part.startsWith("`"))
-      return (
-        <Typography variant="code" key={i}>
-          {part.slice(1, -1)}
-        </Typography>
+type MarkdownParts = {
+  code?: React.ComponentType<React.ComponentProps<typeof CodeBlock>>;
+  link?: React.ComponentType<React.ComponentProps<typeof Link>>;
+  heading?: React.ComponentType<{ level: number; children: React.ReactNode }>;
+};
+
+type MarkdownProps = {
+  id?: string;
+  children: string;
+  streaming?: boolean;
+  components?: MarkdownParts;
+  render?: (source: string) => React.ReactNode;
+};
+
+// The lexer supplies data only. Raw HTML is displayed as text and remote images are opt-in links.
+function renderToken(token: MarkedToken, components?: MarkdownParts): React.ReactNode {
+  const nodes = (tokens: Token[]) =>
+    tokens.map((item, i) => <React.Fragment key={i}>{renderToken(item as MarkedToken, components)}</React.Fragment>);
+  switch (token.type) {
+    case "heading": {
+      const Heading = components?.heading;
+      return Heading ? (
+        <Heading level={token.depth}>{nodes(token.tokens)}</Heading>
+      ) : (
+        <Typography variant={token.depth === 1 ? "title" : "heading"}>{nodes(token.tokens)}</Typography>
       );
-    const at = part.indexOf("]("),
-      href = part.slice(at + 2, -1);
-    return safeLink(href) ? (
-      <Link key={i} href={href}>
-        {part.slice(1, at)}
-      </Link>
-    ) : (
-      part
-    );
-  });
+    }
+    case "code": {
+      const Block = components?.code ?? CodeBlock;
+      return <Block language={token.lang} code={token.text} />;
+    }
+    case "html":
+      return token.raw;
+    case "text":
+      return token.tokens ? nodes(token.tokens) : token.text;
+    case "escape":
+      return token.text;
+    case "br":
+      return <br />;
+    case "hr":
+      return <Separator decorative={false} />;
+    case "codespan":
+      return <Typography variant="code">{token.text}</Typography>;
+    case "paragraph":
+      return <Typography>{nodes(token.tokens)}</Typography>;
+    case "em":
+      return <em>{nodes(token.tokens)}</em>;
+    case "strong":
+      return <strong>{nodes(token.tokens)}</strong>;
+    case "del":
+      return <del>{nodes(token.tokens)}</del>;
+    case "blockquote":
+      return <blockquote className="text-fg-muted italic">{nodes(token.tokens)}</blockquote>;
+    case "list":
+      return token.ordered ? (
+        <ol start={Number(token.start)} className="list-inside list-decimal">
+          {nodes(token.items)}
+        </ol>
+      ) : (
+        <ul className="list-inside list-disc">{nodes(token.items)}</ul>
+      );
+    case "list_item":
+      return token.task && token.tokens[0]?.type === "checkbox" ? (
+        <li className="flex min-w-0 items-start gap-(--ds-space-2)">
+          <Checkbox disabled aria-label={token.text} checked={token.checked} />
+          <div className="min-w-0">{nodes(token.tokens.slice(1))}</div>
+        </li>
+      ) : (
+        <li>{nodes(token.tokens)}</li>
+      );
+    case "checkbox":
+      return (
+        <>
+          <Checkbox disabled aria-label="Task" checked={token.checked} />{" "}
+        </>
+      );
+    case "table":
+      return (
+        <Table
+          label="Markdown table"
+          columns={token.header.map((h, i) => ({
+            key: String(i),
+            header: h.text,
+            cell: ({ cells }: { cells: Tokens.TableCell[] }) => nodes(cells[i]?.tokens ?? []),
+          }))}
+          rows={token.rows.map((cells, i) => ({ cells, id: String(i) }))}
+          rowKey={(row) => row.id}
+        />
+      );
+    case "link":
+    case "image": {
+      if (!safeLink(token.href)) return token.raw;
+      const Anchor = components?.link ?? Link;
+      return (
+        <Anchor href={token.href} title={token.title ?? undefined}>
+          {token.type === "link" ? nodes(token.tokens) : token.text || token.href}
+        </Anchor>
+      );
+    }
+    default:
+      return null;
+  }
 }
 
-// Parse a small documented subset into React nodes. Raw markup stays visible as text.
-function Markdown({ children }: { children: string }) {
+// A streamed suffix can complete a reference definition that changes an earlier link.
+const MarkdownBlock = React.memo(
+  function MarkdownBlock({
+    token,
+    components,
+  }: {
+    token: MarkedToken;
+    components?: MarkdownParts;
+    references: string;
+  }) {
+    return renderToken(token, components);
+  },
+  (a, b) =>
+    a.token.type === b.token.type &&
+    a.token.raw === b.token.raw &&
+    a.references === b.references &&
+    a.components === b.components,
+);
+
+function Markdown({ children, id, streaming, components, render }: MarkdownProps) {
   const defaults = useComponentClass("Markdown");
-  const lines = children.replaceAll("\r\n", "\n").split("\n");
-  const output: React.ReactNode[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i],
-      key = i;
-    if (!line.trim()) continue;
-    if (line.startsWith(fence)) {
-      const block: string[] = [];
-      while (++i < lines.length && !lines[i].startsWith(fence)) block.push(lines[i]);
-      output.push(<CodeBlock key={key} language={line.slice(3)} code={block.join("\n")} />);
-      continue;
-    }
-    if (/^[-*] /.test(line)) {
-      const list = [line];
-      while (/^[-*] /.test(lines[i + 1] ?? "")) list.push(lines[++i]);
-      output.push(
-        <ul key={key} className="list-inside list-disc">
-          {list.map((s, j) => (
-            <li key={j}>{inline(s.slice(2))}</li>
-          ))}
-        </ul>,
-      );
-      continue;
-    }
-    if (/^#{1,3} /.test(line))
-      output.push(
-        <Typography key={i} variant={line.startsWith("# ") ? "title" : "heading"}>
-          {inline(line.replace(/^#+ /, ""))}
-        </Typography>,
-      );
-    else if (line.startsWith("> "))
-      output.push(
-        <blockquote className="text-fg-muted italic" key={i}>
-          {inline(line.slice(2))}
-        </blockquote>,
-      );
-    else output.push(<Typography key={i}>{inline(line)}</Typography>);
-  }
+  const tokens = React.useMemo(() => (render ? null : marked.lexer(children)), [children, render]);
+  const references = JSON.stringify(tokens?.links ?? {});
   return (
     <div
+      id={id}
+      aria-busy={streaming}
       data-slot="markdown"
       className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-2) text-body-sm wrap-anywhere", defaults)}
     >
-      {output}
+      {render
+        ? render(children)
+        : tokens?.map((t, i) => (
+            <MarkdownBlock key={i} token={t as MarkedToken} references={references} components={components} />
+          ))}
     </div>
   );
 }
 
-function RichTextEditor({
-  label,
-  value,
-  defaultValue = "",
-  onValueChange,
-  readOnly,
-}: {
+type MarkdownEditorProps = {
+  mode?: "markdown";
+  disabled?: boolean;
+  placeholder?: string;
+  maxLength?: number;
+  showCount?: boolean;
+  commands?: readonly { label: string; icon: React.ElementType; mark: string }[];
   label: string;
   value?: string;
   defaultValue?: string;
   onValueChange?: (v: string) => void;
   readOnly?: boolean;
-}) {
+};
+const DocumentEditor = React.lazy(() => import("./document-editor"));
+function RichTextEditor(props: MarkdownEditorProps | DocumentProps) {
+  if (props.mode === "rich")
+    return (
+      <React.Suspense fallback={<Textarea aria-label={props.label} disabled aria-busy />}>
+        <DocumentEditor {...props} />
+      </React.Suspense>
+    );
+  return <MarkdownEditor {...props} />;
+}
+function MarkdownEditor({
+  label,
+  value,
+  defaultValue = "",
+  onValueChange,
+  readOnly,
+  disabled,
+  placeholder,
+  maxLength,
+  showCount,
+  commands,
+}: MarkdownEditorProps) {
   const defaults = useComponentClass("Rich text editor");
   const [source, change] = useControlState(value, defaultValue, onValueChange);
   const [preview, toggle] = React.useState(false);
@@ -146,6 +253,7 @@ function RichTextEditor({
     { label: "Inline code", icon: Code, mark: "`" },
     { label: "Bullet list", icon: List, mark: "- " },
     { label: "Quote", icon: Quote, mark: "> " },
+    ...(commands ?? []),
   ];
   function apply(mark: string) {
     const field = ref.current;
@@ -161,7 +269,9 @@ function RichTextEditor({
           .map((s) => mark + s)
           .join("\n")
       : mark + selected + mark;
-    change(source.slice(0, left) + marked + source.slice(end));
+    const next = source.slice(0, left) + marked + source.slice(end);
+    if (disabled || readOnly || (maxLength !== undefined && next.length > maxLength)) return;
+    change(next);
     requestAnimationFrame(() => {
       field.focus();
       field.setSelectionRange(left + mark.length, left + marked.length - (prefix ? 0 : mark.length));
@@ -183,6 +293,7 @@ function RichTextEditor({
                   mode="ghost"
                   aria-label={label}
                   tooltip={label}
+                  disabled={disabled}
                   onClick={() => apply(mark)}
                 >
                   <Icon />
@@ -190,7 +301,7 @@ function RichTextEditor({
               ))}
             </Toolbar>
           )}
-          <ToggleButton pressed={preview} onPressedChange={toggle}>
+          <ToggleButton disabled={disabled} pressed={preview} onPressedChange={toggle}>
             {preview ? "Edit" : "Preview"}
           </ToggleButton>
         </>
@@ -202,6 +313,9 @@ function RichTextEditor({
           ref={ref}
           aria-label={label}
           value={source}
+          disabled={disabled}
+          placeholder={placeholder}
+          maxLength={maxLength}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing || !(e.ctrlKey || e.metaKey)) return;
@@ -212,6 +326,12 @@ function RichTextEditor({
             }
           }}
         />
+      )}
+      {showCount && (
+        <Typography variant="caption" role="status">
+          {source.length}
+          {maxLength !== undefined ? " / " + maxLength : ""} characters
+        </Typography>
       )}
     </div>
   );

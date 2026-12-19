@@ -1,5 +1,28 @@
 import assert from "node:assert/strict";
-import { asUTC, available, isDay, isTime, monthRows, selectRange, shiftDays, shiftMonths, shiftTime, weekStart } from "../src/lib/civil-date.ts";
+import { asUTC, available, includesDay, isDay, isTime, monthRows, overlaps, selectRange, shiftDays, shiftMonths, shiftTime, validInterval, weekStart } from "../src/lib/civil-date.ts";
+
+const endpoint = (time: string, date = "2028-02-29") => ({ time, date });
+const session = { start: endpoint("09:00"), end: endpoint("10:30") };
+assert(validInterval(session));
+for (const end of ["09:00", "08:00", "24:00", "9:30", ""]) assert(!validInterval({ ...session, end: endpoint(end) }));
+for (const [start, end, expected] of [
+  ["08:00", "09:00", false], ["10:30", "11:00", false], ["08:59", "09:01", true],
+  ["10:29", "11:00", true], ["07:00", "11:00", true], ["09:15", "09:30", true],
+] as const) {
+  const candidate = { start: endpoint(start), end: endpoint(end) };
+  assert.equal(overlaps(session, candidate), expected);
+  assert.equal(overlaps(candidate, session), expected);
+}
+const overnight = { start: endpoint("23:45", "2028-02-28"), end: endpoint("00:00", "2028-03-01") };
+assert(validInterval(overnight));
+assert(overlaps(overnight, session));
+assert(includesDay(overnight, "2028-02-28"));
+assert(includesDay(overnight, "2028-02-29"));
+assert(!includesDay(overnight, "2028-03-01"));
+assert(includesDay({ ...overnight, end: endpoint("00:01", "2028-03-01") }, "2028-03-01"));
+assert(!validInterval({ ...overnight, end: endpoint("00:01", "2028-02-30") }));
+assert(!includesDay(overnight, "2028-02-30"));
+assert(!includesDay({ ...session, end: endpoint("08:00") }, "2028-02-29"));
 
 assert.equal(isDay("2027-02-29"), false);
 assert.equal(isDay("1900-02-29"), false);
@@ -43,4 +66,4 @@ for (const year of [1900, 1999, 2000, 2027, 2028, 2100]) {
     }
   }
 }
-console.log(periods, "month layouts, civil days, leap dates, limits, range order, blocked spans and clock increments passed.");
+console.log(periods, "month layouts, civil days, leap dates, limits, blocked spans, time increments, overlap and midnight boundaries passed.");

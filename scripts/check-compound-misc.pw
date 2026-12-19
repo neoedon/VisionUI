@@ -1,0 +1,160 @@
+async (current) => {
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1650, height: 1024 } });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6500);
+  const main = p.locator("main"),
+    button = (el, name) => el.getByRole("button", { name, exact: true });
+  const check = (ok, msg) => {
+    if (!ok) throw Error(msg);
+  };
+  const view = async (slug, title) => {
+    await p.goto("http://127.0.0.1:3000/#components/" + slug, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: title, exact: true }).first().waitFor({ timeout: 30000 });
+  };
+  const key = (el, key) => el.press(key);
+  const shot = async (el, name) =>
+    el.screenshot({ path: "output/playwright/compound/" + name + ".png", timeout: 25000, animations: "disabled" });
+  try {
+    await view("list-view", "List view");
+    const inbox = main.getByRole("listbox", { name: "Inbox results" });
+    await inbox.press("End");
+    const last = inbox.getByRole("option", { name: "Message 500", exact: true });
+    await last.waitFor();
+    await inbox.press("Enter");
+    check((await last.getAttribute("aria-selected")) === "true", "Virtual selection");
+    await inbox.press("Home");
+    await inbox.getByRole("option", { name: "Message 1", exact: true }).waitFor();
+    check((await inbox.getByRole("option").count()) < 80, "Virtual window");
+    await view("data-grid", "Data grid");
+    const grid = main.getByRole("table", { name: "Project members", exact: true });
+    const row = (name) => button(grid, "Move " + name);
+    await row("Alex Lee").dragTo(row("Ravi Park"));
+    check((await grid.locator("tbody tr").first().innerText()).includes("Ravi Park"), "Pointer reorder");
+    const sort = button(grid, "Contact");
+    await sort.click();
+    check(await row("Alex Lee").isDisabled(), "Manual sorting locked");
+    await sort.click();
+    await sort.click();
+    check(
+      (await row("Alex Lee").isEnabled()) && (await grid.locator("tbody tr").first().innerText()).includes("Ravi Park"),
+      "Restore manual order",
+    );
+    const stage = grid.getByRole("combobox", { name: "Alex Lee stage" });
+    await stage.click();
+    const list = p.getByRole("listbox");
+    await list.getByRole("option").first().waitFor();
+    await p.keyboard.press("End");
+    await shot(list, "stage");
+    await p.keyboard.press("Escape");
+    await stage.and(p.locator(":focus")).waitFor();
+    await stage.click();
+    await list.getByRole("option").last().click();
+    await stage.and(p.locator(":focus")).waitFor();
+    await view("pressable-feedback", "Pressable feedback");
+    const hold = button(main, "Hold to confirm");
+    await hold.focus();
+    await p.keyboard.down("Space");
+    await p.waitForTimeout(220);
+    await p.keyboard.up("Space");
+    await main.getByText("Confirmed 0 times", { exact: true }).waitFor();
+    await p.keyboard.down("Space");
+    await main.getByText("Confirmed 1 times", { exact: true }).waitFor();
+    await p.keyboard.up("Space");
+    await hold.click();
+    await main.getByText("Confirmed 1 times", { exact: true }).waitFor();
+    await view("prompt-input", "Prompt input");
+    const text = main.getByRole("textbox", { name: "Follow-up" });
+    const box = text.locator("xpath=ancestor::*[@data-slot='prompt-input'][1]");
+    await button(box, "Summarize the review").click();
+    await button(box, "@Project").click();
+    await text.press("Enter");
+    await text.fill("Follow-up two");
+    await text.press("Enter");
+    await button(box, "Remove queued message 2").waitFor();
+    await shot(box, "queue");
+    await button(main, "Finish current run").click();
+    await main.getByText("@Project Summarize the review", { exact: true }).waitFor();
+    await main.getByText("Follow-up two", { exact: true }).waitFor();
+    await view("map", "Map");
+    const area = main.getByRole("group", { name: "Dispatch", exact: true });
+    const depot = button(area, "Depot");
+    await depot.scrollIntoViewIfNeeded();
+    const b = await depot.boundingBox();
+    await depot.press("Shift+ArrowRight");
+    const c = await depot.boundingBox();
+    check(c.x > b.x + 8, "Marker keyboard");
+    await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(c.x + c.width / 2 + 22, c.y + c.height / 2 - 20, { steps: 6 });
+    await p.mouse.up();
+    const d = await depot.boundingBox();
+    check(d.x > c.x + 18 && d.y < c.y - 17, "Drag marker");
+    await shot(area, "dispatch");
+    await view("checkbox-button-group", "Checkbox button group");
+    const group = main.getByRole("group", { name: "Project tools" });
+    await group.getByText("Copy", { exact: true }).click();
+    check(await group.getByRole("checkbox", { name: "Copy" }).isChecked(), "Icon card");
+    await view("radio-button-group", "Radio button group");
+    const plan = main.getByRole("radiogroup", { name: "Subscription" });
+    await plan.getByRole("radio", { name: "Starter" }).press("ArrowRight", { delay: 100 });
+    await plan.getByText("Team · Selected").waitFor();
+    await view("swipeable-row", "Swipeable row");
+    await button(main, "Leading row actions").click();
+    await button(main, "Mark read").click();
+    await main.getByText("Design review · Read").waitFor();
+    await p.keyboard.press("Escape");
+    await button(main, "Leading row actions").and(p.locator(":focus")).waitFor();
+    const item = main.locator("[data-topic=usage] [data-slot=swipeable-row]");
+    const slide = async (from, to, dy = 0, cancel = false) => {
+      await item.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await item.boundingBox();
+      const mid = y + height / 2;
+      await p.mouse.move(x + from * width, mid);
+      await p.mouse.down();
+      await p.mouse.move(x + to * width, mid + dy, { steps: 10 });
+      if (cancel) {
+        check((await item.locator("[inert]").count()) === 1, "No movement feedback");
+        await item.dispatchEvent("pointercancel", { pointerId: 1, isPrimary: true });
+      }
+      await p.mouse.up();
+    };
+    await slide(0.3, 0.8, 0, true);
+    await item.locator("[inert]").waitFor({ state: "detached" });
+    check((await item.locator("[aria-expanded=true]").count()) === 0, "Cancelled swipe opened actions");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await slide(0.4, 0.6, 150);
+    check((await item.locator("[aria-expanded=true]").count()) === 0, "Vertical movement opened actions");
+    await slide(0.3, 0.8);
+    await button(item, "Mark unread").waitFor();
+    check(await p.evaluate(() => window.getSelection().toString() === ""), "Gesture selected text");
+    await shot(item, "row-actions");
+    await item.getByText("Design review · Read").click();
+    await button(item, "Mark unread").waitFor({ state: "hidden" });
+    await item.evaluate((el) => (el.dir = "rtl"));
+    await slide(0.3, 0.8);
+    await button(item, "Archive").waitFor();
+    check(await item.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "Actions overflow");
+    await p.setViewportSize({ width: 1650, height: 1024 });
+    await view("bar-chart", "Bar chart");
+    const bar = main.locator("[data-horizontal-bar]").first();
+    const before = (await bar.boundingBox()).height;
+    check(before > 1, "Horizontal bars are visible");
+    await shot(bar.locator("xpath=ancestor::*[@data-slot='bar-chart'][1]"), "bars");
+    await p.locator("#studio-controls").getByRole("combobox", { name: "Bar width" }).click();
+    await shot(p.getByRole("listbox"), "bar-width");
+    await p.getByRole("option", { name: /^--ds-chart-bar-width-xs/ }).click();
+    await p.waitForTimeout(350);
+    check((await bar.boundingBox()).height < before, "Bar width setting (horizontal)");
+    await view("rating", "Rating");
+    await main.getByRole("img", { name: "Average rating 4.5 of 5" }).waitFor();
+    check(!errors.length, errors.join("\n"));
+    return "compound-misc passed";
+  } finally {
+    await ctx.close();
+  }
+}

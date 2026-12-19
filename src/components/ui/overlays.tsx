@@ -184,6 +184,8 @@ function HoverCard({
   side = "top",
   openDelay,
   closeDelay,
+  disabled,
+  arrow,
   ...props
 }: React.PropsWithChildren<
   OpenProps & {
@@ -191,10 +193,13 @@ function HoverCard({
     side?: Side;
     openDelay?: number;
     closeDelay?: number;
+    disabled?: boolean;
+    arrow?: boolean;
   }
 >) {
   const defaults = useComponentClass("Hover card");
   const placement = useLayerPlacement("Hover card");
+  if (disabled) return trigger;
   return (
     <Hover.Root {...props} openDelay={openDelay} closeDelay={closeDelay}>
       <Hover.Trigger asChild>{trigger}</Hover.Trigger>
@@ -204,11 +209,12 @@ function HoverCard({
             tone="floating"
             data-slot="hover-card"
             className={cn(
-              "z-50 max-h-(--radix-hover-card-content-available-height) w-64 max-w-(--radix-hover-card-content-available-width) overflow-auto shadow-menu",
+              "z-50 max-h-(--radix-hover-card-content-available-height) w-64 max-w-(--radix-hover-card-content-available-width) shadow-menu",
               defaults,
             )}
           >
-            {children}
+            <div className="grid min-h-0 gap-[inherit] overflow-auto">{children}</div>
+            {arrow && <Hover.Arrow className="fill-floating" />}
           </Surface>
         </Hover.Content>
       </Hover.Portal>

@@ -12,29 +12,38 @@
             },
             {
               "component": "CardDescription"
+            },
+            {
+              "component": "ControlField",
+              "children": [
+                {
+                  "component": "Switch"
+                }
+              ]
             }
           ]
         },
         {
-          "component": "Form",
+          "component": "CardContent",
           "children": [
             {
-              "component": "CardContent",
+              "component": "Form",
               "children": [
                 {
-                  "component": "DateTimePicker"
+                  "component": "DatePicker"
+                },
+                {
+                  "component": "TimeRangePicker"
+                },
+                {
+                  "component": "DateTimeRangePicker"
                 },
                 {
                   "component": "TextField"
                 },
                 {
                   "component": "FieldMessage"
-                }
-              ]
-            },
-            {
-              "component": "CardFooter",
-              "children": [
+                },
                 {
                   "component": "Button"
                 }

@@ -1,0 +1,25 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-2",
+    "borderRadius": "--ds-radius-lg",
+    "backgroundColor": "--surface",
+    "iconSize": "--ds-icon-size",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    {"component":"DataGrid","children":[{"component":"Table","children":[{"component":"Button"},{"component":"Checkbox"},{"component":"CellSelect"},{"component":"CellSwitch"},{"component":"Spinner"},{"component":"EmptyState"}]},{"component":"ActionBar"},{"component":"Pagination"}]},
+    {"component":"AppLayout","children":[{"component":"Navbar"},{"component":"Sidebar","children":[{"component":"Button"},{"component":"Disclosure"}]},{"component":"Drawer"},{"component":"Surface"},{"component":"Resizable"},{"component":"SplitView"}]},
+    {"component":"FileTree","children":[{"component":"Disclosure"},{"component":"Checkbox"},{"component":"Button"}]},
+    {"component":"ListView","children":[{"component":"ListBox"},{"component":"ActionBar"}]},
+    {"component":"Carousel","children":[{"component":"ButtonGroup"},{"component":"Button"},{"component":"Dialog"}]},
+    {"component":"Kanban","children":[{"component":"Card"},{"component":"InlineSelect"},{"component":"Button"}]},
+    {"component":"Agenda","children":[{"component":"Calendar"},{"component":"Button"},{"component":"Navbar"},{"component":"TimeRangePicker"}]},
+    {"component":"PromptInput","children":[{"component":"PromptSuggestion"},{"component":"ChatAttachment"},{"component":"Button"}]},
+    {"component":"Widget","children":[{"component":"KPI"},{"component":"BarChart"},{"component":"LineChart"},{"component":"AreaChart"},{"component":"ComposedChart"},{"component":"PieChart"},{"component":"RadialChart"},{"component":"RadarChart"},{"component":"ChartTooltip"}]},
+    {"component":"Markdown","children":[{"component":"Typography"},{"component":"Link"},{"component":"Table"},{"component":"Checkbox"},{"component":"Separator"},{"component":"CodeBlock","children":[{"component":"CopyButton"}]}]},
+    {"component":"ChatSource","children":[{"component":"AvatarGroup"},{"component":"Avatar"},{"component":"HoverCard"},{"component":"Disclosure"},{"component":"Link"}]},
+    {"component":"Command"},{"component":"ContextMenu"},{"component":"ItemCardGroup"},{"component":"Stepper"},{"component":"ChatConversation"},{"component":"RichTextEditor"},{"component":"FloatingTOC"}
+  ]
+}

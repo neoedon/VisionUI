@@ -180,6 +180,7 @@ export const formsDocs = {
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Number stepper", "Text field", "Input group"],
     api: [
+      ["decreaseIcon / increaseIcon", "ReactNode", "—"],
       ["value / defaultValue", "number | null", "—"],
       ["onValueChange", "(n: number | null) => void", "—"],
       ["min / max", "number", "—"],
@@ -200,6 +201,11 @@ export const formsDocs = {
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Number field", "Button group", "Slider"],
     api: [
+      ["decreaseIcon / increaseIcon", "ReactNode", "—"],
+      ["format", "Intl.NumberFormatOptions", "—"],
+      ["locale", "string", "—"],
+      ["reversed", "boolean", "false"],
+      ["renderValue", "(value) => ReactNode", "—"],
       ["label", "string", "—"],
       ["value / defaultValue", "number", "Minimum or 0"],
       ["onValueChange", "(n: number) => void", "—"],
@@ -239,6 +245,10 @@ export const formsDocs = {
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Checkbox group", "Button", "Radio button group"],
     api: [
+      ["layout", "list | grid", "list"],
+      ["indicator", "default | hidden | (selected) => ReactNode", "default"],
+      ["options[].icon", "ReactNode", "—"],
+      ["options[].content", "(selected) => ReactNode", "—"],
       ["options", "Choice[]", "—"],
       ["label", "string", "—"],
       ["name", "string", "—"],
@@ -259,6 +269,10 @@ export const formsDocs = {
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Radio group", "Tile group", "Checkbox button group"],
     api: [
+      ["layout", "list | grid", "list"],
+      ["indicator", "default | hidden | (selected) => ReactNode", "default"],
+      ["options[].icon", "ReactNode", "—"],
+      ["options[].content", "(selected) => ReactNode", "—"],
       ["options", "Choice[]", "—"],
       ["label", "string", "—"],
       ["name", "string", "—"],

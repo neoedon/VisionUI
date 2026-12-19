@@ -222,7 +222,8 @@ function Storage({ value, status }: { value: number; status?: React.ComponentPro
 export type Samples = {
   usage: React.ReactNode;
   examples: { label: string; content: React.ReactNode }[];
-  wide?: boolean;
+  // A responsive workspace needs the whole preview to demonstrate its panes.
+  wide?: boolean | "full";
 };
 
 // Only mounted React components are interactive. The documentation snippets are inert text.
@@ -302,6 +303,11 @@ export const componentSamples: Record<ComponentName, Samples> = {
   "Segmented control": {
     wide: true, usage: <ViewControl />, examples: [
       { label: "With icons", content: <ViewControl icons /> },
+      {label:"Expand current label",content:<Tabs defaultValue="grid"><SegmentedList aria-label="Layout mode" ghost separators>
+        <SegmentedTrigger value="grid" expandLabel="Cards"><LayoutGrid/></SegmentedTrigger>
+        <SegmentedTrigger value="list" expandLabel="Rows"><List/></SegmentedTrigger>
+        <SegmentedTrigger value="calendar" disabled expandLabel="Calendar"><Calendar/></SegmentedTrigger>
+      </SegmentedList></Tabs>},
       { label: "Time range", content: <Tabs defaultValue="Week"><SegmentedList aria-label="Range">{["Day", "Week", "Month"].map((v) => <SegmentedTrigger key={v} value={v}>{v}</SegmentedTrigger>)}</SegmentedList></Tabs> },
     ],
   },

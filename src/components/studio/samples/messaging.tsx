@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { ImagePlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { Samples } from "../component-samples";
 import { CopyButton } from "@/components/ui/copy-button";
 import { CodeBlock, Markdown, RichTextEditor } from "@/components/ui/writing";
@@ -41,7 +43,68 @@ const models = [
 ];
 const message = { id: "a", author: "Jules", text: "Can we move the review to **Friday**?" };
 const messages = [message, { id: "b", author: "You", outgoing: true, text: "Friday at ten works." }];
+const history = [
+  "Have you had a chance to review the new calendar?",
+  "Yes. I booked a session that crosses midnight.",
+  "Did it show up on both days?",
+  "It did. The end time is clear now.",
+  "Can you also check the room availability?",
+  "Studio B is open until noon.",
+  "Could we invite the research team?",
+  "Sure. I sent them the agenda and the booking link.",
+].map((text, index) => ({ ...messages[index % 2], id: String(index), text }));
 const threads = messages.map((m) => ({ id: m.id, title: m.author, preview: m.text }));
+function EditDocument() {
+  const [doc, update] = React.useState<import("@tiptap/react").JSONContent>({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "Select a few words to format them." }] }],
+  });
+  return (
+    <Surface>
+      <RichTextEditor
+        label="Visual notes"
+        mode="rich"
+        value={doc}
+        onValueChange={update}
+        maxLength={280}
+        showCount
+        placeholder="Write a note…"
+      />
+      <CopyButton text={JSON.stringify(doc, null, 2)} label="Copy document JSON" mode="outline" variant="neutral" />
+    </Surface>
+  );
+}
+function QueueDemo() {
+  const [busy, run] = React.useState(true);
+  const [out, send] = React.useState<string[]>([]);
+  return (
+    <Surface>
+      <PromptInput
+        label="Follow-up"
+        queue
+        busy={busy}
+        onStop={() => run(false)}
+        compact
+        tokens={["@Project", "@Calendar"]}
+        suggestions={["Summarize the review", "List the next steps"]}
+        onSend={({ text, tokens, files }) =>
+          send((prev) => [
+            ...prev,
+            [...(tokens ?? []), text, ...files.map((file) => file.name)].filter(Boolean).join(" "),
+          ])
+        }
+      />
+      <Button type="button" mode="outline" size="small" variant="neutral" onClick={() => run(!busy)}>
+        {busy ? "Finish current run" : "Start another run"}
+      </Button>
+      {out.map((text, i) => (
+        <Typography key={i} role="status">
+          {text}
+        </Typography>
+      ))}
+    </Surface>
+  );
+}
 function Composer({ fail = false }: { fail?: boolean }) {
   const [result, set] = React.useState("");
   return (
@@ -56,15 +119,18 @@ function Composer({ fail = false }: { fail?: boolean }) {
     </Surface>
   );
 }
-function Files({ limited = false }: { limited?: boolean }) {
+function Files({ limited = false, photos = false }: { limited?: boolean; photos?: boolean }) {
   const [files, set] = React.useState<File[]>([]);
   return (
     <Surface>
       <DropZone
-        label={limited ? "Choose a PNG" : "Add files"}
+        label={photos ? "Add up to three images" : limited ? "Choose a PNG" : "Add files"}
+        icon={photos ? <ImagePlus /> : undefined}
+        maxBytes={photos ? 1024 * 1024 : undefined}
+        maxFiles={photos ? 3 : undefined}
         multiple={!limited}
         onFiles={set}
-        accept={limited ? "image/png" : undefined}
+        accept={photos ? "image/*" : limited ? "image/png" : undefined}
       />
       {files.map((f, i) => (
         <ChatAttachment key={i} name={f.name} size={f.size} onRemove={() => set(files.filter((_, j) => j !== i))} />
@@ -78,6 +144,39 @@ function Suggest({ emoji = false }: { emoji?: boolean }) {
     <Surface>
       {emoji ? <EmojiPicker onSelect={set} /> : <PromptSuggestion text="Summarize the brief" onSelect={set} />}
       <Typography role="status">{result || "Choose an option"}</Typography>
+    </Surface>
+  );
+}
+function TraceDemo() {
+  const [step, next] = React.useState(0);
+  const [running, run] = React.useState(false);
+  React.useEffect(() => {
+    if (!running || step >= steps.length) return;
+    const timer = setTimeout(() => next(step + 1), 1200);
+    return () => clearTimeout(timer);
+  }, [step, running]);
+  const ended = step >= steps.length;
+  return (
+    <Surface>
+      <ChainOfThought
+        label="Live activity"
+        streaming
+        steps={steps
+          .slice(0, step + 1)
+          .map((item, i) => ({ ...item, state: i < step ? "done" : running ? "running" : "waiting" }))}
+      />
+      <Button
+        size="small"
+        variant="neutral"
+        mode="outline"
+        type="button"
+        onClick={() => {
+          if (ended) next(0);
+          run(ended || !running);
+        }}
+      >
+        {ended ? "Replay" : running ? "Pause activity" : "Start activity"}
+      </Button>
     </Surface>
   );
 }
@@ -95,6 +194,24 @@ function Retry() {
 function StopLoader() {
   const [stopped, set] = React.useState(false);
   return stopped ? <Typography>Stopped</Typography> : <ChatLoader onStop={() => set(true)} />;
+}
+
+function StreamingDocument() {
+  const parts = [
+    "### Review checklist\n\n- [x] Test both themes\n- [ ] Review the release notes",
+    "| Step | Owner |\n| --- | --- |\n| Layout | Mina |\n| Copy | Alex |",
+    "\u0060\u0060\u0060ts\nconst ready = true\n\u0060\u0060\u0060",
+  ];
+  const [count, advance] = React.useState(1);
+  const more = count < parts.length;
+  return (
+    <>
+      <Markdown streaming={more}>{parts.slice(0, count).join("\n\n")}</Markdown>
+      <Button type="button" variant="neutral" mode="outline" size="small" onClick={() => advance(more ? count + 1 : 1)}>
+        {more ? "Append block" : "Restart"}
+      </Button>
+    </>
+  );
 }
 
 export const messagingSamples = {
@@ -117,6 +234,7 @@ export const messagingSamples = {
     wide: true,
     usage: <Markdown>{"## Schedule\n- **Friday**\n- _Monday_"}</Markdown>,
     examples: [
+      { label: "Streaming blocks", content: <StreamingDocument /> },
       { label: "Quoted text", content: <Markdown>{"> Review on Friday\n[See agenda](#pages/schedule)"}</Markdown> },
     ],
   },
@@ -124,18 +242,30 @@ export const messagingSamples = {
     wide: true,
     usage: <RichTextEditor label="Notes" defaultValue="Review the draft" />,
     examples: [
+      { label: "Visual editing and selection menu", content: <EditDocument /> },
+      {
+        label: "Character limit",
+        content: <RichTextEditor label="Summary" placeholder="Add a summary" maxLength={140} showCount />,
+      },
       { label: "Read only", content: <RichTextEditor label="Notes" defaultValue="This is **ready**" readOnly /> },
     ],
   },
   "Drop zone": {
     wide: true,
     usage: <Files />,
-    examples: [{ label: "One PNG", content: <Files limited /> }],
+    examples: [
+      { label: "One PNG", content: <Files limited /> },
+      { label: "Images up to 1 MB each", content: <Files photos /> },
+      { label: "Disabled", content: <DropZone disabled onFiles={() => {}} /> },
+    ],
   },
   "Prompt input": {
     wide: true,
     usage: <Composer />,
-    examples: [{ label: "Retry with the original draft", content: <Composer fail /> }],
+    examples: [
+      { label: "Queue follow-ups with context", content: <QueueDemo /> },
+      { label: "Retry with the original draft", content: <Composer fail /> },
+    ],
   },
   "Prompt suggestion": {
     wide: true,
@@ -155,7 +285,10 @@ export const messagingSamples = {
   "Emoji reaction button": {
     wide: true,
     usage: <EmojiReactionButton emoji="👍" count={3} />,
-    examples: [{ label: "Already reacted", content: <EmojiReactionButton emoji="🎉" count={2} defaultPressed /> }],
+    examples: [
+      { label: "Read only", content: <EmojiReactionButton emoji="🙌" count={12} readOnly /> },
+      { label: "Already reacted", content: <EmojiReactionButton emoji="🎉" count={2} defaultPressed /> },
+    ],
   },
   "Chat attachment": {
     wide: true,
@@ -169,6 +302,24 @@ export const messagingSamples = {
       {
         label: "With context",
         content: <ChatSource title="Button" description="Variants and states" href="#components/button" />,
+      },
+      {
+        label: "Grouped references",
+        content: (
+          <ChatSource
+            title="Design references"
+            sources={[
+              { title: "Brand guide", sourceType: "document", description: "Local document" },
+              {
+                title: "Type scale",
+                description: "Headings and body text",
+                href: "#foundations/typography",
+                enablePreview: true,
+              },
+              { title: "Color tokens", href: "#foundations/color" },
+            ]}
+          />
+        ),
       },
     ],
   },
@@ -186,23 +337,65 @@ export const messagingSamples = {
     wide: true,
     usage: <ChatMessage {...message} />,
     examples: [
-      { label: "Reply with receipt", content: <ChatMessage author="Alex" time="09:42" text="I’ll check the repair status." outgoing reply={{ receipt:"Read", labels:{copy:"Copy message",quote:"Quote"} }}/> },
+      {
+        label: "Reply with receipt",
+        content: (
+          <ChatMessage
+            author="Alex"
+            time="09:42"
+            text="I’ll check the repair status."
+            outgoing
+            reply={{ receipt: "Read", labels: { copy: "Copy message", quote: "Quote" } }}
+          />
+        ),
+      },
       { label: "Outgoing with file", content: <ChatMessage {...messages[1]} files={[{ name: "Review.pdf" }]} /> },
     ],
   },
   "Chat list view": {
     wide: true,
     usage: <ChatListView threads={threads} defaultValue="b" />,
-    examples: [{ label: "No results", content: <ChatListView threads={[]} /> },
-      { label:"Service queue", content:<ChatListView queue={{empty:"No conversations",unreadLabel:"Unread"}} defaultValue="a" threads={[
-        {id:"a",title:"Mina Chen",time:"09:42",unread:2,preview:"Can I pair both devices?",detail:"App · Open",owner:"Alex"},
-        {id:"b",title:"Jacob Zhou",time:"09:37",preview:"Checking my repair status",detail:"App · Waiting",wait:"5 min"}
-      ]}/> }],
+    examples: [
+      { label: "Compact", content: <ChatListView compact threads={threads} searchable={false} /> },
+      { label: "No results", content: <ChatListView threads={[]} /> },
+      {
+        label: "Service queue",
+        content: (
+          <ChatListView
+            queue={{ empty: "No conversations", unreadLabel: "Unread" }}
+            defaultValue="a"
+            threads={[
+              {
+                id: "a",
+                title: "Mina Chen",
+                time: "09:42",
+                unread: 2,
+                preview: "Can I pair both devices?",
+                detail: "App · Open",
+                owner: "Alex",
+              },
+              {
+                id: "b",
+                title: "Jacob Zhou",
+                time: "09:37",
+                preview: "Checking my repair status",
+                detail: "App · Waiting",
+                wait: "5 min",
+              },
+            ]}
+          />
+        ),
+      },
+    ],
   },
   "Chat conversation": {
     wide: true,
     usage: <ChatConversation messages={messages} />,
     examples: [
+      {
+        label: "Scroll up to read earlier messages",
+        content: <ChatConversation label="Booking discussion" messages={history} jumpToLatest />,
+      },
       { label: "Waiting for a reply", content: <ChatConversation messages={messages} busy /> },
       { label: "Empty", content: <ChatConversation messages={[]} /> },
     ],
@@ -225,7 +418,10 @@ export const messagingSamples = {
   "Chain of thought": {
     wide: true,
     usage: <ChainOfThought steps={steps} />,
-    examples: [{ label: "Complete", content: <ChainOfThought steps={done} /> }],
+    examples: [
+      { label: "Live updates", content: <TraceDemo /> },
+      { label: "Complete", content: <ChainOfThought steps={done} /> },
+    ],
   },
   Reasoning: {
     wide: true,
@@ -244,7 +440,23 @@ export const messagingSamples = {
   "Chat tool": {
     wide: true,
     usage: <ChatTool name="Check draft" state="running" />,
-    examples: [{ label: "Recover after failure", content: <Retry /> }],
+    examples: [
+      {
+        label: "Request permission",
+        content: (
+          <ChatTool
+            name="Publish draft"
+            state="waiting"
+            approval={{
+              title: "Publish now?",
+              description: "Review the draft before publishing.",
+              onDecision: () => {},
+            }}
+          />
+        ),
+      },
+      { label: "Recover after failure", content: <Retry /> },
+    ],
   },
   "Approval card": {
     wide: true,

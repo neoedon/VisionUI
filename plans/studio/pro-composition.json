@@ -1,0 +1,45 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-3",
+    "padding": "--ds-space-2",
+    "borderRadius": "--ds-radius-lg",
+    "backgroundColor": "--surface",
+    "iconSize": "--ds-icon-size",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    { "component": "Form", "children": [
+      { "component": "Label" },
+      { "component": "Select", "children": [
+        { "component": "SelectTrigger", "children": [{ "component": "SelectValue" }] },
+        { "component": "SelectContent", "children": [
+          { "component": "SelectGroup", "children": [{ "component": "SelectLabel" }, { "component": "SelectItem" }] }
+        ] }
+      ] },
+      { "component": "Description" },
+      { "component": "FieldError" }
+    ] },
+    { "component": "InlineSelect", "children": [
+      { "component": "Popover", "children": [
+        { "component": "PopoverTrigger", "children": [{ "component": "Button" }] },
+        { "component": "PopoverContent", "children": [{ "component": "ListBox" }] }
+      ] },
+      { "component": "Input" }
+    ] },
+    { "component": "DataGrid", "children": [
+      { "component": "Table" }, { "component": "ActionBar", "children": [{ "component": "Button" }] }
+    ] },
+    { "component": "ChatConversation", "children": [
+      { "component": "ChatMessage" }, { "component": "Button" }
+    ] },
+    { "component": "DateRangePicker" },
+    { "component": "TimePicker" },
+    { "component": "TimePicker" },
+    { "component": "AppLayout", "children": [
+      { "component": "Navbar" }, { "component": "Sidebar" },
+      { "component": "SplitView", "children": [{ "component": "Resizable" }] },
+      { "component": "ItemCardGroup", "children": [{ "component": "ItemCard" }] }
+    ] }
+  ]
+}

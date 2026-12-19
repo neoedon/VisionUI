@@ -5,12 +5,15 @@ import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useControlState } from "@/lib/control-state";
 import { Button } from "./button";
+import { NumberValue } from "./metrics";
 import { ButtonGroup } from "./button-group";
 import { useComponentClass } from "./component-defaults";
 import { TextField } from "./field-controls";
 import { useFormReset } from "./form";
 
 type Numeric = {
+  decreaseIcon?: React.ReactNode;
+  increaseIcon?: React.ReactNode;
   label: string;
   min?: number;
   max?: number;
@@ -50,7 +53,7 @@ function actions(value: number | null, change: (next: number) => void, options: 
         disabled={options.disabled || options.readOnly || value === next}
         onClick={() => change(next)}
       >
-        {delta < 0 ? <Minus /> : <Plus />}
+        {delta < 0 ? (options.decreaseIcon ?? <Minus />) : (options.increaseIcon ?? <Plus />)}
       </Button>
     );
   };
@@ -157,8 +160,16 @@ function NumberStepper({
   value,
   defaultValue,
   onValueChange,
+  reversed,
+  format,
+  locale,
+  renderValue,
   ...options
 }: Numeric & {
+  reversed?: boolean;
+  format?: Intl.NumberFormatOptions;
+  locale?: string;
+  renderValue?: (v: number) => React.ReactNode;
   value?: number;
   defaultValue?: number;
   onValueChange?: (value: number) => void;
@@ -173,16 +184,16 @@ function NumberStepper({
   });
   return (
     <ButtonGroup aria-label={options.label} className="items-center">
-      {less}
+      {reversed ? more : less}
       <output
         data-slot="number-stepper"
         ref={ref}
         aria-label={options.label}
         className={cn("text-ui-sm text-fg tabular-nums", defaults)}
       >
-        {number}
+        {renderValue ? renderValue(number) : <NumberValue value={number} format={format} locale={locale} />}
       </output>
-      {more}
+      {reversed ? less : more}
     </ButtonGroup>
   );
 }

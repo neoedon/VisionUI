@@ -27,7 +27,7 @@ async (current) => {
     const pages = await names("Pages");
     await go("components/all-components");
     const [, ...components] = await names("Components");
-    if (components.length < 183 || patterns.length < 15 || pages.length < 11) throw Error("Incomplete navigation");
+    if (components.length < 186 || patterns.length < 15 || pages.length < 11) throw Error("Incomplete navigation");
     const counts = [components.length, patterns.length, pages.length];
     const routes = { components: ["All components", ...components], patterns, pages };
     await go("pages/customer-support");
@@ -53,12 +53,15 @@ async (current) => {
           "Surface",
           "Status badge",
           "Color field",
+          "Native select",
           "Calendar",
           "Range calendar",
           "Date picker",
           "Date range picker",
           "Time picker",
+          "Time range picker",
           "Date and time picker",
+          "Date and time range picker",
           "Agenda",
           "Popover",
           "Card",

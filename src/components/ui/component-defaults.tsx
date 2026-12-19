@@ -29,6 +29,10 @@ export function useComponentClass(part: keyof React.ContextType<typeof Classes>)
   return React.useContext(Classes)[part];
 }
 
+export function useComponentSettings(name: keyof ComponentSettings) {
+  return React.useContext(Settings)[name];
+}
+
 export function useComponentVariables() {
   return React.useContext(Variables);
 }

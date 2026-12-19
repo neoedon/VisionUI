@@ -2,11 +2,18 @@
 
 import * as React from "react";
 import { ArrowLeft, ArrowRight, CalendarPlus, Settings } from "lucide-react";
-import { Agenda } from "@/components/ui/agenda";
+import { Agenda, type AgendaEntry } from "@/components/ui/agenda";
 import { Button } from "@/components/ui/button";
 import { Calendar, RangeCalendar } from "@/components/ui/calendar";
 import { DateField, TimeField } from "@/components/ui/date-field";
-import { DatePicker, DateRangePicker, DateTimePicker, TimePicker } from "@/components/ui/date-picker";
+import {
+  DatePicker,
+  DateRangePicker,
+  DateTimePicker,
+  DateTimeRangePicker,
+  TimePicker,
+  TimeRangePicker,
+} from "@/components/ui/date-picker";
 import { FieldMessage, Label } from "@/components/ui/label";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -16,8 +23,41 @@ import { sessionExamples } from "../scheduling";
 
 const focus = "2028-02-24";
 const span = { start: "2028-02-24", end: "2028-02-28" };
+const hours = { start: "09:00", end: "10:30" };
+const overnight = { start: { date: focus, time: "22:00" }, end: { date: "2028-02-25", time: "01:30" } };
 const markers = { "2028-02-16": "Team lunch", "2028-02-24": "Design critique", "2028-02-29": "Release" };
 const weekend = (day: string) => [0, 6].includes(asUTC(day).getUTCDay());
+
+function Planner() {
+  const [items, set] = React.useState<AgendaEntry[]>([
+    { id: "all", date: focus, time: "00:00", title: "Launch day", allDay: true },
+    { id: "design", date: focus, time: "10:00", title: "Design review", end: { date: focus, time: "10:30" } },
+  ]);
+  const [id, select] = React.useState("");
+  const replace = (event: AgendaEntry) => set((prev) => prev.map((item) => (item.id === event.id ? event : item)));
+  const revision = React.useRef(0);
+  return (
+    <Agenda
+      defaultValue={focus}
+      defaultView="day"
+      views={["day", "week", "month", "list"]}
+      items={items}
+      startHour={9}
+      endHour={18}
+      slotDuration={30}
+      onEventSelect={(event) => select(event.id)}
+      selectedEventId={id}
+      onEventCreate={({ start, end }) => {
+        const next = { ...start, id: String(++revision.current), title: "Session " + revision.current, end };
+        set((prev) => [...prev, next]);
+        select(next.id);
+      }}
+      onEventMove={replace}
+      onEventResize={replace}
+      onRemove={(key) => set((prev) => prev.filter((e) => e.id !== key))}
+    />
+  );
+}
 
 function ControlledCalendar() {
   const [date, select] = React.useState(focus);
@@ -165,6 +205,7 @@ export const temporalSamples = {
     wide: true,
     usage: <DatePicker label="Delivery date" defaultValue={focus} />,
     examples: [
+      { label: "Start and end dates with times", content: <DateTimeRangePicker defaultValue={overnight} /> },
       {
         label: "Weekdays only",
         content: (
@@ -189,6 +230,7 @@ export const temporalSamples = {
     usage: <DateRangePicker label="Stay" defaultValue={span} />,
     examples: [
       { label: "Two months · cancel with Escape", content: <DateRangePicker months={2} defaultFocusedDate={focus} /> },
+      { label: "Dates with start and end times", content: <DateTimeRangePicker defaultValue={overnight} /> },
       {
         label: "Business days only",
         content: <DateRangePicker label="Sprint" unavailable={weekend} defaultFocusedDate={focus} />,
@@ -201,11 +243,43 @@ export const temporalSamples = {
     wide: true,
     usage: <TimePicker label="Check-in" defaultValue="14:30" />,
     examples: [
+      { label: "Start and end on the same day", content: <TimeRangePicker defaultValue={hours} /> },
       {
         label: "Half-hour intervals",
         content: <TimePicker defaultValue="12:00" minuteStep={30} min="09:30" max="17:00" />,
       },
       { label: "Disabled", content: <TimePicker disabled defaultValue="09:00" /> },
+    ],
+  },
+  "Time range picker": {
+    wide: true,
+    usage: <TimeRangePicker defaultValue={hours} />,
+    examples: [
+      {
+        label: "Business hours · 30-minute steps",
+        content: <TimeRangePicker min="09:00" max="18:00" minuteStep={30} />,
+      },
+      { label: "Finish after the start", content: <TimeRangePicker defaultValue={{ start: "12:00", end: "11:30" }} /> },
+      { label: "Read-only", content: <TimeRangePicker readOnly defaultValue={hours} /> },
+    ],
+  },
+  "Date and time range picker": {
+    wide: true,
+    usage: <DateTimeRangePicker defaultValue={overnight} />,
+    examples: [
+      {
+        label: "Same day",
+        content: (
+          <DateTimeRangePicker
+            defaultValue={{ start: { date: focus, time: hours.start }, end: { date: focus, time: hours.end } }}
+          />
+        ),
+      },
+      {
+        label: "Weekdays only",
+        content: <DateTimeRangePicker unavailable={weekend} defaultFocusedDate={focus} minuteStep={5} />,
+      },
+      { label: "Disabled", content: <DateTimeRangePicker disabled defaultValue={overnight} /> },
     ],
   },
   "Date and time picker": {
@@ -220,9 +294,10 @@ export const temporalSamples = {
     ],
   },
   Agenda: {
-    wide: true,
+    wide: "full",
     usage: <Agenda defaultValue={focus} items={sessionExamples} />,
     examples: [
+      { label: "Drag to book, move or resize", content: <Planner /> },
       { label: "Remove sessions", content: <EditableAgenda /> },
       { label: "Empty day", content: <Agenda defaultValue="2028-02-26" items={sessionExamples} /> },
       {

@@ -274,6 +274,19 @@ export const formsSamples = {
   "Number stepper": {
     usage: <NumberStepper label="Copies" min={1} max={8} defaultValue={2} />,
     examples: [
+      {
+        label: "Reversed with currency",
+        content: (
+          <NumberStepper
+            label="Budget"
+            defaultValue={250}
+            min={0}
+            step={25}
+            reversed
+            format={{ style: "currency", currency: "USD" }}
+          />
+        ),
+      },
       { label: "Fractional steps", content: <NumberStepper label="Weight" step={0.1} min={0} /> },
       { label: "Disabled", content: <NumberStepper label="Quantity" disabled defaultValue={1} /> },
     ],
@@ -294,6 +307,21 @@ export const formsSamples = {
     usage: <CheckboxButtonGroup label="Permissions" options={tools} defaultValue={["read"]} max={2} />,
     examples: [
       {
+        label: "Icon cards",
+        content: (
+          <CheckboxButtonGroup
+            label="Project tools"
+            layout="grid"
+            indicator="hidden"
+            defaultValue={["read"]}
+            options={[
+              { label: "View", value: "read", icon: <Eye /> },
+              { label: "Copy", value: "copy", icon: <Copy /> },
+            ]}
+          />
+        ),
+      },
+      {
         label: "With descriptions and bulk selection",
         content: <CheckboxButtonGroup label="Notifications" options={channels} selectAll />,
       },
@@ -303,6 +331,22 @@ export const formsSamples = {
     wide: true,
     usage: <RadioButtonGroup label="Contact method" options={channels} defaultValue="mail" />,
     examples: [
+      {
+        label: "Plan comparison",
+        content: (
+          <RadioButtonGroup
+            layout="grid"
+            indicator={(checked) => (checked ? <Check /> : <Star />)}
+            label="Subscription"
+            defaultValue="Starter"
+            options={["Starter", "Team"].map((label) => ({
+              label,
+              value: label,
+              content: (selected) => (selected ? label + " · Selected" : label),
+            }))}
+          />
+        ),
+      },
       { label: "Locked", content: <RadioButtonGroup label="Action" options={tools} defaultValue="read" disabled /> },
     ],
   },

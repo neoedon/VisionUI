@@ -235,6 +235,7 @@ export const fields = {
   "Autocomplete": [gap],
   "Command": [gap],
   "Inline select": [horizontalPadding],
+  "Native select": [gap, padding, radius, background],
   "Color area": [swatchBorder],
   "Color slider": [horizontalPadding],
   "Color swatch": [radius, swatchBorder],
@@ -319,7 +320,9 @@ export const fields = {
   "Date picker": [background, padding, radius],
   "Date range picker": [gap, padding, radius, background],
   "Time picker": [background, padding, radius],
+  "Time range picker": [gap, padding, radius, background],
   "Date and time picker": [gap, padding, radius, background],
+  "Date and time range picker": [gap, padding, radius, background],
   Agenda: [gap, padding, radius, background],
 };
 

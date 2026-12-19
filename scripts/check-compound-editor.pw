@@ -1,0 +1,66 @@
+async (current) => {
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1650, height: 1024 } });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6500);
+  const main = p.locator("main"),
+    button = (el, name) => el.getByRole("button", { name, exact: true });
+  const check = (ok, msg) => {
+    if (!ok) throw Error(msg);
+  };
+  const view = async (slug, title) => {
+    await p.goto("http://127.0.0.1:3000/#components/" + slug, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: title, exact: true }).first().waitFor({ timeout: 30000 });
+  };
+  const key = (el, key) => el.press(key);
+  const shot = async (el, name) =>
+    el.screenshot({ path: "output/playwright/compound/" + name + ".png", timeout: 25000, animations: "disabled" });
+  try {
+    await view("rich-text-editor", "Rich text editor");
+    const edit = main.getByRole("textbox", { name: "Visual notes" });
+    await edit.waitFor({ timeout: 30000 });
+    await edit.fill("Ready for review");
+    await edit.press("ControlOrMeta+a");
+    const menu = p.getByRole("toolbar", { name: "Selection tools" });
+    await button(menu, "Bold").waitFor();
+    await shot(menu, "selection");
+    await button(menu, "Bold").click();
+    await edit.locator("strong").getByText("Ready for review").waitFor();
+    const toolbar = main.getByRole("toolbar", { name: "Document tools" });
+    await edit.press("ArrowRight");
+    await button(toolbar, "Undo edit").click();
+    await edit.locator("strong").waitFor({ state: "detached" });
+    await button(toolbar, "Redo edit").click();
+    await edit.locator("strong").waitFor();
+    await main.getByText("16 / 280 characters").waitFor();
+    await shot(edit.locator("xpath=ancestor::*[@data-slot='rich-text-editor'][1]"), "document");
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (t) => (window.__copied = t) },
+      }),
+    );
+    await button(main, "Copy document JSON").click();
+    const doc = await p.evaluate(() => JSON.parse(window.__copied));
+    check(doc.type === "doc" && doc.content[0].content[0].marks[0].type === "bold", "Structured content");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await edit.fill("Type a selection");
+    await edit.press("ControlOrMeta+a");
+    await button(menu, "Italic").waitFor();
+    await button(menu, "Italic").click();
+    await edit.locator("em").waitFor();
+    await edit.press("ArrowRight");
+    await edit.press("ControlOrMeta+a");
+    await p.keyboard.insertText("a".repeat(301));
+    check((await edit.innerText()).length <= 280, "Character limit");
+    check(await main.evaluate((n) => n.scrollWidth <= n.clientWidth + 1), "Narrow editor");
+    check(!errors.length, errors.join("\n"));
+    return "compound-editor passed";
+  } finally {
+    await ctx.close();
+  }
+}

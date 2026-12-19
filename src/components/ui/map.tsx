@@ -13,12 +13,19 @@ import { EmptyState } from "./surface";
 import { TooltipProvider } from "./tooltip";
 
 type Coordinate = readonly [longitude: number, latitude: number];
-type MapMarker = { point: Coordinate; value: string; label: string; detail?: string };
+type MapCamera = { x: number; y: number; zoom: number };
+type MapMarker = { icon?: React.ReactNode; point: Coordinate; value: string; label: string; detail?: string };
 type MapLayer = { kind: "park" | "water" | "block" | "street" | "route"; points: readonly Coordinate[] };
 type MapProps = {
   label: string;
   markers: readonly MapMarker[];
   layers?: readonly MapLayer[];
+  camera?: MapCamera;
+  defaultCamera?: MapCamera;
+  onCameraChange?: (camera: MapCamera) => void;
+  onMarkerMove?: (value: string, point: Coordinate) => void;
+  heatmap?: readonly { point: Coordinate; weight: number }[];
+  renderDetails?: (marker: MapMarker) => React.ReactNode;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -57,16 +64,39 @@ function projection(anchor: number, points: Coordinate[], width: number, height:
     bottom > top ? height / (bottom - top) : Infinity,
   );
   const scale = Number.isFinite(fit) ? fit * 0.76 : 1;
-  return (point: Coordinate) => {
+  const forward = (point: Coordinate) => {
     const { x, y } = project(point);
     return { x: (x - (right + left) / 2) * scale, y: (y - (top + bottom) / 2) * scale };
   };
+  const inverse = (x: number, y: number): Coordinate => {
+    const lon = anchor + (x / scale + (right + left) / 2) / radians;
+    const lat = Math.atan(Math.sinh(-(y / scale + (top + bottom) / 2))) / radians;
+    return [(((lon % 360) + 540) % 360) - 180, lat];
+  };
+  return { forward, inverse };
 }
 
-function MapView({ label, markers, layers = [], value, defaultValue, onValueChange }: MapProps) {
+function MapView({
+  label,
+  markers,
+  layers = [],
+  value,
+  defaultValue,
+  onValueChange,
+  camera: controlled,
+  defaultCamera = home,
+  onCameraChange,
+  onMarkerMove,
+  heatmap = [],
+  renderDetails,
+}: MapProps) {
   const defaults = useComponentClass("Map");
   const [selected, select] = useControlState(value, defaultValue ?? "", onValueChange);
-  const [camera, move] = React.useState(home);
+  const [camera, move] = useControlState(controlled, defaultCamera, onCameraChange);
+  const [preview, stage] = React.useState<{ id: string; x: number; y: number } | null>(null);
+  const handle = React.useRef<{ id: number; dx: number; dy: number } | null>(null);
+  const moved = React.useRef(false);
+  const heat = React.useId();
   const drag = React.useRef<{ id: number; x: number; y: number } | null>(null);
   const instructions = React.useId();
   const viewport = React.useRef<HTMLDivElement>(null);
@@ -87,9 +117,10 @@ function MapView({ label, markers, layers = [], value, defaultValue, onValueChan
   const current = stops.find((m) => m.value === selected) ?? stops[0];
   const paths = layers.filter((l) => l.points.length > 1 && l.points.every(valid));
   const { width, height } = size;
-  const project = projection(
+  const spots = heatmap.filter(({ weight, point }) => valid(point) && weight > 0 && Number.isFinite(weight));
+  const { forward: project, inverse } = projection(
     stops[0].point[0],
-    [...stops.map((m) => m.point), ...paths.flatMap((l) => l.points)],
+    [...stops.map((m) => m.point), ...paths.flatMap((l) => l.points), ...spots.map((s) => s.point)],
     width,
     height,
   );
@@ -98,6 +129,19 @@ function MapView({ label, markers, layers = [], value, defaultValue, onValueChan
     const p = project(point);
     return { x: width / 2 + (p.x - camera.x * width) * zoom, y: height / 2 + (p.y - camera.y * height) * zoom };
   };
+  const within = (x: number, y: number) => ({
+    x: Math.min(width, Math.max(0, x)),
+    y: Math.min(height, Math.max(0, y)),
+  });
+  function place(id: string, x: number, y: number) {
+    if (!onMarkerMove) return;
+    const p = within(x, y);
+    onMarkerMove(
+      id,
+      inverse((p.x - width / 2) / zoom + camera.x * width, (p.y - height / 2) / zoom + camera.y * height),
+    );
+    select(id);
+  }
   function choose(id: string) {
     const marker = stops.find((m) => m.value === id);
     if (!marker) return;
@@ -108,12 +152,12 @@ function MapView({ label, markers, layers = [], value, defaultValue, onValueChan
     }
   }
   function magnify(step: number) {
-    move((prev) => ({ ...prev, zoom: Math.max(0, Math.min(5, prev.zoom + step)) }));
+    move({ ...camera, zoom: Math.max(0, Math.min(5, camera.zoom + step)) });
   }
   function pan(dx: number, dy: number) {
     if (!width || !height) return;
     const limit = (v: number) => Math.max(-0.5, Math.min(0.5, v));
-    move((prev) => ({ ...prev, x: limit(prev.x + dx / (width * zoom)), y: limit(prev.y + dy / (height * zoom)) }));
+    move({ ...camera, x: limit(camera.x + dx / (width * zoom)), y: limit(camera.y + dy / (height * zoom)) });
   }
   return (
     <TooltipProvider>
@@ -178,6 +222,7 @@ function MapView({ label, markers, layers = [], value, defaultValue, onValueChan
         >
           <span id={instructions} className="sr-only">
             Drag or use arrow keys to pan. Use plus and minus to zoom and Home to fit.
+            {onMarkerMove && " Drag a marker or focus it and use the arrow keys to move it."}
           </span>
           <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden>
             {paths.map(({ points, kind }, i) => {
@@ -199,9 +244,33 @@ function MapView({ label, markers, layers = [], value, defaultValue, onValueChan
                 />
               );
             })}
+            {spots.length > 0 && (
+              <>
+                <defs>
+                  <radialGradient id={heat} className="text-info-fg">
+                    <stop stopColor="currentColor" />
+                    <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+                  </radialGradient>
+                </defs>
+                {spots.map(({ point, weight }, i) => {
+                  const p = position(point);
+                  return (
+                    <circle
+                      data-layer="heat"
+                      key={i}
+                      cx={p.x}
+                      cy={p.y}
+                      r={(Math.min(width, height) * Math.sqrt(weight)) / 4}
+                      opacity={Math.min(1, weight)}
+                      fill={"url(#" + heat + ")"}
+                    />
+                  );
+                })}
+              </>
+            )}
           </svg>
           {stops.map((marker) => {
-            const { x, y } = position(marker.point);
+            const { x, y } = preview?.id === marker.value ? preview : position(marker.point);
             if (!width || !height || x < 0 || x > width || y < 0 || y > height) return null;
             const active = marker.value === current.value;
             return (
@@ -219,9 +288,53 @@ function MapView({ label, markers, layers = [], value, defaultValue, onValueChan
                   aria-pressed={active}
                   aria-label={marker.label}
                   tooltip={marker.label}
-                  onClick={() => choose(marker.value)}
+                  aria-describedby={onMarkerMove ? instructions : undefined}
+                  onPointerDown={(e) => {
+                    if (!onMarkerMove || !e.isPrimary || e.button !== 0) return;
+                    moved.current = false;
+                    handle.current = { id: e.pointerId, dx: x - e.clientX, dy: y - e.clientY };
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  }}
+                  onPointerMove={(e) => {
+                    const h = handle.current;
+                    if (!h || h.id !== e.pointerId) return;
+                    const point = within(h.dx + e.clientX, h.dy + e.clientY);
+                    if (!moved.current && point.x === x && point.y === y) return;
+                    moved.current = true;
+                    stage({ id: marker.value, ...point });
+                  }}
+                  onPointerUp={(e) => {
+                    const h = handle.current;
+                    if (!h || h.id !== e.pointerId) return;
+                    if (moved.current) place(marker.value, h.dx + e.clientX, h.dy + e.clientY);
+                    stage(null);
+                    handle.current = null;
+                  }}
+                  onLostPointerCapture={() => {
+                    stage(null);
+                    handle.current = null;
+                  }}
+                  onKeyDown={(e) => {
+                    if (!onMarkerMove) return;
+                    if (e.key === "Escape") {
+                      handle.current = null;
+                      stage(null);
+                      return;
+                    }
+                    const delta = e.shiftKey ? 10 : 1;
+                    const dx = e.key === "ArrowRight" ? delta : e.key === "ArrowLeft" ? -delta : 0;
+                    const dy = e.key === "ArrowDown" ? delta : e.key === "ArrowUp" ? -delta : 0;
+                    if (dx || dy) {
+                      e.preventDefault();
+                      place(marker.value, x + dx, y + dy);
+                    }
+                  }}
+                  onClick={(e) => {
+                    if (!moved.current || e.detail === 0) choose(marker.value);
+                    moved.current = false;
+                  }}
                 >
-                  <MapPin aria-hidden />
+                  {marker.icon ?? <MapPin aria-hidden />}
                 </Button>
               </span>
             );
@@ -270,11 +383,13 @@ function MapView({ label, markers, layers = [], value, defaultValue, onValueChan
             </Button>
           </ButtonGroup>
         </div>
-        {current.detail && <Description role="status">{current.detail}</Description>}
+        {renderDetails
+          ? renderDetails(current)
+          : current.detail && <Description role="status">{current.detail}</Description>}
       </div>
     </TooltipProvider>
   );
 }
 
 export { MapView };
-export type { Coordinate, MapMarker, MapLayer, MapProps };
+export type { Coordinate, MapMarker, MapLayer, MapProps, MapCamera };

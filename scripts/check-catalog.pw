@@ -9,7 +9,7 @@ async current=>{
     const main=page.locator("main"),index=main.getByRole("textbox",{name:"Search components"});
     await index.waitFor({timeout:50000});
     const names=await main.locator('[aria-label$=" preview background"]').evaluateAll(els=>els.map(e=>e.ariaLabel.slice(0,-" preview background".length)));
-    if(new Set(names).size!==names.length||names.length<180)throw Error("Catalog incomplete "+names.length);
+    if(new Set(names).size!==names.length||names.length<186)throw Error("Catalog incomplete "+names.length);
     await page.keyboard.press("/");
     if(!await index.evaluate(e=>e===document.activeElement))throw Error("Slash shortcut");
     await index.fill("zzzz-none");

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { Samples } from "../component-samples";
+import { Description } from "@/components/ui/form";
 import { MapView } from "@/components/ui/map";
 import { district, routeStops } from "../sample-route";
 
@@ -12,11 +13,31 @@ function Journey() {
   );
 }
 
+function Dispatch() {
+  const [stops, update] = React.useState(routeStops);
+  return (
+    <MapView
+      label="Dispatch"
+      markers={stops}
+      layers={district.filter((layer) => layer.kind !== "route")}
+      heatmap={routeStops.map(({ point }, i) => ({ point, weight: 1 / (i + 1) }))}
+      onMarkerMove={(id, point) =>
+        update((prev) => prev.map((marker) => (marker.value === id ? { ...marker, point } : marker)))
+      }
+      renderDetails={({ label, point }) => (
+        <Description role="status">
+          {label} · {point.map((n) => n.toFixed(5)).join(", ")}
+        </Description>
+      )}
+    />
+  );
+}
 export const mapsSamples = {
   Map: {
     wide: true,
     usage: <Journey />,
     examples: [
+      { label: "Dispatch · drag a pin or use its arrow keys", content: <Dispatch /> },
       { label: "Single location", content: <MapView label="Pickup" markers={[routeStops[0]]} /> },
       {
         label: "Across the date line",

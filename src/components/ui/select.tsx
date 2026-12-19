@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Select as SelectPrimitive } from "radix-ui";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, type LucideIcon } from "lucide-react";
 import { cn, focus, menuFocus } from "@/lib/utils";
 import { Separator } from "./separator";
 import { useComponentClass, useLayerPlacement } from "./component-defaults";
@@ -19,7 +19,10 @@ const menuTriggerStyles = cn(
   "hover:ring-line-strong focus-visible:ring-line-focus data-[state=open]:ring-line-focus",
 );
 
-function SelectTrigger({ className, children, size: sizeProp = "medium", ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger> & { size?: "medium" | "small" | "xsmall" | "default" | "sm" }) {
+function SelectTrigger({ className, children, indicator: Indicator = ChevronDownIcon, size: sizeProp = "medium", ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+  size?: "medium" | "small" | "xsmall" | "default" | "sm";
+  indicator?: LucideIcon;
+}) {
   const defaults = useComponentClass("Select");
   const size = sizeProp in stockSizes ? stockSizes[sizeProp as keyof typeof stockSizes] : sizeProp;
   return (
@@ -31,7 +34,7 @@ function SelectTrigger({ className, children, size: sizeProp = "medium", ...prop
         focus,
         "transition-[color,background-color,box-shadow,scale] duration-(--ds-duration-fast) ease-tactile [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
         "active:scale-(--ds-press-scale) disabled:pointer-events-none disabled:active:scale-100",
-        "data-placeholder:text-fg-subtle [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate",
+        "data-placeholder:text-fg-subtle [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate aria-invalid:ring-danger",
         size === "medium" && "h-(--ds-size-control) rounded-lg pr-3 pl-3 max-md:h-(--ds-size-touch)",
         size === "small" && "h-(--ds-size-sm) rounded-md pr-3 pl-3",
         size === "xsmall" && "h-(--ds-size-xs) rounded-md pr-3 pl-2",
@@ -42,7 +45,7 @@ function SelectTrigger({ className, children, size: sizeProp = "medium", ...prop
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-(--ds-icon-size)! text-fg-muted transition-[color,rotate] duration-(--ds-duration-fast) ease-tactile group-data-[state=open]:rotate-180 group-hover:text-fg-muted" />
+        <Indicator aria-hidden className="size-(--ds-icon-size)! text-fg-muted transition-[color,rotate] duration-(--ds-duration-fast) ease-tactile group-data-[state=open]:rotate-180 group-hover:text-fg-muted" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );

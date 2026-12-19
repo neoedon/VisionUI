@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
+import { Separator } from "./separator";
 import { cn, focus, menuFocus } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
 
@@ -10,7 +11,7 @@ const TabsContent = TabsPrimitive.Content;
 const ScrollingSegments = React.createContext(false);
 
 /** Segmented control: a quiet tray with a raised active pill. */
-function SegmentedList({ className, concentric, singleLine, ...props }: React.ComponentProps<typeof TabsPrimitive.List> & { concentric?: boolean; singleLine?: boolean }) {
+function SegmentedList({ className, concentric, singleLine,ghost,separators, ...props }: React.ComponentProps<typeof TabsPrimitive.List> & { concentric?: boolean; singleLine?: boolean;ghost?: boolean;separators?:boolean }) {
   const corners = useComponentClass("Concentric corners");
   const defaults = useComponentClass("Segmented control");
   return (
@@ -19,16 +20,16 @@ function SegmentedList({ className, concentric, singleLine, ...props }: React.Co
         data-slot="segmented"
         className={cn(
           "inline-flex w-full flex-wrap items-stretch gap-(--ds-space-2) rounded-parent-lg bg-tray p-1",
-          className, defaults, concentric && corners,
+          ghost&&"bg-transparent",className, defaults, concentric && corners,
           singleLine && "flex-nowrap gap-(--ds-space-1) overflow-x-auto overscroll-contain [scrollbar-width:thin] [&>button]:min-w-max [&>button]:text-ui-xs",
         )}
         {...props}
-      />
+      >{separators?React.Children.toArray(props.children).map((child,i)=><React.Fragment key={React.isValidElement(child)?child.key:i}>{i>0&&<Separator orientation="vertical" className="data-[orientation=vertical]:h-auto self-stretch"/>}{child}</React.Fragment>):props.children}</TabsPrimitive.List>
     </ScrollingSegments.Provider>
   );
 }
 
-function SegmentedTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+function SegmentedTrigger({ className, expandLabel, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>&{expandLabel?:string}) {
   const scrolling = React.useContext(ScrollingSegments);
   return (
     <TabsPrimitive.Trigger
@@ -40,8 +41,9 @@ function SegmentedTrigger({ className, ...props }: React.ComponentProps<typeof T
         "data-[state=active]:bg-raised data-[state=active]:text-fg data-[state=active]:shadow-sm",
         className,
       )}
+      aria-label={expandLabel}
       {...props}
-    />
+    >{props.children}{expandLabel&&<span className="[button[data-state=inactive]_&]:sr-only">{expandLabel}</span>}</TabsPrimitive.Trigger>
   );
 }
 

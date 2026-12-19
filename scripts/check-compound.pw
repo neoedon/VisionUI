@@ -1,0 +1,85 @@
+async (current) => {
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1650, height: 1024 } });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6500);
+  const main = p.locator("main"),
+    button = (el, name) => el.getByRole("button", { name, exact: true });
+  const check = (ok, msg) => {
+    if (!ok) throw Error(msg);
+  };
+  const view = async (slug, title) => {
+    await p.goto("http://127.0.0.1:3000/#components/" + slug, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: title, exact: true }).first().waitFor({ timeout: 30000 });
+  };
+  const key = (el, key) => el.press(key);
+  const shot = async (el, name) =>
+    el.screenshot({ path: "output/playwright/compound/" + name + ".png", timeout: 25000, animations: "disabled" });
+  try {
+    await view("data-grid", "Data grid");
+    const grid = main.getByRole("table", { name: "Project members", exact: true });
+    const handle = grid.getByRole("separator", { name: "Resize Email" });
+    const w = async () => Number(await handle.getAttribute("aria-valuenow"));
+    const start = await w();
+    await key(handle, "Shift+ArrowRight");
+    await p.waitForTimeout(200);
+    check((await w()) > start, "Column width " + start + " -> " + (await w()));
+    const row = button(grid, "Move Alex Lee");
+    for (const k of ["Enter", "ArrowDown", "Escape"]) await key(row, k);
+    const first = grid.locator("tbody tr").first();
+    check((await first.innerText()).includes("Alex Lee"), "Cancel reorder");
+    for (const k of ["Enter", "ArrowDown", "Enter"]) await key(row, k);
+    check((await first.innerText()).includes("Ravi Park"), "Reorder");
+    await button(grid, "Details for Ravi Park").click();
+    await grid.getByText("ravi@example.com · Trial").waitFor();
+    await shot(grid.locator(".."), "members");
+    const directory = main.getByRole("region", { name: "Directory table region" });
+    check((await directory.locator("tbody tr").count()) < 100, "Window size");
+    await directory.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await directory.getByText("Member 500", { exact: true }).waitFor();
+    await button(directory, "Load more").click();
+    await directory.getByText("Loading rows").waitFor();
+    await main.getByText("1000 results").waitFor();
+    await view("sidebar", "Sidebar");
+    await key(button(main, "Compact navigation"), "Control+b");
+    await button(main, "Expand navigation").waitFor();
+    await p.reload({ waitUntil: "domcontentloaded" });
+    await button(main, "Expand navigation").click();
+    await view("resizable", "Resizable");
+    const split = main.getByRole("separator", { name: "Saved split" });
+    await key(split, "Shift+ArrowRight");
+    const ratio = await split.getAttribute("aria-valuenow");
+    await key(split, "Enter");
+    check((await split.getAttribute("aria-valuenow")) === "0", "Collapse");
+    await key(split, "Enter");
+    check((await split.getAttribute("aria-valuenow")) === ratio, "Restore");
+    await button(main, "Hide second").click();
+    check((await split.getAttribute("aria-valuenow")) === "100", "Collapse second");
+    await button(main, "Restore").click();
+    await view("app-layout", "App layout");
+    const panel = main.locator('[data-variant="floating"][data-slot="app-layout"]');
+    const toggle = button(panel, "Toggle sidebar");
+    await panel.getByRole("separator", { name: "Resize sidebar" }).waitFor();
+    await toggle.click();
+    await panel.locator("[data-compact=true]").waitFor();
+    await key(toggle, "Control+b");
+    await panel.locator("[data-compact=false]").waitFor();
+    await shot(panel, "panels");
+    await p.setViewportSize({ width: 390, height: 850 });
+    await toggle.click();
+    await button(p.getByRole("dialog"), "Archive").click();
+    await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await button(panel, "Toggle aside").click();
+    await p.getByRole("dialog").getByText("Archive", { exact: true }).waitFor();
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "hidden" });
+    check(!errors.length, errors.join("\n"));
+    return "Data grid, virtual scrolling, async rows, sidebar persistence, responsive panels and split restoration passed";
+  } finally {
+    await ctx.close();
+  }
+}

@@ -17,8 +17,25 @@ type ChartProps = {
   series?: readonly [string, string];
   max?: number;
   onInspect?: (item: Datum) => void;
+  tooltip?: (item: Datum) => string[];
+  showLegend?: boolean;
 };
-type Cartesian = ChartProps & { compact?: boolean };
+type Cartesian = ChartProps & {
+  overlays?: readonly { label: string; values: readonly (number | null)[]; dashed?: boolean }[];
+  compact?: boolean;
+  arrangement?: "grouped" | "stacked";
+  horizontal?: boolean;
+  dots?: boolean;
+  combination?: "bar-line" | "area-line" | "bar-area";
+  dashed?: boolean;
+};
+type OrbitProps = ChartProps & {
+  donut?: boolean;
+  innerData?: readonly Datum[];
+  center?: React.ReactNode;
+  gauge?: boolean;
+  dotsOnly?: boolean;
+};
 type Point = { x: number; y: number };
 const formatValue = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 // Use the theme's five chart colors, then two distinct slots for a full week.
@@ -38,8 +55,13 @@ function categoryColor({ colorIndex }: Datum, position: number) {
 }
 
 function LegendDot({ color, column }: { color: string; column?: boolean }) {
-  return <span aria-hidden data-slot="chart-legend-dot"
-    className={cn("size-2 shrink-0 bg-current", color, column ? "rounded-t-xs" : "rounded-full")} />;
+  return (
+    <span
+      aria-hidden
+      data-slot="chart-legend-dot"
+      className={cn("size-2 shrink-0 bg-current", color, column ? "rounded-t-xs" : "rounded-full")}
+    />
+  );
 }
 
 const clamp = (x: number, max: number) => Math.max(0, Math.min(max, x));
@@ -99,8 +121,17 @@ function ChartTooltip({
   title,
   values,
   onDismiss,
-}: Point & { title: string; values: string[]; onDismiss?: () => void }) {
+  active = true,
+  indicator,
+}: Point & {
+  title?: React.ReactNode;
+  values: readonly React.ReactNode[];
+  active?: boolean;
+  indicator?: (index: number) => React.ReactNode;
+  onDismiss?: () => void;
+}) {
   const defaults = useComponentClass("Chart tooltip");
+  if (!active) return null;
   return (
     <Tooltip open disableHoverableContent>
       <TooltipTrigger asChild>
@@ -111,9 +142,12 @@ function ChartTooltip({
         className={cn("pointer-events-none grid gap-(--ds-space-1)", defaults)}
         onEscapeKeyDown={onDismiss}
       >
-        <span>{title}</span>
+        {title != null && <span>{title}</span>}
         {values.map((s, i) => (
-          <span key={i}>{s}</span>
+          <span className={indicator ? "inline-flex items-center gap-(--ds-space-1)" : undefined} key={i}>
+            {indicator?.(i)}
+            {s}
+          </span>
         ))}
       </TooltipContent>
     </Tooltip>
@@ -182,9 +216,20 @@ function Plot({
   const { data, label, compact, max = 0, format = formatValue, series = ["Current", "Previous"] } = props;
   const { current, inspect, clear, bind } = useInspection(props);
   if (!data.length) return <EmptyState title={"No data for " + label} />;
-  const bars = mode === "bar" || mode === "composed";
-  const showComparisonPoints = mode === "composed" && !compact;
-  const values = data.flatMap((d) => (d.compare === undefined ? [d.value] : [d.value, d.compare]));
+  const bars = mode === "bar" || (mode === "composed" && props.combination !== "area-line");
+  const stacked = props.arrangement === "stacked";
+  const pairedBars = bars && (!!props.arrangement || !!props.horizontal);
+  const topValue = (d: Datum) =>
+    stacked && Math.sign(d.value) === Math.sign(d.compare ?? 0) ? d.value + (d.compare ?? 0) : d.value;
+  const showComparisonPoints = (mode === "composed" || !!props.dots) && !pairedBars && !compact;
+  const overlays = mode === "bar" ? [] : (props.overlays ?? []);
+  const overlayColors = ["text-info-fg", "text-success-fg", "text-warning-fg", "text-highlight-fg"];
+  const overlayColor = (i: number) => overlayColors[i % overlayColors.length];
+  const values = data.flatMap((d) => (d.compare === undefined ? [d.value] : [d.value, d.compare, topValue(d)]));
+  for (const line of overlays)
+    for (const point of line.values.slice(0, data.length)) {
+      if (point !== null && Number.isFinite(point)) values.push(point);
+    }
   const compare = data.some((d) => d.compare !== undefined);
   const lo = compact ? Math.min(...values) : Math.min(...values, 0);
   const peak = Math.max(max, ...values);
@@ -194,10 +239,10 @@ function Plot({
   const x = (i: number) => (n === 1 ? 50 : bars ? ((i + 0.5) * 100) / n : (i * 100) / (n - 1));
   const y = (v: number) => (hi === lo ? 50 : ((hi - v) * 100) / span);
   const baseline = y(0);
-  const lines = (second: boolean) => {
+  const lines = (second: boolean, overlay?: (typeof overlays)[number], colorIndex = 0) => {
     const points = data.map((d, i) => {
-      const v = second ? d.compare : d.value;
-      return v === undefined ? null : x(i) + "," + y(v);
+      const v = overlay ? overlay.values[i] : second ? d.compare : topValue(d);
+      return v == null || !Number.isFinite(v) ? null : x(i) + "," + y(v);
     });
     const segments = points
       .join(" ")
@@ -205,8 +250,15 @@ function Plot({
       .map((p) => p.trim())
       .filter(Boolean);
     return segments.map((points, i) => (
-      <g key={i} fill="none" strokeLinejoin="round" strokeLinecap="round"
-        strokeDasharray={second && mode !== "composed" ? "4 4" : undefined}>
+      <g
+        key={i}
+        fill="none"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        strokeDasharray={
+          (overlay ? overlay.dashed : second && (props.dashed ?? mode !== "composed")) ? "4 4" : undefined
+        }
+      >
         {/* Separate the trace from columns even when the primary and foreground match. */}
         {second && bars && (
           <polyline points={points} vectorEffect="non-scaling-stroke" strokeWidth="4" className="stroke-line-inverse" />
@@ -215,21 +267,110 @@ function Plot({
           points={points}
           vectorEffect="non-scaling-stroke"
           strokeWidth="2"
-          className={second ? "stroke-fg" : "stroke-primary-action"}
+          className={
+            overlay ? cn("stroke-current", overlayColor(colorIndex)) : second ? "stroke-fg" : "stroke-primary-action"
+          }
         />
       </g>
     ));
   };
   const selected = current === null ? null : data[current];
-  const describe = (d: Datum) => [
-    format(d.value) + (compare ? " " + series[0] : ""),
-    ...(d.compare === undefined ? [] : [format(d.compare) + " " + series[1]]),
-  ];
+  const describe = (d: Datum) =>
+    props.tooltip?.(d) ?? [
+      format(d.value) + (compare ? " " + series[0] : ""),
+      ...(d.compare === undefined ? [] : [format(d.compare) + " " + series[1]]),
+      ...overlays.flatMap((line) => {
+        const n = line.values[current ?? -1];
+        return n == null || !Number.isFinite(n) ? [] : [format(n) + " " + line.label];
+      }),
+    ];
   const point = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect(),
-      fraction = (e.clientX - rect.left) / rect.width;
+      fraction = props.horizontal ? (e.clientY - rect.top) / rect.height : (e.clientX - rect.left) / rect.width;
     inspect(bars ? Math.floor(fraction * n) : Math.round(fraction * (n - 1)));
   };
+  const columns = (d: Datum, i: number) =>
+    [d.value, ...(pairedBars && d.compare !== undefined ? [d.compare] : [])].map((amount, j) => {
+      const origin = stacked && !j ? topValue(d) - amount : 0;
+      const joined = stacked && j && topValue(d) !== d.value;
+      return (
+        <div key={j} className={stacked ? "absolute inset-0" : "relative min-w-0 flex-1"}>
+          <span
+            data-bar=""
+            data-horizontal-bar={props.horizontal ? "" : undefined}
+            style={{
+              top: Math.min(y(origin), y(origin + amount)) + "%",
+              height: Math.abs(y(origin + amount) - y(origin)) + "%",
+            }}
+            className={cn(
+              "absolute inset-x-0 mx-auto",
+              !joined && (amount < 0 ? "rounded-b-lg" : "rounded-t-lg"),
+              j
+                ? "bg-current text-fg-muted"
+                : pairedBars || mode === "composed" || i === (current ?? n - 1)
+                  ? "bg-primary-action"
+                  : "bg-track-strong",
+            )}
+          />
+        </div>
+      );
+    });
+  if (mode === "bar" && props.horizontal)
+    return (
+      <div
+        data-slot="bar-chart"
+        className={cn(
+          "grid min-w-0 gap-(--ds-space-2) text-body-xs text-fg-muted [&_[data-bar]]:w-(--ds-chart-bar-width-md)",
+          defaults,
+        )}
+      >
+        <Typography variant="label">{label}</Typography>
+        {compare && props.showLegend !== false && (
+          <div className="flex items-center gap-(--ds-space-2)">
+            <LegendDot color="text-primary-action" />
+            {series[0]}
+            <LegendDot color="text-fg-muted" column />
+            {series[1]}
+          </div>
+        )}
+        <div
+          {...bind}
+          onPointerMove={point}
+          onPointerDown={point}
+          className={cn(
+            "relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)] auto-rows-fr items-center gap-(--ds-space-2)",
+            focus,
+          )}
+        >
+          {data.map((row, i) => (
+            <React.Fragment key={i}>
+              <span className="py-(--ds-space-1)">{row.label}</span>
+              <div className="relative min-w-0 self-stretch [container-type:size]">
+                {/* Rotate the entire plot frame so both orientations measure bar width on the same axis. */}
+                <div
+                  aria-hidden
+                  className="absolute top-1/2 left-1/2 flex h-[100cqw] w-[100cqh] -translate-1/2 rotate-90"
+                >
+                  {columns(row, i)}
+                </div>
+                {current === i && (
+                  <ChartTooltip
+                    title={row.label}
+                    x={100 - y(topValue(row))}
+                    y={50}
+                    values={describe(row)}
+                    onDismiss={clear}
+                  />
+                )}
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
+        <span className="sr-only" role="status">
+          {selected && [selected.label, ...describe(selected)].join(", ")}
+        </span>
+      </div>
+    );
   const ticks = Array.from({ length: 5 }, (_, i) => hi - (span * i) / 4);
   return (
     <div
@@ -244,27 +385,29 @@ function Plot({
       {!compact && (
         <div className="flex flex-wrap items-center justify-between gap-(--ds-space-2)">
           <Typography variant="label">{label}</Typography>
-          {compare && (
+          {(compare || overlays.length > 0) && props.showLegend !== false && (
             <span className="flex flex-wrap gap-(--ds-space-3)">
               <span className="inline-flex items-center gap-(--ds-space-1)">
                 <LegendDot color="text-primary-action" column={bars} />
                 {series[0]}
               </span>
-              <span className="inline-flex items-center gap-(--ds-space-1)">
-                <LegendDot color="text-fg" />
-                {series[1]}
-              </span>
+              {compare && (
+                <span className="inline-flex items-center gap-(--ds-space-1)">
+                  <LegendDot color={pairedBars ? "text-fg-muted" : "text-fg"} column={pairedBars} />
+                  {series[1]}
+                </span>
+              )}
+              {overlays.map((line, i) => (
+                <span key={i} className="inline-flex items-center gap-(--ds-space-1)">
+                  <LegendDot color={overlayColor(i)} />
+                  {line.label}
+                </span>
+              ))}
             </span>
           )}
         </div>
       )}
-      <div
-        className={
-          compact
-            ? "flex min-w-0"
-            : "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-(--ds-space-2)"
-        }
-      >
+      <div className={compact ? "flex min-w-0" : "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-(--ds-space-2)"}>
         {!compact && (
           <div
             aria-hidden
@@ -303,19 +446,26 @@ function Plot({
                   className="stroke-line"
                 />
               ))}
-            {mode === "area" && (
+            {((stacked && mode === "area") || props.combination === "bar-area") && compare && (
               <polygon
-                points={
-                  x(0) +
-                  "," +
-                  baseline +
-                  " " +
-                  data.map((d, i) => x(i) + "," + y(d.value)).join(" ") +
-                  " " +
-                  x(n - 1) +
-                  "," +
-                  baseline
-                }
+                points={[
+                  x(0) + "," + baseline,
+                  ...data.map((d, i) => x(i) + "," + y(d.compare ?? 0)),
+                  x(n - 1) + "," + baseline,
+                ].join(" ")}
+                className="fill-track-strong"
+              />
+            )}
+            {(mode === "area" || props.combination === "area-line") && (
+              <polygon
+                points={data
+                  .map((d, i) => x(i) + "," + y(topValue(d)))
+                  .concat(
+                    [...data]
+                      .reverse()
+                      .map((d, i) => x(n - 1 - i) + "," + (stacked ? y(topValue(d) - d.value) : baseline)),
+                  )
+                  .join(" ")}
                 className="fill-primary-subtle-stronger"
               />
             )}
@@ -325,38 +475,32 @@ function Plot({
           {bars && (
             <div aria-hidden className="absolute inset-0 flex">
               {data.map((d, i) => (
-                <div key={i} className="relative min-w-0 flex-1">
-                  <span
-                    data-bar=""
-                    style={{
-                      top: Math.min(baseline, y(d.value)) + "%",
-                      height: Math.abs(y(d.value) - baseline) + "%",
-                    }}
-                    className={cn(
-                      "absolute inset-x-0 mx-auto rounded-t-lg",
-                      mode === "composed" || i === (current ?? n - 1) ? "bg-primary-action" : "bg-track-strong",
-                    )}
-                  />
+                <div key={i} className="relative flex min-w-0 flex-1">
+                  {columns(d, i)}
                 </div>
               ))}
             </div>
           )}
-          {compare && <PlotLayer>{lines(true)}</PlotLayer>}
+          {compare && !pairedBars && <PlotLayer>{lines(true)}</PlotLayer>}
+          {overlays.map((line, i) => (
+            <PlotLayer key={i}>{lines(true, line, i)}</PlotLayer>
+          ))}
+          {props.dots && !bars && data.map((d, i) => <ChartIndicator key={i} x={x(i)} y={y(topValue(d))} />)}
           {showComparisonPoints &&
-            data.map((d, i) => d.compare !== undefined && (
-              <ChartIndicator key={i} x={x(i)} y={y(d.compare)} secondary />
-            ))}
+            data.map(
+              (d, i) => d.compare !== undefined && <ChartIndicator key={i} x={x(i)} y={y(d.compare)} secondary />,
+            )}
           {n === 1 && !bars && <ChartIndicator x={x(0)} y={y(data[0].value)} />}
           {current !== null && selected && (
             <>
               <ChartCrosshair x={x(current)} />
-              {!bars && n !== 1 && <ChartIndicator x={x(current)} y={y(selected.value)} />}
-              {selected.compare !== undefined && !showComparisonPoints && (
+              {!bars && !props.dots && n !== 1 && <ChartIndicator x={x(current)} y={y(topValue(selected))} />}
+              {selected.compare !== undefined && !pairedBars && !showComparisonPoints && (
                 <ChartIndicator x={x(current)} y={y(selected.compare)} secondary />
               )}
               <ChartTooltip
                 x={x(current)}
-                y={y(selected.value)}
+                y={y(topValue(selected))}
                 title={selected.label}
                 values={describe(selected)}
                 onDismiss={clear}
@@ -452,14 +596,11 @@ function PieSlice({ start, end }: { start: number; end: number }) {
   const a = polar(start * turn, r);
   const b = polar((end % 1) * turn, r);
   return (
-    <path
-      fill="currentColor"
-      d={`M50 50 L${a.x} ${a.y} A${r} ${r} 0 ${end - start > 0.5 ? 1 : 0} 1 ${b.x} ${b.y} Z`}
-    />
+    <path fill="currentColor" d={`M50 50 L${a.x} ${a.y} A${r} ${r} 0 ${end - start > 0.5 ? 1 : 0} 1 ${b.x} ${b.y} Z`} />
   );
 }
 
-function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radial" | "radar"; defaults?: string }) {
+function Orbit({ mode, defaults, ...props }: OrbitProps & { mode: "pie" | "radial" | "radar"; defaults?: string }) {
   const { data, label, format = formatValue, max = 0 } = props;
   const { current, bind, inspect, clear } = useInspection(props);
   const n = data.length,
@@ -467,7 +608,12 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
   const sum = values.reduce((a, b) => a + b, 0);
   if (!n || (!sum && mode === "pie") || (n < 3 && mode === "radar"))
     return <EmptyState title={"Not enough data for " + label} />;
-  const peak = Math.max(1, ...values, max);
+  const peak = Math.max(1, ...values, ...(mode === "radar" ? data.map((d) => d.compare ?? 0) : []), max);
+  const ring = mode === "pie" && (props.donut || !!props.innerData || !!props.center);
+  const inner = props.innerData ?? [];
+  const innerSum = inner.reduce((sum, d) => sum + Math.max(0, d.value), 0);
+  const gauge = mode === "radial" && props.gauge;
+  const arc = gauge ? 0.75 : 1;
   const colors = data.map(categoryColor);
   const angle = (i: number) => (i * turn) / n;
   const coords = values.map((value, i) => polar(angle(i), (44 * value) / peak));
@@ -484,13 +630,17 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
       x = ((e.clientX - r.left) * 100) / r.width - 50,
       y = ((e.clientY - r.top) * 100) / r.height - 50;
     const fraction = (Math.atan2(x, -y) / turn + 1) % 1;
+    if (mode === "pie" && ring && Math.hypot(x, y) < 30) {
+      clear();
+      return;
+    }
     if (mode === "pie") inspect(start.findLastIndex((offset) => offset <= fraction));
     else if (mode === "radar") inspect(Math.round(fraction * n) % n);
     else inspect(Math.floor((45 - Math.hypot(x, y)) / thickness));
   };
   function anchor(i: number) {
     if (mode === "pie") return polar((start[i] + values[i] / sum / 2) * turn, 30);
-    if (mode === "radial") return polar((values[i] / peak) * turn, radius(i));
+    if (mode === "radial") return polar(((values[i] / peak) * arc - (gauge ? arc / 2 : 0)) * turn, radius(i));
     return coords[i];
   }
   return (
@@ -532,12 +682,24 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
                   />
                 );
               })}
-              <polygon
-                className="fill-primary-subtle-stronger stroke-primary-action"
-                strokeWidth={2}
-                vectorEffect="non-scaling-stroke"
-                points={coords.map((p) => p.x + "," + p.y).join(" ")}
-              />
+              {data.some((d) => d.compare !== undefined) && (
+                <polygon
+                  className="fill-none stroke-fg"
+                  vectorEffect="non-scaling-stroke"
+                  points={data
+                    .map((d, i) => polar(angle(i), (44 * Math.max(0, d.compare ?? 0)) / peak))
+                    .map((p) => p.x + "," + p.y)
+                    .join(" ")}
+                />
+              )}
+              {!props.dotsOnly && (
+                <polygon
+                  className="fill-primary-subtle-stronger stroke-primary-action"
+                  strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
+                  points={coords.map((p) => p.x + "," + p.y).join(" ")}
+                />
+              )}
               {coords.map((p, i) => (
                 <circle key={i} cx={p.x} cy={p.y} r={i === current ? 3 : 1.5} className="fill-primary-action" />
               ))}
@@ -548,18 +710,35 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
               if (mode === "pie") {
                 return (
                   <g key={i} className={color}>
-                    <PieSlice start={start[i]} end={start[i + 1] ?? 1} />
+                    {ring ? (
+                      <circle
+                        cx={50}
+                        cy={50}
+                        r={38}
+                        transform="rotate(-90 50 50)"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={16}
+                        pathLength={100}
+                        strokeDasharray={(100 * v) / sum + " 100"}
+                        strokeDashoffset={-100 * start[i]}
+                      />
+                    ) : (
+                      <PieSlice start={start[i]} end={start[i + 1] ?? 1} />
+                    )}
                   </g>
                 );
               }
               return (
-                <g key={i} transform="rotate(-90 50 50)" className={color}>
+                <g key={i} transform={gauge ? "rotate(135 50 50)" : "rotate(-90 50 50)"} className={color}>
                   <circle
                     fill="none"
                     cx={50}
                     cy={50}
                     r={radius(i)}
                     className="stroke-track"
+                    pathLength={100}
+                    strokeDasharray={gauge ? "75 100" : undefined}
                     strokeWidth={thickness * 0.8}
                   />
                   {v > 0 && (
@@ -571,20 +750,50 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
                       pathLength={100}
                       stroke="currentColor"
                       strokeWidth={thickness * 0.8}
-                      strokeDasharray={(v / peak) * 100 + " 100"}
+                      strokeDasharray={(v / peak) * 100 * arc + " 100"}
                     />
                   )}
                 </g>
               );
             })
           )}
+          {ring &&
+            innerSum > 0 &&
+            inner.map((row, i) => (
+              <circle
+                key={i}
+                cx={50}
+                cy={50}
+                r={22}
+                transform="rotate(-90 50 50)"
+                fill="none"
+                stroke="currentColor"
+                className={categoryColor(row, i)}
+                pathLength={100}
+                strokeWidth={12}
+                strokeDasharray={(100 * Math.max(0, row.value)) / innerSum + " 100"}
+                strokeDashoffset={
+                  (-100 * inner.slice(0, i).reduce((acc, r) => acc + Math.max(0, r.value), 0)) / innerSum
+                }
+              />
+            ))}
         </svg>
+        {props.center && (
+          <div className="pointer-events-none absolute inset-1/4 grid place-items-center text-center">
+            {props.center}
+          </div>
+        )}
         {current !== null && (
           <>
             <ChartTooltip
               {...anchor(current)}
               title={data[current].label}
-              values={[format(data[current].value)]}
+              values={
+                props.tooltip?.(data[current]) ?? [
+                  format(data[current].value),
+                  ...(mode === "radar" && data[current].compare !== undefined ? [format(data[current].compare!)] : []),
+                ]
+              }
               onDismiss={clear}
             />
             <span className="sr-only" aria-live="polite">
@@ -593,36 +802,45 @@ function Orbit({ mode, defaults, ...props }: ChartProps & { mode: "pie" | "radia
           </>
         )}
       </div>
-      <div className="flex flex-wrap justify-center gap-(--ds-space-2)">
-        {data.map((d, i) => (
-          <Button
-            key={i}
-            type="button"
-            variant="neutral"
-            mode={current === i ? "soft" : "ghost"}
-            size="xsmall"
-            aria-pressed={current === i}
-            onClick={() => (current === i ? clear() : inspect(i))}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") clear();
-            }}
-          >
-            {mode !== "radar" && <LegendDot color={colors[i]} />}
-            {d.label} · {format(d.value)}
-          </Button>
-        ))}
-      </div>
+      {props.showLegend !== false && (
+        <div className="flex flex-wrap justify-center gap-(--ds-space-2)">
+          {data.map((d, i) => (
+            <Button
+              key={i}
+              type="button"
+              variant="neutral"
+              mode={current === i ? "soft" : "ghost"}
+              size="xsmall"
+              aria-pressed={current === i}
+              onClick={() => (current === i ? clear() : inspect(i))}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") clear();
+              }}
+            >
+              {mode !== "radar" && <LegendDot color={colors[i]} />}
+              {d.label} · {format(d.value)}
+            </Button>
+          ))}
+          {ring &&
+            inner.map((row, i) => (
+              <span key={"inner" + i} className="inline-flex items-center gap-(--ds-space-1)">
+                <LegendDot color={categoryColor(row, i)} />
+                {row.label} · {format(row.value)}
+              </span>
+            ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function PieChart(props: ChartProps) {
+function PieChart(props: OrbitProps) {
   return <Orbit mode="pie" {...props} defaults={useComponentClass("Pie chart")} />;
 }
-function RadialChart(props: ChartProps) {
+function RadialChart(props: OrbitProps) {
   return <Orbit mode="radial" {...props} defaults={useComponentClass("Radial chart")} />;
 }
-function RadarChart(props: ChartProps) {
+function RadarChart(props: OrbitProps) {
   return <Orbit mode="radar" {...props} defaults={useComponentClass("Radar chart")} />;
 }
 
@@ -643,11 +861,7 @@ function StackedMeter({
       <Typography variant="label">{label}</Typography>
       <Progress value={(sum * 100) / total} aria-label={label} aria-valuetext={format(sum) + " of " + format(total)}>
         {items.map((d, i) => (
-          <span
-            key={i}
-            className={cn("h-full bg-current", d.color)}
-            style={{ width: (100 * d.value) / total + "%" }}
-          />
+          <span key={i} className={cn("h-full bg-current", d.color)} style={{ width: (100 * d.value) / total + "%" }} />
         ))}
       </Progress>
       <div className="flex flex-wrap gap-(--ds-space-3) text-body-xs text-fg-muted">

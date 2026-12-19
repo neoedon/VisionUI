@@ -39,9 +39,11 @@ function useMatches({
   const id = React.useId();
   const [cursor, move] = React.useState("");
   const q = query.toLowerCase().trim();
-  const matches = items.filter((item) =>
-    [item.label, item.description].some((text) => text?.toLowerCase().includes(q)),
-  );
+  const terms = q.split(/\s+/);
+  const matches = items.filter((item) => {
+    const text = [item.label, item.description, ...(item.keywords ?? [])].join(" ").toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
   const enabled = matches.filter((item) => !item.disabled);
   const active =
     enabled.find((item) => item.value === cursor)?.value ??
@@ -228,12 +230,22 @@ function Command({
   onAction,
   disabled,
   emptyText,
+  open: controlled,
+  defaultOpen = false,
+  onOpenChange,
+  preview,
+  trigger,
 }: Omit<ListProps, "label"> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactElement;
+  preview?: (item: ListProps["items"][number]) => React.ReactNode;
   label?: string;
   onAction?: (key: string) => void;
 }) {
   const defaults = useComponentClass("Command");
-  const [open, show] = React.useState(false);
+  const [open, show] = useControlState(controlled, defaultOpen, onOpenChange);
   const [query, edit] = React.useState("");
   const input = React.useRef<HTMLInputElement>(null);
   function choose(key: string) {
@@ -241,6 +253,7 @@ function Command({
     show(false);
   }
   const { inputProps, navigate, move, options } = useMatches({ items, query, choose, open });
+  const active = items.find((item) => item.value === options.active);
   return (
     <Dialog
       open={open}
@@ -253,10 +266,12 @@ function Command({
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="neutral" mode="outline" disabled={disabled}>
-          <Search />
-          {label}
-        </Button>
+        {trigger ?? (
+          <Button type="button" variant="neutral" mode="outline" disabled={disabled}>
+            <Search />
+            {label}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent
         onOpenAutoFocus={(e) => {
@@ -278,9 +293,14 @@ function Command({
                 move("");
               }}
             />
-            <MenuSurface className="grid min-w-0 overflow-hidden">
-              <Options label={label} emptyText={emptyText} {...options} />
-            </MenuSurface>
+            <div className="@container/commands min-w-0">
+              <div className={cn("grid min-w-0 gap-(--ds-space-3)", preview && active && "@md/commands:grid-cols-2")}>
+                <MenuSurface className="grid min-w-0 overflow-hidden">
+                  <Options label={label} emptyText={emptyText} {...options} />
+                </MenuSurface>
+                {preview && active && preview(active)}
+              </div>
+            </div>
           </div>
         </DialogBody>
       </DialogContent>

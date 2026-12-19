@@ -2,16 +2,18 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { useControlState } from "@/lib/control-state";
+import { useControlState, useRows } from "@/lib/control-state";
 import { useComponentClass } from "./component-defaults";
 import { MenuSurface, menuItemCorners, menuItemStyles, menuViewportStyles } from "./select";
 import { Description } from "./form";
+import { PopoverContent } from "./popover";
 import type { Action } from "./action-menu";
 
 type ListProps = {
   label: string;
   items: readonly Action[];
   emptyText?: string;
+  virtualized?: boolean;
   disabled?: boolean;
 };
 
@@ -40,6 +42,7 @@ function Options({
   onChoose,
   onKeyDown,
   managed = false,
+  virtualized,
 }: ListProps & {
   id: string;
   multiple?: boolean;
@@ -53,18 +56,25 @@ function Options({
   const defaults = useComponentClass("List box");
   const activeIndex = items.findIndex((item) => item.value === active && !item.disabled);
   const activeId = activeIndex < 0 ? undefined : id + "-" + activeIndex;
-  const host = React.useRef<HTMLDivElement>(null);
+  const { host, start, end, before, after, offsets } = useRows(items, (item) => item.value, virtualized, "list");
+  const cursor = React.useRef<string | null>(null);
   React.useLayoutEffect(() => {
     if (!activeId) return;
     const row = document.getElementById(activeId);
     const list = host.current;
-    if (!row || !list) return;
+    if (!list) return;
+    if (virtualized && cursor.current === activeId) return;
+    if (!row) {
+      if (virtualized && offsets[activeIndex] !== undefined) list.scrollTo({ top: offsets[activeIndex] });
+      return;
+    }
+    cursor.current = activeId;
     const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
     const inset = parseFloat(getComputedStyle(list).paddingTop);
-    if (top < inset) list.scrollTop += top - inset;
+    if (top < inset) list.scrollBy({ top: top - inset });
     else if (top + row.offsetHeight + inset > list.clientHeight)
-      list.scrollTop += top + row.offsetHeight + inset - list.clientHeight;
-  }, [activeId, items]);
+      list.scrollBy({ top: top + row.offsetHeight + inset - list.clientHeight });
+  }, [activeId, items, offsets, activeIndex, virtualized, start, end, host]);
   return (
     <div
       data-slot="menu-viewport"
@@ -72,7 +82,7 @@ function Options({
       role="listbox"
       id={id}
       aria-label={label}
-      aria-activedescendant={managed ? undefined : activeId}
+      aria-activedescendant={managed || activeIndex < start || activeIndex >= end ? undefined : activeId}
       aria-disabled={disabled}
       aria-multiselectable={multiple}
       tabIndex={disabled || managed ? -1 : 0}
@@ -83,13 +93,18 @@ function Options({
       )}
     >
       {!items.length && <Description role="status">{emptyText}</Description>}
-      {items.map((item, index) => {
+      {before > 0 && <div aria-hidden style={{ height: before }} />}
+      {items.slice(start, end).map((item, offset) => {
+        const index = start + offset;
         const off = disabled || item.disabled;
         return (
           <div
             id={id + "-" + index}
             key={item.value}
             role="option"
+            data-row={virtualized ? item.value : undefined}
+            aria-setsize={virtualized ? items.length : undefined}
+            aria-posinset={virtualized ? index + 1 : undefined}
             aria-disabled={off}
             aria-selected={selected.includes(item.value)}
             data-disabled={off ? "" : undefined}
@@ -117,11 +132,12 @@ function Options({
           </div>
         );
       })}
+      {after > 0 && <div aria-hidden style={{ height: after }} />}
     </div>
   );
 }
 
-function ListBox(props: ListBoxProps) {
+function ListBox(props: ListBoxProps & { popup?: { id: string; side?: "top" | "bottom" } }) {
   const id = React.useId();
   const { items, label, disabled, multiple, emptyText } = props;
   const [selected, change] = useControlState<string | string[]>(
@@ -143,13 +159,14 @@ function ListBox(props: ListBoxProps) {
     if (!multiple) change(key);
     else change(values.includes(key) ? values.filter((v) => key !== v) : [...values, key]);
   }
-  return (
-    <MenuSurface className="grid min-w-0 overflow-hidden">
+  const menu = (
+    <MenuSurface className={cn("grid min-w-0 overflow-hidden", props.popup && "min-w-40")}>
       <Options
-        id={id}
+        id={props.popup?.id ?? id}
         items={items}
         label={label}
         emptyText={emptyText}
+        virtualized={props.virtualized}
         multiple={multiple}
         disabled={disabled}
         selected={values}
@@ -177,6 +194,12 @@ function ListBox(props: ListBoxProps) {
         }}
       />
     </MenuSurface>
+  );
+  if (!props.popup) return menu;
+  return (
+    <PopoverContent asChild role="presentation" {...(props.popup.side && { side: props.popup.side })}>
+      {menu}
+    </PopoverContent>
   );
 }
 

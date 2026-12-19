@@ -55,15 +55,27 @@ function MultiWheel({ disabled = false }: { disabled?: boolean }) {
 }
 function Reveal() {
   const [saved, save] = React.useState(false);
+  const [read, mark] = React.useState(false);
+  const [side, show] = React.useState<"start" | "end" | null>(null);
   return (
     <SwipeableRow
+      openSide={side}
+      onOpenSideChange={show}
+      leadingActions={
+        <Button type="button" variant="neutral" mode="outline" size="small" onClick={() => mark((v) => !v)}>
+          {read ? "Mark unread" : "Mark read"}
+        </Button>
+      }
       actions={
         <Button type="button" size="small" onClick={() => save(!saved)}>
           {saved ? "Restore" : "Archive"}
         </Button>
       }
     >
-      <Typography>{saved ? "Archived" : "Design review"}</Typography>
+      <Typography>
+        {saved ? "Archived" : "Design review"}
+        {read ? " · Read" : ""}
+      </Typography>
     </SwipeableRow>
   );
 }

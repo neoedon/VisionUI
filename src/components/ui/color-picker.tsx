@@ -1,6 +1,6 @@
 "use client";
 
-import { ColorSwatch, swatchEdge } from "./color-swatch";
+import { ColorSwatch, ColorSwatchPicker, swatchEdge } from "./color-swatch";
 import * as React from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { useControlState } from "@/lib/control-state";
@@ -33,10 +33,13 @@ function ColorArea({ value, defaultValue = origin, onValueChange, label = "Satur
   const defaults = useComponentClass("Color area");
   const [hsv, emit] = useControlState(value, defaultValue, onValueChange);
   const areaRef = React.useRef<HTMLDivElement>(null);
+  const thumbRef=React.useRef<HTMLSpanElement>(null);
   const fromPointer = (e: React.PointerEvent) => {
     if (disabled) return;
     const rect = areaRef.current!.getBoundingClientRect();
-    emit({ ...hsv, s: clamp((e.clientX - rect.left) / rect.width), v: clamp(1 - (e.clientY - rect.top) / rect.height) });
+    const thumb=thumbRef.current!.getBoundingClientRect();
+    const unit=(position:number,extent:number,size:number)=>clamp((position-size/2)/Math.max(1,extent-size));
+    emit({...hsv,s:unit(e.clientX-rect.left,rect.width,thumb.width),v:1-unit(e.clientY-rect.top,rect.height,thumb.height)});
   };
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -74,8 +77,9 @@ function ColorArea({ value, defaultValue = origin, onValueChange, label = "Satur
       }}
     >
       <span
-        className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white shadow-control"
-        style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: hsvToHex(hsv) }}
+        ref={thumbRef}
+        className="pointer-events-none absolute size-4 rounded-full ring-2 ring-white shadow-control"
+        style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`,translate:`${-hsv.s*100}% ${-(1-hsv.v)*100}%`, backgroundColor: hsvToHex(hsv) }}
       />
     </div>
   );
@@ -118,7 +122,7 @@ function ColorPicker(props: PickerProps) {
  * Saturation/brightness area + hue slider + hex field.
  * Keeps HSV internally so the hue doesn't reset when you drag into grey.
  */
-function PickerControls({ value, onChange, className }: PickerProps) {
+function PickerControls({ value, onChange, className, presets, popup }: PickerProps & {presets?:readonly string[];popup?:boolean}) {
   const [hsv, setHsv] = React.useState(() => hexToHsv(value));
   const [synced, setSynced] = React.useState(value);
   if (value !== synced) {
@@ -147,12 +151,13 @@ function PickerControls({ value, onChange, className }: PickerProps) {
 
   return (
     <div data-slot="color-picker" className={cn("space-y-3", className)}>
-      <ColorArea value={hsv} onValueChange={emit} className="rounded-concentric-3" />
+      <ColorArea value={hsv} onValueChange={emit} className={popup?"rounded-concentric-1":"rounded-concentric-3"} />
       <ColorSlider value={hsv} onValueChange={emit} />
 
+      {presets?.length?<ColorSwatchPicker colors={presets} value={value} onValueChange={hex=>emit(hexToHsv(hex))}/>:null}
       <Input
         size="small"
-        wrapperClassName="rounded-concentric-3"
+        wrapperClassName={popup?"rounded-concentric-1":"rounded-concentric-3"}
         leading={<ColorSwatch value={value} className="size-4 rounded-xs" />}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -167,11 +172,13 @@ function PickerControls({ value, onChange, className }: PickerProps) {
 }
 
 /** A select-like field showing the swatch + hex; the picker opens in a popover. */
-function ColorField({ value, onChange, className, contentClassName, align = "start", "aria-label": ariaLabel = "Color" }: {
+function ColorField({ value, onChange, disabled, presets, className, contentClassName, align = "start", "aria-label": ariaLabel = "Color" }: {
   value: string;
   onChange: (hex: string) => void;
   className?: string;
   contentClassName?: string;
+  disabled?:boolean;
+  presets?:readonly string[];
   align?: React.ComponentProps<typeof PopoverContent>["align"];
   "aria-label"?: string;
 }) {
@@ -183,7 +190,7 @@ function ColorField({ value, onChange, className, contentClassName, align = "sta
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" variant="neutral" mode="ghost"
-        data-slot="color-field"
+        data-slot="color-field" disabled={disabled}
         aria-label={ariaLabel}
         className={cn(
           menuTriggerStyles,
@@ -205,13 +212,12 @@ function ColorField({ value, onChange, className, contentClassName, align = "sta
           {...placement}
           className={cn(
             menuContentStyles,
-            // Leave room for the thumb at the edges of the color area.
-            "w-64 min-w-(--radix-popover-trigger-width) max-w-(--radix-popover-content-available-width) origin-(--radix-popover-content-transform-origin) p-3 outline-none",
+            "w-64 min-w-(--radix-popover-trigger-width) max-w-(--radix-popover-content-available-width) origin-(--radix-popover-content-transform-origin) p-1 outline-none",
             contentClassName,
             picker,
           )}
         >
-          <PickerControls value={value} onChange={onChange} />
+          <PickerControls value={value} onChange={onChange} presets={presets} popup />
         </PopoverContent>
     </Popover>
   );

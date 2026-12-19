@@ -13,6 +13,7 @@
     "iconSize": "--ds-icon-size"
   },
   "children": [
+    { "component": "NativeSelect" },
     {
       "component": "Select",
       "children": [

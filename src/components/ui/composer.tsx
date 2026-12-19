@@ -8,6 +8,7 @@ import { useComponentClass } from "./component-defaults";
 import { Button, CloseButton } from "./button";
 import { ToggleButton } from "./button-group";
 import { Dropdown, InlineSelect, type Action } from "./action-menu";
+import { Menu } from "./collections";
 import { FieldError } from "./form";
 import { Textarea } from "./input";
 import { Typography } from "./surface";
@@ -22,6 +23,10 @@ function DropZone({
   disabled = false,
   label = "Choose files",
   compact,
+  icon,
+  trigger,
+  onReject,
+  maxFiles,
 }: {
   onFiles: (files: File[]) => void;
   accept?: string;
@@ -30,15 +35,24 @@ function DropZone({
   disabled?: boolean;
   label?: string;
   compact?: boolean;
+  icon?: React.ReactNode;
+  trigger?: React.ReactNode;
+  onReject?: (reason: string) => void;
+  maxFiles?: number;
 }) {
   const defaults = useComponentClass("Drop zone");
   const ref = React.useRef<HTMLInputElement>(null);
   const [over, hover] = React.useState(false);
   const [error, show] = React.useState("");
+  function reject(reason: string) {
+    show(reason);
+    onReject?.(reason);
+  }
   function select(files: FileList | null) {
     hover(false);
     if (disabled || !files?.length) return;
-    if (!multiple && files.length > 1) return show("Choose one file at a time.");
+    if (!multiple && files.length > 1) return reject("Choose one file at a time.");
+    if (maxFiles !== undefined && files.length > maxFiles) return reject("Choose up to " + maxFiles + " files.");
     const list = Array.from(files);
     const types = accept
       ?.toLowerCase()
@@ -46,7 +60,7 @@ function DropZone({
       .map((s) => s.trim())
       .filter(Boolean);
     for (const f of list) {
-      if (maxBytes !== undefined && f.size > maxBytes) return show(f.name + " is too large.");
+      if (maxBytes !== undefined && f.size > maxBytes) return reject(f.name + " is too large.");
       if (
         types?.length &&
         !types.some((t) =>
@@ -57,7 +71,7 @@ function DropZone({
               : f.type === t,
         )
       )
-        return show("Unsupported file type: " + f.name);
+        return reject("Unsupported file type: " + f.name);
     }
     show("");
     onFiles(list);
@@ -70,7 +84,9 @@ function DropZone({
         e.preventDefault();
         hover(true);
       }}
-      onDragLeave={() => hover(false)}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) hover(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
         select(e.dataTransfer.files);
@@ -99,8 +115,8 @@ function DropZone({
         tooltip={compact ? label : undefined}
         onClick={() => ref.current?.click()}
       >
-        <Paperclip />
-        {!compact && label}
+        {icon ?? <Paperclip />}
+        {!compact && (trigger ?? label)}
       </Button>
       <FieldError>{error}</FieldError>
     </div>
@@ -145,21 +161,42 @@ const emojiSet = [
 ];
 function EmojiPicker({
   label = "Choose emoji",
+  inline,
+  categories,
   onSelect,
   disabled,
 }: {
   label?: string;
   onSelect: (value: string) => void;
+  inline?: boolean;
+  categories?: readonly { label: string; emoji: readonly [string, string][] }[];
   disabled?: boolean;
 }) {
   const defaults = useComponentClass("Emoji picker");
+  const groups = categories?.length ? categories : [{ label, emoji: emojiSet }];
+  const groupsWithItems = groups.map((group) => ({
+    value: group.label,
+    label: group.label,
+    items: group.emoji.map(([value, name]) => ({ value, label: name, icon: value, disabled })),
+  }));
+  if (inline)
+    return (
+      <div data-slot="emoji-picker" className={cn("grid min-w-0 gap-(--ds-space-2)", defaults)}>
+        {groupsWithItems.map((group) => (
+          <React.Fragment key={group.value}>
+            <Typography variant="label">{group.label}</Typography>
+            <Menu label={group.label} items={group.items} onAction={onSelect} />
+          </React.Fragment>
+        ))}
+      </div>
+    );
   return (
     <span data-slot="emoji-picker" className={cn("inline-flex", defaults)}>
       <Dropdown
         label={label}
         onAction={onSelect}
         disabled={disabled}
-        items={emojiSet.map(([value, label]) => ({ value, label, icon: value }))}
+        items={groupsWithItems.length > 1 ? groupsWithItems : groupsWithItems[0].items}
       >
         <Button variant="neutral" type="button" size="small" iconOnly mode="ghost">
           <Smile />
@@ -174,7 +211,11 @@ function EmojiReactionButton({
   pressed,
   defaultPressed = false,
   onPressedChange,
+  disabled,
+  readOnly,
 }: {
+  disabled?: boolean;
+  readOnly?: boolean;
   emoji: string;
   count?: number;
   pressed?: boolean;
@@ -184,7 +225,13 @@ function EmojiReactionButton({
   const defaults = useComponentClass("Emoji reaction button");
   const [active, react] = useControlState(pressed, defaultPressed, onPressedChange);
   return (
-    <ToggleButton pressed={active} onPressedChange={react} aria-label={"React " + emoji}>
+    <ToggleButton
+      disabled={disabled}
+      aria-disabled={readOnly}
+      pressed={active}
+      onPressedChange={readOnly ? undefined : react}
+      aria-label={"React " + emoji}
+    >
       <span className={cn("inline-flex items-center gap-(--ds-space-1) tabular-nums", defaults)}>
         {emoji}
         <span>{count + Number(active)}</span>
@@ -197,7 +244,10 @@ function ModelSelector({
   models,
   label = "Model",
   ...props
-}: Omit<React.ComponentProps<typeof InlineSelect>, "items" | "label"> & { models: Action[]; label?: string }) {
+}: Omit<Extract<React.ComponentProps<typeof InlineSelect>, { multiple?: false }>, "items" | "label" | "multiple"> & {
+  models: Action[];
+  label?: string;
+}) {
   const defaults = useComponentClass("Model selector");
   return (
     <div data-slot="model-selector" className={cn("inline-flex min-w-0 max-w-full", defaults)}>
@@ -230,7 +280,7 @@ function PromptSuggestion({
   );
 }
 
-type Draft = { text: string; files: File[] };
+type Draft = { text: string; files: File[]; tokens?: string[] };
 function PromptInput({
   value,
   defaultValue = "",
@@ -242,13 +292,26 @@ function PromptInput({
   onStop,
   disabled = false,
   attachments = true,
-  files: controlledFiles, onFilesChange, reply, inputRef,
+  files: controlledFiles,
+  onFilesChange,
+  reply,
+  inputRef,
   actions,
+  queue = false,
+  suggestions,
+  tokens,
+  compact,
+  review,
 }: {
   value?: string;
   defaultValue?: string;
   onValueChange?: (text: string) => void;
   onSend: (draft: Draft) => void | Promise<void>;
+  queue?: boolean;
+  suggestions?: readonly string[];
+  tokens?: readonly string[];
+  compact?: boolean;
+  review?: React.ReactNode;
   placeholder?: string;
   label?: string;
   busy?: boolean;
@@ -258,7 +321,16 @@ function PromptInput({
   files?: File[];
   onFilesChange?: (files: File[]) => void;
   inputRef?: React.Ref<HTMLTextAreaElement>;
-  reply?: { modifier?: boolean; onCollapse?: () => void; expanded?: boolean; send: string; attach: string; quote?: string; clear: string; onClear: () => void };
+  reply?: {
+    modifier?: boolean;
+    onCollapse?: () => void;
+    expanded?: boolean;
+    send: string;
+    attach: string;
+    quote?: string;
+    clear: string;
+    onClear: () => void;
+  };
   actions?: React.ReactNode;
 }) {
   const defaults = useComponentClass("Prompt input");
@@ -267,28 +339,121 @@ function PromptInput({
   const [error, notify] = React.useState("");
   const [pending, lock] = React.useState(false);
   const sending = busy || pending;
-  const blocked = disabled || sending;
-  const valid = !!text.trim() || files.length > 0;
-  async function send() {
-    if (!valid || blocked) return;
+  const [waiting, enqueue] = React.useState<Draft[]>([]);
+  const [references, tag] = React.useState<string[]>([]);
+  const [failed, markFailed] = React.useState(false);
+  const active = React.useRef(false);
+  const blocked = disabled || (sending && !queue);
+  const valid = !!text.trim() || files.length > 0 || !!references.length;
+  const deliver = React.useEffectEvent(async (draft: Draft) => {
+    active.current = true;
     lock(true);
     notify("");
     try {
-      await onSend({ text: text.trim(), files });
-      edit("");
-      set([]);
+      await onSend(draft);
+      enqueue((prev) => prev.filter((d) => d !== draft));
+    } catch {
+      notify("Could not send. Retry the queued message.");
+      markFailed(true);
+    } finally {
+      active.current = false;
+      lock(false);
+    }
+  });
+  React.useEffect(() => {
+    if (queue && !sending && !disabled && !failed && waiting.length && !active.current) void deliver(waiting[0]);
+  }, [queue, sending, disabled, failed, waiting]);
+  function resetDraft() {
+    edit("");
+    set([]);
+    tag([]);
+  }
+  async function send() {
+    if (!valid || blocked) return;
+    const draft = { text: text.trim(), files, ...(references.length && { tokens: references }) };
+    if (queue) {
+      enqueue((prev) => [...prev, draft]);
+      resetDraft();
+      return;
+    }
+    if (active.current) return;
+    active.current = true;
+    lock(true);
+    notify("");
+    try {
+      await onSend(draft);
+      resetDraft();
     } catch {
       notify("Could not send. Your draft is still here.");
     } finally {
+      active.current = false;
       lock(false);
     }
   }
   return (
-    <div data-slot="prompt-input" className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-2)", reply && "rounded-xl bg-field p-(--ds-space-3) shadow-field ring-(length:--ds-stroke) ring-inset ring-field-line focus-within:ring-line-focus focus-within:outline-solid focus-within:outline-(length:--ds-focus-width) focus-within:outline-offset-(--ds-focus-offset) focus-within:outline-line-focus", defaults)}>
-      {reply?.quote && <div data-slot="draft-quote" className="flex min-w-0 items-center justify-between gap-(--ds-space-2) text-body-xs text-fg-muted">
-        <span className="truncate" title={reply.quote}>{reply.quote}</span>
-        <CloseButton type="button" size="xsmall" aria-label={reply.clear} onClick={reply.onClear}/>
-      </div>}
+    <div
+      data-slot="prompt-input"
+      className={cn(
+        "grid min-w-0 grid-cols-1 gap-(--ds-space-2)",
+        reply &&
+          "rounded-xl bg-field p-(--ds-space-3) shadow-field ring-(length:--ds-stroke) ring-inset ring-field-line focus-within:ring-line-focus focus-within:outline-solid focus-within:outline-(length:--ds-focus-width) focus-within:outline-offset-(--ds-focus-offset) focus-within:outline-line-focus",
+        defaults,
+      )}
+    >
+      {review}
+      {waiting.map((draft, i) => (
+        <div key={i} className="flex min-w-0 items-center gap-(--ds-space-2)">
+          <div className="min-w-0 flex-1 wrap-anywhere">
+            <Typography role="status" variant="caption">
+              {i === 0 && pending ? "Sending" : "Queued"} ·{" "}
+              {[...(draft.tokens ?? []), draft.text, ...draft.files.map((file) => file.name)].filter(Boolean).join(" ")}
+            </Typography>
+          </div>
+          {i === 0 && failed && (
+            <Button type="button" size="small" variant="neutral" mode="outline" onClick={() => markFailed(false)}>
+              Retry
+            </Button>
+          )}
+          <CloseButton
+            type="button"
+            aria-label={"Remove queued message " + (i + 1)}
+            disabled={disabled || (!i && pending)}
+            onClick={() => {
+              enqueue((prev) => prev.filter((item) => item !== draft));
+              if (!i) {
+                markFailed(false);
+                notify("");
+              }
+            }}
+          />
+        </div>
+      ))}
+      {tokens?.length ? (
+        <div className="flex flex-wrap gap-(--ds-space-2)">
+          {tokens.map((token) => (
+            <ToggleButton
+              key={token}
+              disabled={blocked}
+              pressed={references.includes(token)}
+              onPressedChange={(v) => tag(v ? [...references, token] : references.filter((t) => t !== token))}
+            >
+              {token}
+            </ToggleButton>
+          ))}
+        </div>
+      ) : null}
+      {!text && suggestions?.map((s) => <PromptSuggestion key={s} text={s} disabled={blocked} onSelect={edit} />)}
+      {reply?.quote && (
+        <div
+          data-slot="draft-quote"
+          className="flex min-w-0 items-center justify-between gap-(--ds-space-2) text-body-xs text-fg-muted"
+        >
+          <span className="truncate" title={reply.quote}>
+            {reply.quote}
+          </span>
+          <CloseButton type="button" size="xsmall" aria-label={reply.clear} onClick={reply.onClear} />
+        </div>
+      )}
       {files.map((file, i) => (
         <ChatAttachment
           key={i}
@@ -299,13 +464,16 @@ function PromptInput({
       ))}
       <Textarea
         ref={inputRef}
-        rows={reply ? reply.expanded ? 6 : 2 : undefined}
-        className={reply && "min-h-0 w-full rounded-none bg-transparent p-(--ds-space-1) shadow-none ring-0 focus-visible:outline-none placeholder:text-fg-muted"}
+        rows={reply ? (reply.expanded ? 6 : 2) : compact ? 1 : undefined}
+        className={
+          reply &&
+          "min-h-0 w-full rounded-none bg-transparent p-(--ds-space-1) shadow-none ring-0 focus-visible:outline-none placeholder:text-fg-muted"
+        }
         value={text}
         aria-label={label}
         placeholder={placeholder}
         disabled={disabled}
-        readOnly={sending}
+        readOnly={sending && !queue}
         onChange={(e) => edit(e.target.value)}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
@@ -332,7 +500,7 @@ function PromptInput({
         )}
         {!reply && <EmojiPicker disabled={blocked} onSelect={(value) => edit(text + value)} />}
         {actions}
-        {busy && onStop ? (
+        {busy && onStop && !(queue && valid) ? (
           <Button type="button" className="ms-auto" iconOnly size="small" aria-label="Stop" onClick={onStop}>
             <Square />
           </Button>
@@ -343,10 +511,17 @@ function PromptInput({
             iconOnly={!reply}
             size="small"
             disabled={!valid || blocked}
-            aria-label={reply?.send ?? "Send message"}
+            aria-label={reply?.send ?? (queue && sending ? "Queue message" : "Send message")}
             onClick={send}
           >
-            {reply ? <><Send />{reply.send}</> : <ArrowUp />}
+            {reply ? (
+              <>
+                <Send />
+                {reply.send}
+              </>
+            ) : (
+              <ArrowUp />
+            )}
           </Button>
         )}
       </div>

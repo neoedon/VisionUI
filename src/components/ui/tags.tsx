@@ -8,6 +8,7 @@ import { Badge, type Status } from "./badge";
 import { Button, CloseButton } from "./button";
 import { ToggleButton } from "./button-group";
 import { useComponentClass } from "./component-defaults";
+import { Typography } from "./surface";
 import { Description } from "./form";
 import { RadioGroup } from "./radio";
 import { RadioGroup as Radio } from "radix-ui";
@@ -114,6 +115,7 @@ function TagGroup({
 function Rating({
   label,
   count = 5,
+  renderIcon,
   value,
   defaultValue = 0,
   onValueChange,
@@ -122,6 +124,7 @@ function Rating({
 }: {
   label: string;
   count?: number;
+  renderIcon?: (index: number, fill: number) => React.ReactNode;
   value?: number;
   defaultValue?: number;
   onValueChange?: (value: number) => void;
@@ -132,12 +135,26 @@ function Rating({
   const [n, change] = useControlState(value, defaultValue, onValueChange);
   const [preview, hover] = React.useState<number>();
   const options = Array.from({ length: count }, (_, i) => i + 1);
-  const star = (i: number) => (
-    <Star
-      className={cn("size-(--ds-icon-size)", i <= (preview ?? n) ? "fill-current text-fg" : "text-fg-subtle")}
-      aria-hidden
-    />
-  );
+  const star = (i: number) => {
+    const fill = Math.max(0, Math.min(1, (preview ?? n) - i + 1));
+    if (renderIcon) return renderIcon(i, fill);
+    if (!fill || fill === 1)
+      return (
+        <Star
+          className={cn("size-(--ds-icon-size)", fill === 1 ? "fill-current text-fg" : "text-fg-subtle")}
+          aria-hidden
+        />
+      );
+    return (
+      <span aria-hidden className="relative inline-flex size-(--ds-icon-size)">
+        <Star className="size-full text-fg-subtle" />
+        <Star
+          className="absolute inset-0 size-full fill-current text-fg"
+          style={{ clipPath: "inset(0 " + (1 - fill) * 100 + "% 0 0)" }}
+        />
+      </span>
+    );
+  };
   if (readOnly)
     return (
       <span
@@ -194,7 +211,17 @@ function Stepper({
   onValueChange,
   linear,
   vertical,
+  displayOnly,
+  renderIndicator,
+  disabledSteps,
+  renderStep,
+  descriptions,
 }: {
+  descriptions?: readonly string[];
+  renderStep?: (label: string, index: number, current: number) => React.ReactNode;
+  displayOnly?: boolean;
+  renderIndicator?: (index: number, current: number) => React.ReactNode;
+  disabledSteps?: readonly number[];
   label: string;
   steps: readonly string[];
   value?: number;
@@ -205,6 +232,19 @@ function Stepper({
 }) {
   const defaults = useComponentClass("Stepper");
   const [step, change] = useControlState(value, defaultValue, onValueChange);
+  const info = (label: string, i: number) =>
+    renderStep ? (
+      renderStep(label, i, step)
+    ) : descriptions?.[i] ? (
+      <span className="grid min-w-0 gap-(--ds-space-1) text-start">
+        {label}
+        <Typography as="span" variant="caption">
+          {descriptions[i]}
+        </Typography>
+      </span>
+    ) : (
+      label
+    );
   return (
     <ol
       data-slot="stepper"
@@ -213,18 +253,26 @@ function Stepper({
     >
       {steps.map((text, i) => (
         <li key={i} className="min-w-0">
-          <Button
-            type="button"
-            size="small"
-            layout="row"
-            variant="neutral"
-            mode={step === i ? "outline" : "ghost"}
-            aria-current={step === i ? "step" : undefined}
-            disabled={linear && i > step + 1}
-            onClick={() => change(i)}
-          >
-            {i < step ? <Check /> : i + 1} {text}
-          </Button>
+          {displayOnly ? (
+            <Description aria-current={i === step ? "step" : undefined}>
+              {renderIndicator?.(i, step) ??
+                (i < step ? <Check aria-hidden className="inline size-(--ds-icon-size)" /> : i + 1)}{" "}
+              {info(text, i)}
+            </Description>
+          ) : (
+            <Button
+              type="button"
+              size="small"
+              layout="row"
+              variant="neutral"
+              mode={step === i ? "outline" : "ghost"}
+              aria-current={step === i ? "step" : undefined}
+              disabled={disabledSteps?.includes(i) || (linear && i > step + 1)}
+              onClick={() => change(i)}
+            >
+              {renderIndicator?.(i, step) ?? (i < step ? <Check /> : i + 1)} {info(text, i)}
+            </Button>
+          )}
         </li>
       ))}
     </ol>

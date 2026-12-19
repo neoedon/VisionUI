@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { Samples } from "../component-samples";
+import { TeamGrid } from "./data";
 import { Button } from "@/components/ui/button";
 import { Fieldset, Description } from "@/components/ui/form";
 import { Link, LinkButton, Breadcrumbs, Pagination, Disclosure, DisclosureGroup } from "@/components/ui/navigation";
@@ -186,7 +187,22 @@ export const displaySamples = {
   Stepper: {
     wide: true,
     usage: <Stepper steps={steps} label="Checkout" defaultValue={1} />,
-    examples: [{ label: "One step at a time", content: <Stepper label="Order" steps={steps} vertical linear /> }],
+    examples: [
+      {
+        label: "Tracking",
+        content: (
+          <Stepper
+            steps={steps}
+            label="Delivery"
+            descriptions={["Enter the delivery address", "Verify the items", "Place your order"]}
+            vertical
+            displayOnly
+            defaultValue={2}
+          />
+        ),
+      },
+      { label: "One step at a time", content: <Stepper label="Order" steps={steps} vertical linear /> },
+    ],
   },
   Surface: {
     wide: true,
@@ -262,6 +278,13 @@ export const displaySamples = {
     wide: true,
     usage: <Reveal empty />,
     examples: [
+      { label: "Compact", content: <EmptyState size="small" variant="minimal" title="No recent searches" /> },
+      {
+        label: "Workspace",
+        content: (
+          <EmptyState variant="outline" title="No team members" description="Invite someone to share this workspace." />
+        ),
+      },
       { label: "No results", content: <EmptyState title="No matching tags" description="Try a shorter search." /> },
     ],
   },
@@ -284,6 +307,7 @@ export const displaySamples = {
     wide: true,
     usage: <TagsDemo actions />,
     examples: [
+      { label: "Bulk actions across pages", content: <TeamGrid preselect /> },
       {
         label: "Count only",
         content: (
@@ -297,6 +321,7 @@ export const displaySamples = {
   Rating: {
     usage: <Rating label="Rate this" defaultValue={3} />,
     examples: [
+      { label: "Average score", content: <Rating label="Average rating" value={4.5} readOnly /> },
       { label: "Read only", content: <Rating label="Score" count={4} value={2} readOnly /> },
       { label: "Disabled", content: <Rating label="Locked" disabled /> },
     ],
@@ -304,7 +329,11 @@ export const displaySamples = {
   Timeline: {
     wide: true,
     usage: <Timeline label="Activity" items={events} />,
-    examples: [{ label: "Newest first", content: <Timeline reverse label="History" items={events} /> }],
+    examples: [
+      { label: "Milestones", content: <Timeline label="Milestones" items={events} layout="split" /> },
+      { label: "Compact log", content: <Timeline label="Event log" items={events} layout="compact" /> },
+      { label: "Newest first", content: <Timeline reverse label="History" items={events} /> },
+    ],
   },
   Skeleton: {
     wide: true,
@@ -352,6 +381,7 @@ export const displaySamples = {
   "Number value": {
     usage: <NumberValue value={12750.95} format={{ style: "currency", currency: "USD" }} />,
     examples: [
+      { label: "With units", content: <NumberValue prefix="≈ " value={72} suffix=" kg" /> },
       { label: "French decimal", content: <NumberValue value={1342.8} locale="fr-FR" /> },
       { label: "Compact", content: <NumberValue value={9400000} format={{ notation: "compact" }} /> },
     ],
@@ -379,8 +409,11 @@ export const displaySamples = {
     ],
   },
   "KPI group": {
-    wide: true,
+    wide: "full",
     usage: <KPIGroup label="Sales" items={metrics} />,
-    examples: [{ label: "Two metrics", content: <KPIGroup label="Orders" items={metrics.slice(0, 2)} /> }],
+    examples: [
+      { label: "Two metrics", content: <KPIGroup label="Orders" items={metrics.slice(0, 2)} /> },
+      { label: "Vertical stack", content: <KPIGroup label="Summary" items={metrics} orientation="vertical" /> },
+    ],
   },
 } satisfies Record<string, Samples>;

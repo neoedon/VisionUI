@@ -65,23 +65,130 @@ function Notify({ undo = false }: { undo?: boolean }) {
   );
 }
 
-function Grid() {
-  const [selection, select] = React.useState<string[]>([]);
+export function TeamGrid({ preselect = false }: { preselect?: boolean }) {
+  const [rows, update] = React.useState(contacts);
+  const [selection, select] = React.useState<string[]>(preselect ? [contacts[0].email, contacts[1].email] : []);
+  const [result, announce] = React.useState("");
   return (
     <Fieldset>
       <DataGrid
         label="Team"
-        rows={contacts}
+        rows={rows}
         rowKey={(r) => r.email}
         rowLabel={(r) => r.name}
         searchText={(r) => r.name + " " + r.stage}
         columns={simpleColumns}
         pageSize={3}
         selection={selection}
-        onSelectionChange={select}
+        onSelectionChange={(keys) => {
+          select(keys);
+          announce("");
+        }}
+        selectionActions={
+          <Button
+            type="button"
+            size="small"
+            onClick={() => {
+              update(rows.map((row) => (selection.includes(row.email) ? { ...row, stage: "Customer" } : row)));
+              announce("Marked as customers · " + selection.length);
+              select([]);
+            }}
+          >
+            Mark as customers
+          </Button>
+        }
       />
-      <Description>{selection.length} selected</Description>
+      {result && <Description role="status">{result}</Description>}
     </Fieldset>
+  );
+}
+
+function GridLab({ large = false }: { large?: boolean }) {
+  const [rows, update] = React.useState(() =>
+    large
+      ? Array.from({ length: 500 }, (_, i) => ({
+          ...contacts[i % contacts.length],
+          name: "Member " + (i + 1),
+          email: "member" + (i + 1) + "@example.com",
+        }))
+      : contacts,
+  );
+  const [pending, start] = React.useState(false);
+  const [picked, pick] = React.useState<string[]>([]);
+  return (
+    <DataGrid
+      label={large ? "Directory" : "Project members"}
+      rows={rows}
+      rowKey={(r) => r.email}
+      rowLabel={(r) => r.name}
+      searchText={(r) => r.name + " " + r.email + " " + r.stage}
+      selection={picked}
+      onSelectionChange={pick}
+      resizable
+      virtualized={large}
+      loadingMore={pending}
+      onLoadMore={
+        large && rows.length < 1000
+          ? async () => {
+              start(true);
+              await new Promise((resolve) => setTimeout(resolve, 500));
+              update((prev) =>
+                prev.concat(
+                  prev.map((r, i) => ({
+                    ...r,
+                    name: "Member " + (i + 501),
+                    email: "member" + (i + 501) + "@example.com",
+                  })),
+                ),
+              );
+              start(false);
+            }
+          : undefined
+      }
+      onReorder={large ? undefined : update}
+      renderDetails={(r) => (
+        <Description>
+          {r.email} · {r.stage}
+        </Description>
+      )}
+      columns={
+        large
+          ? simpleColumns
+          : [
+              { ...simpleColumns[0], pinned: "start" },
+              { key: "email", header: "Email", cell: (r) => r.email },
+              {
+                key: "stage",
+                header: "Stage",
+                cell: (r) => (
+                  <CellSelect
+                    label={r.name + " stage"}
+                    items={phases}
+                    value={r.stage}
+                    onValueChange={(stage) =>
+                      update((prev) => prev.map((row) => (row.email === r.email ? { ...row, stage } : row)))
+                    }
+                  />
+                ),
+              },
+              {
+                key: "active",
+                header: "Active",
+                cell: (r) => (
+                  <CellSwitch
+                    label={r.name + " active"}
+                    value={r.active}
+                    defaultValue={false}
+                    onValueChange={(active) =>
+                      update((prev) => prev.map((row) => (row.email === r.email ? { ...row, active } : row)))
+                    }
+                  />
+                ),
+              },
+              { ...simpleColumns[2], sortValue: undefined, pinned: "end", resizable: false },
+            ]
+      }
+    />
   );
 }
 
@@ -172,7 +279,7 @@ export const dataSamples = {
       {
         label: "Right placement",
         content: (
-          <HoverCard side="right" openDelay={150} trigger={<Link href="#components/card">Workspace</Link>}>
+          <HoverCard side="right" arrow openDelay={150} trigger={<Link href="#components/card">Workspace</Link>}>
             12 members
           </HoverCard>
         ),
@@ -206,9 +313,11 @@ export const dataSamples = {
     ],
   },
   "Data grid": {
-    wide: true,
-    usage: <Grid />,
+    wide: "full",
+    usage: <TeamGrid />,
     examples: [
+      { label: "Pin, resize, reorder and expand", content: <GridLab /> },
+      { label: "Virtual rows and incremental loading", content: <GridLab large /> },
       {
         label: "Edit individual values",
         content: (
@@ -227,7 +336,20 @@ export const dataSamples = {
   },
   "Cell select": {
     usage: <CellSelect label="Stage" items={phases} defaultValue="Trial" />,
-    examples: [{ label: "Locked", content: <CellSelect label="Stage" items={phases} defaultValue="New" disabled /> }],
+    examples: [
+      {
+        label: "Custom selection",
+        content: (
+          <CellSelect
+            label="Pipeline"
+            items={phases}
+            defaultValue="Trial"
+            renderValue={([option]) => "Stage · " + option.label}
+          />
+        ),
+      },
+      { label: "Locked", content: <CellSelect label="Stage" items={phases} defaultValue="New" disabled /> },
+    ],
   },
   "Cell slider": {
     wide: true,
@@ -245,7 +367,17 @@ export const dataSamples = {
     wide: true,
     usage: <CellColorPicker label="Project color" defaultValue={contacts[0].color} />,
     examples: [
-      { label: "Second row", content: <CellColorPicker label="Team color" defaultValue={contacts[1].color} /> },
+      {
+        label: "Project presets",
+        content: (
+          <CellColorPicker
+            label="Team color"
+            defaultValue={contacts[1].color}
+            presets={Array.from(new Set(contacts.map((item) => item.color)))}
+          />
+        ),
+      },
+      { label: "Locked", content: <CellColorPicker disabled label="Locked color" defaultValue={contacts[0].color} /> },
     ],
   },
 } satisfies Record<string, Samples>;

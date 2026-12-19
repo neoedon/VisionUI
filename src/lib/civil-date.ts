@@ -1,6 +1,32 @@
 // A day is a local calendar label, never an instant. UTC is used only for Gregorian
 // arithmetic and formatting, so a DST transition cannot move a selection.
 export type DateSpan = { start: string; end: string };
+export type TimeSpan = { start: string; end: string };
+export type LocalDateTime = { date: string; time: string };
+export type DateTimeSpan = { start: LocalDateTime; end: LocalDateTime };
+
+// Padded civil values sort chronologically without applying a machine time zone.
+export function localStamp(value: LocalDateTime) {
+  return value.date + "T" + value.time;
+}
+
+export function validInterval({ start, end }: DateTimeSpan) {
+  return isDay(start.date) && isDay(end.date) && isTime(start.time) && isTime(end.time)
+    && localStamp(start) < localStamp(end);
+}
+
+// The end is exclusive. Back-to-back appointments never conflict.
+export function overlaps(a: DateTimeSpan, b: DateTimeSpan) {
+  return validInterval(a) && validInterval(b)
+    && localStamp(a.start) < localStamp(b.end) && localStamp(b.start) < localStamp(a.end);
+}
+
+export function includesDay(interval: DateTimeSpan, day: string) {
+  const { start, end } = interval;
+  return validInterval(interval) && isDay(day)
+    && start.date <= day && (day < end.date || (day === end.date && end.time !== "00:00"));
+}
+
 export type DayLimits = {
   min?: string;
   max?: string;

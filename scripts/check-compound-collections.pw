@@ -1,0 +1,103 @@
+async (current) => {
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1650, height: 1024 } });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6500);
+  const main = p.locator("main"),
+    button = (el, name) => el.getByRole("button", { name, exact: true });
+  const check = (ok, msg) => {
+    if (!ok) throw Error(msg);
+  };
+  const view = async (slug, title) => {
+    await p.goto("http://127.0.0.1:3000/#components/" + slug, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: title, exact: true }).first().waitFor({ timeout: 30000 });
+  };
+  const key = (el, key) => el.press(key);
+  const shot = async (el, name) =>
+    el.screenshot({ path: "output/playwright/compound/" + name + ".png", timeout: 25000, animations: "disabled" });
+  try {
+    await view("agenda", "Agenda");
+    const board = main.getByRole("group", { name: "Time slots" }),
+      slot = (time) => board.locator('[data-timeslot="2028-02-24T' + time + '"]');
+    const move = button(board, "Move Design review");
+    await key(move, "ArrowDown");
+    await slot("10:30").getByText("Design review").waitFor();
+    await key(button(board, "Resize Design review"), "ArrowDown");
+    await board.getByText("10:30 – 11:30").waitFor();
+    await board.scrollIntoViewIfNeeded();
+    const drag = async (a, b) => {
+      const rect = await a.boundingBox(),
+        dest = await b.boundingBox();
+      await p.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(dest.x + dest.width / 2, dest.y + dest.height / 2, { steps: 10 });
+      await p.mouse.up();
+    };
+    await board.evaluate((el) => (el.scrollTop = 0));
+    await drag(slot("09:00").getByRole("button").first(), slot("09:30").getByRole("button").first());
+    await slot("09:00").getByText("09:00 – 10:00").waitFor();
+    await key(button(board, "Move Session 1"), "ArrowRight");
+    await main.getByRole("tab", { name: "Week", exact: true }).click();
+    await board.locator('[data-timeslot="2028-02-25T09:00"]').getByText("Session 1").waitFor();
+    await shot(board, "week");
+    await main.getByRole("tab", { name: "Month", exact: true }).click();
+    await button(main, "Design review").click();
+    await button(main, "Remove Design review").click();
+    await view("file-tree", "File tree");
+    const tree = main.locator('[data-slot=file-tree][aria-label="Project files"]');
+    await button(tree, "Notes.md").click();
+    await button(tree, "README.md").click();
+    await button(tree, "Move Notes.md").press("Enter");
+    await p.getByRole("menuitem", { name: "Archive" }).click();
+    check((await tree.locator("[data-node=b] [aria-pressed=true]").count()) === 2, "Tree move");
+    await view("kanban", "Kanban");
+    await button(main, "Move up Release notes").click();
+    await button(main, "Move down Release notes").waitFor();
+    await view("list-view", "List view");
+    const box = main.getByRole("listbox", { name: "Tasks" });
+    await box.getByRole("option").first().click();
+    await button(
+      main.locator("[data-slot=list-view]").filter({ has: p.getByRole("listbox", { name: "Tasks" }) }),
+      "Next page",
+    ).click();
+    await box.getByRole("option").first().click();
+    await main.getByText("2 selected").waitFor();
+    await button(main, "Clear").click();
+    await view("carousel", "Carousel");
+    await button(main, "Pause slides").click();
+    await button(main, "Expand slides").click();
+    const modal = p.getByRole("dialog");
+    await button(modal, "Next slide").click();
+    await p.keyboard.press("Escape");
+    await button(main, "Expand slides").and(p.locator(":focus")).waitFor();
+    await view("context-menu", "Context menu");
+    await button(main, "Project options").click({ button: "right" });
+    await p.getByRole("menuitemcheckbox").click();
+    await p.getByRole("menuitemcheckbox", { checked: true }).waitFor();
+    await p.getByRole("menuitem", { name: "Move to", exact: true }).press("ArrowRight");
+    await p.getByRole("menuitem", { name: "Tokyo" }).waitFor();
+    await p.getByRole("menuitem", { name: "Tokyo" }).and(p.locator(":focus")).waitFor();
+    await p.keyboard.press("End");
+    await p
+      .getByRole("menuitem", { name: /Shoreditch/ })
+      .and(p.locator(":focus"))
+      .waitFor();
+    await p.screenshot({ path: "output/playwright/compound/submenu.png", animations: "disabled" });
+    await p.keyboard.press("Enter");
+    await main.getByText(/Shoreditch office · Including archived/).waitFor();
+    await view("command", "Command");
+    await button(main, "Search offices").click();
+    await modal.getByRole("combobox").fill("shore lon");
+    check((await modal.getByRole("option").count()) === 1, "Multi-term filtering");
+    await modal.getByText(/LON2/).waitFor();
+    await p.keyboard.press("Escape");
+    check(!errors.length, errors.join("\n"));
+    return "compound-collections passed";
+  } finally {
+    await ctx.close();
+  }
+}

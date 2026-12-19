@@ -24,10 +24,17 @@
     "check:skill": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/write-skill.mts --check"
   },
   "dependencies": {
+    "@tiptap/extensions": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "culori": "^4.0.2",
+    "fflate": "0.8.4",
+    "lowlight": "3.3.0",
     "lucide-react": "^1.66.0",
+    "marked": "18.4.2",
     "next": "16.4.6",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",

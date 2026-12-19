@@ -9,6 +9,8 @@ const { validatePlan } = await import("../src/design-system/ai-policy.ts");
 const { registryFiles } = await import("../src/design-system/registry.ts");
 const read = (file: string) => readFileSync(file, "utf8");
 const scope: Record<string, string[]> = JSON.parse(read("specs/library-scope.json"));
+const required: Record<string, number> = { webBase: 73, webPro: 76, nativeBase: 40, nativePro: 56, demos: 7 };
+assert.deepEqual(new Set(Object.keys(scope)), new Set(Object.keys(required)), "Incomplete reference inventories");
 const files = await registryFiles();
 const install = new Set(files.map((file) => file.path));
 assert.equal(install.size, files.length, "Duplicate registry file");
@@ -80,6 +82,15 @@ const invalid: string[] = [];
 for (const [file, { name }] of examples) {
   const example = program.getSourceFile(file);
   assert(example, "Missing example for " + name);
+  const primary = componentDocs[name].parts[0];
+  let rendered = false;
+  function inspect(node: ts.Node) {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText(example) === primary)
+      rendered = true;
+    ts.forEachChild(node, inspect);
+  }
+  inspect(example);
+  assert(rendered, name + " must demonstrate its primary component " + primary);
   for (const error of [...program.getSyntacticDiagnostics(example), ...program.getSemanticDiagnostics(example)]) {
     const line = example.getLineAndCharacterOfPosition(error.start ?? 0).line + 1;
     invalid.push(name + " line " + line + " " + ts.flattenDiagnosticMessageText(error.messageText, " "));
@@ -115,13 +126,14 @@ const pages = read(study + "navigation.tsx").match(/Pages:\s*\[([^\]]+)\]/)?.[1]
 console.log(names.size + " VisionUI entries with documentation, examples and valid references.");
 console.log("Catalog candidates only. Interaction coverage requires separate tests.");
 for (const [bucket, list] of Object.entries(scope)) {
+  assert(list.length >= required[bucket], "Reference inventory shrank in " + bucket);
   assert.equal(new Set(list).size, list.length, "Duplicate in " + bucket);
   const missing = list.filter((item) =>
     bucket === "demos"
       ? !pages.toLowerCase().includes('"' + item.replaceAll("-", " ") + '"')
       : !ids.has(item) && !ids.has(equivalent[item]),
   );
-  console.log(bucket, list.length - missing.length + "/" + list.length, "target", Math.ceil(list.length * 0.95));
+  console.log(bucket, list.length - missing.length + "/" + list.length);
   if (process.argv.includes("--list")) console.log("  Remaining", missing.join(", ") || "none");
-  assert(list.length - missing.length >= Math.ceil(list.length * 0.95), "Below scope target in " + bucket);
+  assert.deepEqual(missing, [], "Missing entries in " + bucket + ": " + missing.join(", "));
 }

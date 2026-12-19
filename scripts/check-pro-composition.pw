@@ -1,0 +1,275 @@
+async (current) => {
+  const context = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1440, height: 1024 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const main = p.locator("main"),
+    usage = main.locator("[data-topic=usage]");
+  const popup = p.locator("[data-slot=popover]"),
+    side = p.locator("#studio-controls");
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const open = async (path) => {
+    await p.goto("http://127.0.0.1:3000/#" + path, { waitUntil: "domcontentloaded", timeout: 55000 });
+    await p.waitForFunction(
+      (path) => {
+        const name = document.querySelector("nav [aria-current=location]>span")?.textContent;
+        return (
+          name?.toLowerCase().replace(/[^a-z0-9]+/g, "-") === path.split("/")[1] &&
+          document.querySelector("main").dataset.platform === (path.split("/")[2] || "web")
+        );
+      },
+      path,
+      { timeout: 50000 },
+    );
+  };
+  const check = (pass, message) => {
+    if (!pass) throw Error(message);
+  };
+  const day = (root, id) => root.locator('[data-day="' + id + '"]');
+  const button = (root, name) => root.getByRole("button", { name, exact: true });
+  const focused = async (el) => el.evaluate((e) => e === document.activeElement);
+  const trigger = (root, name) => root.getByRole("combobox", { name, exact: true });
+  const choose = async (root, name, text) => {
+    await trigger(root, name).click();
+    await p.getByRole("option", { name: text, exact: true }).click();
+    await p.locator('[data-radix-popper-content-wrapper] [role="listbox"]').waitFor({ state: "hidden" });
+  };
+  try {
+    await open("components/native-select");
+    const form = main.locator("form").first();
+    const office = trigger(form, "Office");
+    const formValue = (field, key) => field.evaluate((el, key) => new FormData(el).get(key), key);
+    check((await formValue(form, "office")) === "", "Empty native select has a value");
+    await button(form, "Save office").click();
+    await form.getByText("Choose an option.").waitFor();
+    check(await focused(office), "Missing required field did not receive focus");
+    await office.press("Enter");
+    const list = p.getByRole("listbox");
+    await list.getByRole("option", { name: "Tokyo" }).waitFor();
+    check((await list.getByRole("group").count()) === 3, "Lost option groups");
+    check(await list.getByRole("option", { name: "Lima" }).isDisabled(), "Disabled entry");
+    await p.keyboard.press("End");
+    await list.getByRole("option", { name: "Melbourne" }).and(p.locator(":focus")).waitFor();
+    await p.keyboard.press("Escape");
+    await office.and(p.locator(":focus")).waitFor();
+    await choose(form, "Office", "Tokyo");
+    await button(form, "Save office").click();
+    await form.getByText("Saved Tokyo").waitFor();
+    check((await formValue(form, "office")) === "tyo", "Form encoding");
+    await button(form, "Reset").click();
+    await office.getByText("Select an office").waitFor();
+    check(
+      (await formValue(form, "office")) === "" && (await office.getAttribute("aria-invalid")) === "false",
+      "Reset did not clear choice and validation",
+    );
+    await choose(main, "Destination", "London · Shoreditch office");
+    await main.getByText("Office code · LON2").waitFor();
+    await button(main, "Add Berlin").click();
+    await choose(main, "Destination", "Berlin");
+    await main.getByText("Office code · BER").waitFor();
+    await button(main, "Remove Berlin").click();
+    await main.getByText("Office code · TYO").waitFor();
+    check(await trigger(main, "Assigned office").isDisabled(), "Disabled trigger");
+
+    await open("components/inline-select");
+    const offices = trigger(main, "Team offices");
+    await offices.press("ArrowDown");
+    await list.and(p.locator(":focus")).waitFor();
+    const chosen = list.locator("[role=option][aria-selected=true]");
+    check(
+      (await chosen.count()) === 2 && (await list.getAttribute("aria-multiselectable")) === "true",
+      "Multi-selection defaults",
+    );
+    await p.keyboard.press("End");
+    await p.keyboard.press("Space");
+    await p.keyboard.press("Home");
+    await p.keyboard.press("Enter");
+    check(
+      (await chosen.count()) === 2 && (await chosen.allTextContents()).includes("London · Shoreditch office"),
+      "Keyboard toggle",
+    );
+    await list.getByRole("option", { name: "Melbourne" }).click();
+    await p.keyboard.press("Escape");
+    await offices.and(p.locator(":focus")).waitFor();
+    check((await offices.innerText()).includes("3 selected"), "Multi-selection summary");
+    await choose(main, "Team location", "Tokyo");
+    await trigger(main, "Team location").getByText("Tokyo").waitFor();
+
+    await open("components/time-range-picker");
+    const time = (root, label) => root.getByRole("textbox", { name: label + " time", exact: true });
+    await time(usage, "Start").fill("18:01");
+    await time(usage, "End").fill("18:00");
+    await usage.getByText("End time must be after start time.").waitFor();
+    await time(usage, "End").fill("18:02");
+    check(await time(usage, "End").evaluate((e) => e.validity.valid), "Valid one-minute slot rejected");
+    await choose(side, "Padding", "--ds-space-2");
+    await open("components/date-and-time-range-picker");
+    await choose(side, "Padding", "--ds-space-3");
+    const padding = (slot) =>
+      main
+        .locator('[data-slot="' + slot + '"]')
+        .first()
+        .evaluate((e) => getComputedStyle(e).paddingTop);
+    await open("patterns/booking");
+    const booking = main.locator("form").first();
+    const multiple = main.getByRole("switch", { name: "Across dates" });
+    const create = button(main, "Add session");
+    const title = main.getByRole("textbox", { name: "Session name" });
+    check((await padding("time-range-picker")) === "8px", "Pattern lost time range settings");
+    await title.fill("Morning review");
+    check(
+      (await formValue(booking, "session.start")) === "10:00" && (await formValue(booking, "session.end")) === "11:00",
+      "Same-day form values",
+    );
+    await create.click();
+    await main.getByText(/Added Morning review/).waitFor();
+    await title.fill("Overnight review");
+    check(await create.isDisabled(), "Existing slot accepted twice");
+    await multiple.click();
+    check(
+      (await padding("time-range-picker")) === "8px" && (await padding("date-time-range-picker")) === "12px",
+      "Nested range settings",
+    );
+    const dates = booking.getByRole("button", { name: /^Dates,/ });
+    const before = await dates.innerText();
+    await dates.click();
+    await day(popup, "2028-02-28").click();
+    await p.keyboard.press("Escape");
+    await dates.and(p.locator(":focus")).waitFor();
+    check((await dates.innerText()) === before, "Canceled date changed");
+    await dates.click();
+    for (const dayId of ["2028-02-28", "2028-02-29"]) await day(popup, dayId).click();
+    await popup.waitFor({ state: "hidden" });
+    for (const [end, hour, minutes] of [
+      ["Start", "23", "45"],
+      ["End", "00", "15"],
+    ]) {
+      await button(booking, "Choose " + end + " time").click();
+      await choose(popup, "Hour", hour);
+      await choose(popup, "Minute", minutes);
+      check((await time(booking, end).inputValue()) === hour + ":" + minutes, "Clock selection " + end);
+    }
+    check(
+      (await formValue(booking, "session.start")) === "2028-02-28T23:45" &&
+        (await formValue(booking, "session.end")) === "2028-02-29T00:15",
+      "Overnight form values",
+    );
+    await create.click();
+    await main.getByText(/Added Overnight review.*2028-02-29 00:15/).waitFor();
+    await button(booking, "Clear Dates").click();
+    check(
+      (await time(booking, "Start").inputValue()) === "" && (await formValue(booking, "session.end")) === null,
+      "Stale time after clear",
+    );
+    await open("pages/schedule");
+    await multiple.click();
+    check(
+      (await padding("time-range-picker")) === "8px" && (await padding("date-time-range-picker")) === "12px",
+      "Schedule lost settings",
+    );
+
+    await open("components/app-layout");
+    const folders = button(usage, "Folders");
+    await button(usage, "Saved").click();
+    await usage.locator("aside").getByText("Weekly studio update").waitFor();
+    await usage.getByRole("option", { name: /Sample invoice/ }).click();
+    await usage.locator("aside").getByText("Sample invoice").waitFor();
+    await folders.click();
+    await button(usage, "Saved").waitFor({ state: "hidden" });
+    await folders.press("Enter");
+    await button(usage, "Saved").waitFor();
+    check((await button(usage, "Saved").getAttribute("aria-current")) === "page", "Group selection lost on collapse");
+    await button(usage, "Inbox").click();
+    check((await usage.locator("[aria-current=page]").count()) === 1, "Multiple current destinations");
+
+    await open("components/item-card-group");
+    const move = main.getByRole("group", { name: "Move to" });
+    await button(move, "Archive").click();
+    check(
+      (await button(move, "Archive").getAttribute("aria-pressed")) === "true" &&
+        (await move.locator("[aria-pressed=true]").count()) === 1,
+      "Card selection",
+    );
+    const columns = (el) =>
+      el.evaluate((e) => new Set(Array.from(e.children, (item) => item.getBoundingClientRect().left)).size);
+    check((await columns(move.locator(":scope > div").last())) === 3, "Card columns");
+    await open("components/kpi-group");
+    check(
+      (await columns(main.getByRole("group", { name: "Summary" }).locator("[data-slot=kpi-group]"))) === 1,
+      "Vertical KPIs",
+    );
+
+    await open("components/data-grid");
+    const selectPage = usage.getByRole("checkbox", { name: "Select page" });
+    await selectPage.click();
+    await button(usage, "Next page").click();
+    await selectPage.click();
+    await usage.getByText("6 selected").waitFor();
+    await button(usage, "Mark as customers").click();
+    await usage.getByText("Marked as customers · 6").waitFor();
+    const customers = usage.getByRole("cell", { name: "Customer", exact: true });
+    check((await customers.count()) === 3, "Current page bulk action");
+    await button(usage, "Previous page").click();
+    check((await customers.count()) === 3, "Previous page bulk action");
+    await selectPage.click();
+    await button(usage, "Clear").click();
+    check((await usage.locator("[aria-checked=true]").count()) === 0, "Selection did not clear");
+
+    await open("components/chat-conversation");
+    const log = main.getByRole("log", { name: "Booking discussion" });
+    await log.focus();
+    await log.press("Home");
+    const latest = button(main, "Jump to latest");
+    await latest.waitFor();
+    await latest.click();
+    check(
+      (await log.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)) && (await focused(log)),
+      "Scroll and focus latest",
+    );
+
+    await open("components/split-view");
+    await choose(side, "Gap", "--ds-space-4");
+    for (const handle of ["Resize list", "Resize stacked panes"]) {
+      const split = main.getByRole("separator", { name: handle }).first();
+      check(
+        (await split.evaluate((el) => getComputedStyle(el.parentElement).gap)) === "16px",
+        "Split view spacing " + handle,
+      );
+    }
+    for (const [path, name] of [
+      ["resizable", "Adjust height"],
+      ["split-view/native", "Resize stacked panes"],
+    ]) {
+      await open("components/" + path);
+      const grip = main.getByRole("separator", { name });
+      await grip.scrollIntoViewIfNeeded();
+      const ratio = async () => Number(await grip.getAttribute("aria-valuenow"));
+      const initial = await ratio();
+      check((await grip.getAttribute("aria-orientation")) === "horizontal", "Wrong separator orientation");
+      await grip.press("Shift+ArrowDown");
+      check((await ratio()) === initial + 10, "Resize down");
+      await grip.press("Home");
+      check((await ratio()) === Number(await grip.getAttribute("aria-valuemin")), "Resize minimum");
+      await grip.press("End");
+      check((await ratio()) === Number(await grip.getAttribute("aria-valuemax")), "Resize maximum");
+      await grip.press("Enter");
+      const rect = await grip.boundingBox(),
+        x = rect.x + rect.width / 2,
+        y = rect.y + rect.height / 2;
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+      await p.mouse.move(x, y + 30, { steps: 4 });
+      await p.mouse.up();
+      check((await ratio()) > initial, "Drag " + path);
+      await grip.dblclick();
+      check((await ratio()) === initial, "Restore " + path);
+    }
+    check(!errors.length, errors.join(", "));
+    return "Grouped and multiple selections, validation and reset, same-day and overnight bookings, nested settings, app layout, card and KPI layouts, bulk actions, message navigation, keyboard and pointer splits passed.";
+  } finally {
+    await context.close();
+  }
+}

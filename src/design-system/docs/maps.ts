@@ -13,6 +13,12 @@ export const mapsDocs = {
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Inline select", "Button group", "Widget"],
     api: [
+      ["camera / defaultCamera", "{ x, y, zoom }", "—"],
+      ["onCameraChange", "(camera) => void", "—"],
+      ["onMarkerMove", "(value, [longitude, latitude]) => void", "—"],
+      ["markers[].icon", "ReactNode", "—"],
+      ["heatmap", "{ point, weight }[]", "—"],
+      ["renderDetails", "(marker) => ReactNode", "—"],
       ["label", "string", "—"],
       ["markers", "readonly MapMarker[]", "—"],
       ["layers", "readonly MapLayer[]", "[]"],

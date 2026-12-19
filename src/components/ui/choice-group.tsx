@@ -11,7 +11,14 @@ import { Description, FieldError, useFormConstraint, useFormReset } from "./form
 import { Label } from "./label";
 import { RadioGroup, RadioGroupItem } from "./radio";
 
-type Choice = { label: string; value: string; disabled?: boolean; description?: string };
+type Choice = {
+  label: string;
+  value: string;
+  disabled?: boolean;
+  description?: string;
+  icon?: React.ReactNode;
+  content?: (selected: boolean) => React.ReactNode;
+};
 type ChoiceProps<T> = {
   label: string;
   options: readonly Choice[];
@@ -21,16 +28,37 @@ type ChoiceProps<T> = {
   defaultValue?: T;
   onValueChange?: (value: T) => void;
 };
+type ChoiceLayout = {
+  layout?: "list" | "grid";
+  indicator?: "default" | "hidden" | ((selected: boolean) => React.ReactNode);
+};
 type CheckboxGroupProps = ChoiceProps<string[]> & { selectAll?: boolean; min?: number; max?: number };
 
-function ChoiceButton({ selected, option, children }: React.PropsWithChildren<{ selected: boolean; option: Choice }>) {
+function ChoiceButton({
+  selected,
+  option,
+  children,
+  indicator = "default",
+}: React.PropsWithChildren<{ selected: boolean; option: Choice } & ChoiceLayout>) {
+  const hidden = indicator !== "default";
   return (
     <Button asChild variant="neutral" mode={selected ? "outline" : "ghost"} layout="row" size="small">
-      <Label>
-        {children}
+      <Label
+        className={cn(
+          "min-w-0",
+          hidden &&
+            "has-focus-visible:outline-solid has-focus-visible:outline-(length:--ds-focus-width) has-focus-visible:outline-offset-(--ds-focus-offset) has-focus-visible:outline-line-focus",
+          hidden && selected && "bg-selected",
+        )}
+      >
+        {hidden ? <span className="sr-only">{children}</span> : children}
+        {typeof indicator === "function" && <span aria-hidden>{indicator(selected)}</span>}
+        {option.icon && <span aria-hidden>{option.icon}</span>}
         <span className="grid min-w-0 flex-1 gap-(--ds-space-1)">
-          {option.label}
-          {option.description && <span className="text-body-xs text-fg-muted">{option.description}</span>}
+          {option.content ? option.content(selected) : option.label}
+          {!option.content && option.description && (
+            <span className="text-body-xs text-fg-muted">{option.description}</span>
+          )}
         </span>
       </Label>
     </Button>
@@ -49,8 +77,10 @@ function MultiChoice({
   max,
   selectAll,
   buttons,
+  layout,
+  indicator,
   className,
-}: CheckboxGroupProps & { buttons?: boolean; className?: string }) {
+}: CheckboxGroupProps & ChoiceLayout & { buttons?: boolean; className?: string }) {
   const id = React.useId();
   const ref = React.useRef<HTMLDivElement>(null);
   const [selected, change] = useControlState(value, defaultValue, onValueChange);
@@ -99,30 +129,33 @@ function MultiChoice({
           />
         </ControlField>
       )}
-      {options.map((option) => {
-        const on = selected.includes(option.value);
-        const control = (
-          <Checkbox
-            name={name}
-            aria-invalid={invalid}
-            checked={on}
-            disabled={disabled || option.disabled || (!on && full)}
-            value={option.value}
-            onCheckedChange={(next) =>
-              update(next ? [...selected, option.value] : selected.filter((v) => v !== option.value))
-            }
-          />
-        );
-        return buttons ? (
-          <ChoiceButton key={option.value} selected={on} option={option}>
-            {control}
-          </ChoiceButton>
-        ) : (
-          <ControlField key={option.value} direction="start" label={option.label} description={option.description}>
-            {control}
-          </ControlField>
-        );
-      })}
+      <div className={cn("grid min-w-0 gap-(--ds-space-2)", layout === "grid" && "grid-cols-2")}>
+        {options.map((option) => {
+          const on = selected.includes(option.value);
+          const control = (
+            <Checkbox
+              aria-label={option.content ? option.label : undefined}
+              name={name}
+              aria-invalid={invalid}
+              checked={on}
+              disabled={disabled || option.disabled || (!on && full)}
+              value={option.value}
+              onCheckedChange={(next) =>
+                update(next ? [...selected, option.value] : selected.filter((v) => v !== option.value))
+              }
+            />
+          );
+          return buttons ? (
+            <ChoiceButton key={option.value} indicator={indicator} selected={on} option={option}>
+              {control}
+            </ChoiceButton>
+          ) : (
+            <ControlField key={option.value} direction="start" label={option.label} description={option.description}>
+              {control}
+            </ControlField>
+          );
+        })}
+      </div>
       {invalid ? (
         <FieldError id={id + "-hint"}>{issue}</FieldError>
       ) : (
@@ -141,12 +174,12 @@ function CheckboxGroup(props: CheckboxGroupProps) {
   return <MultiChoice {...props} className={defaults} />;
 }
 
-function CheckboxButtonGroup(props: CheckboxGroupProps) {
+function CheckboxButtonGroup(props: CheckboxGroupProps & ChoiceLayout) {
   const defaults = useComponentClass("Checkbox button group");
   return <MultiChoice {...props} buttons className={defaults} />;
 }
 
-function RadioButtonGroup({ label, options, ...props }: ChoiceProps<string>) {
+function RadioButtonGroup({ label, options, indicator, layout, ...props }: ChoiceProps<string> & ChoiceLayout) {
   const defaults = useComponentClass("Radio button group");
   const [selected, change] = useControlState(props.value, props.defaultValue ?? "", props.onValueChange);
   const ref = React.useRef<HTMLDivElement>(null);
@@ -161,11 +194,15 @@ function RadioButtonGroup({ label, options, ...props }: ChoiceProps<string>) {
       disabled={props.disabled}
       value={selected}
       onValueChange={change}
-      className={defaults}
+      className={cn(layout === "grid" && "grid-cols-2", defaults)}
     >
       {options.map((option) => (
-        <ChoiceButton key={option.value} selected={selected === option.value} option={option}>
-          <RadioGroupItem value={option.value} disabled={option.disabled} />
+        <ChoiceButton key={option.value} indicator={indicator} selected={selected === option.value} option={option}>
+          <RadioGroupItem
+            aria-label={option.content ? option.label : undefined}
+            value={option.value}
+            disabled={option.disabled}
+          />
         </ChoiceButton>
       ))}
     </RadioGroup>

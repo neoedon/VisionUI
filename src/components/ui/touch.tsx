@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ArrowLeftRight, Check, ChevronRight, Plus } from "lucide-react";
-import { useControlState } from "@/lib/control-state";
+import { useControlState, useHorizontalSwipe } from "@/lib/control-state";
 import { cn } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
 import { Button } from "./button";
@@ -248,7 +248,16 @@ function FlipCard({
   );
 }
 
-function HoloCard({ children, disabled }: React.PropsWithChildren<{ disabled?: boolean }>) {
+function HoloCard({
+  children,
+  disabled,
+  backdrop,
+  renderEffect,
+}: React.PropsWithChildren<{
+  disabled?: boolean;
+  backdrop?: React.ReactNode;
+  renderEffect?: (position: { x: number; y: number }) => React.ReactNode;
+}>) {
   const defaults = useComponentClass("Holo card");
   const [point, set] = React.useState<{ x: number; y: number }>();
   const active = disabled ? undefined : point;
@@ -269,75 +278,156 @@ function HoloCard({ children, disabled }: React.PropsWithChildren<{ disabled?: b
           : undefined
       }
     >
-      {active && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -z-10 size-full -translate-x-1/2 -translate-y-1/2 bg-radial from-primary-subtle-stronger via-primary-subtle to-transparent"
-          style={{ left: active.x * 100 + "%", top: active.y * 100 + "%" }}
-        />
+      {backdrop && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          {backdrop}
+        </div>
       )}
+      {active &&
+        (renderEffect ? (
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            {renderEffect(active)}
+          </div>
+        ) : (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -z-10 size-full -translate-x-1/2 -translate-y-1/2 bg-radial from-primary-subtle-stronger via-primary-subtle to-transparent"
+            style={{ left: active.x * 100 + "%", top: active.y * 100 + "%" }}
+          />
+        ))}
       <CardContent className={cn("grid min-w-0 gap-(--ds-space-2)", defaults)}>{children}</CardContent>
     </Card>
   );
 }
 
-function useSwipe(onSwipe: (direction: number) => void) {
-  const start = React.useRef<{ x: number; y: number } | null>(null);
-  return {
-    onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-      if (!e.isPrimary || e.button !== 0 || (e.target as HTMLElement).closest("button,input,textarea,a,[role=slider]"))
-        return;
-      start.current = { x: e.clientX, y: e.clientY };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    },
-    onPointerCancel() {
-      start.current = null;
-    },
-    onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
-      const from = start.current;
-      start.current = null;
-      if (!from) return;
-      const distance = from.x - e.clientX;
-      if (Math.abs(distance) > e.currentTarget.clientWidth / 6 && Math.abs(distance) > Math.abs(e.clientY - from.y))
-        onSwipe(Math.sign(distance));
-    },
-  };
-}
+type ActionSide = "start" | "end" | null;
 function SwipeableRow({
   children,
   actions,
+  leadingActions,
   open,
   defaultOpen = false,
   onOpenChange,
-}: React.PropsWithChildren<Binary & { actions: React.ReactNode }>) {
+  onSideChange,
+  disabled = false,
+  openSide,
+  defaultOpenSide,
+  onOpenSideChange,
+  closeOnContentPress = true,
+  openThreshold,
+  startLabel = "Leading row actions",
+  endLabel = "Row actions",
+}: React.PropsWithChildren<
+  Binary & {
+    actions: React.ReactNode;
+    leadingActions?: React.ReactNode;
+    disabled?: boolean;
+    onSideChange?: (side: "leading" | "trailing") => void;
+    openSide?: ActionSide;
+    defaultOpenSide?: ActionSide;
+    onOpenSideChange?: (side: ActionSide) => void;
+    closeOnContentPress?: boolean;
+    openThreshold?: number;
+    startLabel?: string;
+    endLabel?: string;
+  }
+>) {
   const defaults = useComponentClass("Swipeable row");
-  const [show, set] = useControlState(open, defaultOpen, onOpenChange);
-  const swipe = useSwipe((dir) => set(dir > 0));
+  const [choice, choose] = useControlState(
+    openSide,
+    defaultOpenSide === undefined ? (defaultOpen ? "end" : null) : defaultOpenSide,
+    onOpenSideChange,
+  );
+  const [last, remember] = React.useState<Exclude<ActionSide, null>>(defaultOpenSide ?? "end");
+  const start = React.useRef<HTMLButtonElement>(null);
+  const end = React.useRef<HTMLButtonElement>(null);
+  const [drag, track] = React.useState(0);
+  const selected = openSide !== undefined ? openSide : open === false ? null : open ? (choice ?? last) : choice;
+  const side = disabled || (selected === "start" && !leadingActions) ? null : selected;
+
+  function reveal(next: ActionSide) {
+    if (disabled || side === next || (next === "start" && !leadingActions)) return;
+    if (next) {
+      remember(next);
+      onSideChange?.(next === "start" ? "leading" : "trailing");
+    }
+    choose(next);
+    if (Boolean(next) !== Boolean(side)) onOpenChange?.(Boolean(next));
+  }
+  const swipe = useHorizontalSwipe(
+    (dir) => {
+      const aim = dir > 0 ? "end" : "start";
+      if (side !== aim) reveal(side ? null : aim);
+    },
+    {
+      disabled,
+      threshold: openThreshold,
+      onTap: () => {
+        if (closeOnContentPress) reveal(null);
+      },
+      onDrag: track,
+    },
+  );
+  const pending = disabled || side || !drag ? null : drag > 0 ? "end" : leadingActions ? "start" : null;
+  const visible = side ?? pending;
+  const actionRow = visible && (
+    <div
+      inert={!side}
+      className={cn("min-w-0 max-w-full", pending && "overflow-hidden")}
+      style={pending ? { maxWidth: Math.min(1, Math.abs(drag)) * 100 + "%" } : undefined}
+    >
+      <ButtonGroup>{visible === "start" ? leadingActions : actions}</ButtonGroup>
+    </div>
+  );
   return (
     <div
       data-slot="swipeable-row"
-      className={cn("grid min-w-0 touch-pan-y gap-(--ds-space-2)", defaults)}
+      className={cn("flex min-w-0 touch-pan-y flex-wrap items-center gap-(--ds-space-2) select-none", defaults)}
       {...swipe}
       onKeyDown={(e) => {
-        if (e.key === "Escape") set(false);
+        if (e.key === "Escape" && side) {
+          e.preventDefault();
+          e.stopPropagation();
+          reveal(null);
+          (side === "start" ? start : end).current?.focus();
+        }
       }}
     >
-      <div className="flex min-w-0 items-center justify-between gap-(--ds-space-2)">
+      {visible === "start" && actionRow}
+      <div className="flex min-w-min max-w-full flex-1 items-center justify-between gap-(--ds-space-2)">
+        {leadingActions && (
+          <Button
+            ref={start}
+            type="button"
+            variant="neutral"
+            mode="ghost"
+            iconOnly
+            size="small"
+            disabled={disabled}
+            aria-label={startLabel}
+            aria-expanded={side === "start"}
+            onClick={() => reveal(side === "start" ? null : "start")}
+          >
+            <ChevronRight className={cn("rtl:-scale-x-100", side !== "start" && "rotate-180")} />
+          </Button>
+        )}
         {children}
         <Button
+          ref={end}
           type="button"
           variant="neutral"
           mode="ghost"
           iconOnly
           size="small"
-          aria-label="Row actions"
-          aria-expanded={show}
-          onClick={() => set(!show)}
+          disabled={disabled}
+          aria-label={endLabel}
+          aria-expanded={side === "end"}
+          onClick={() => reveal(side === "end" ? null : "end")}
         >
-          <ChevronRight className={cn(show && "rotate-90")} />
+          <ChevronRight className={cn("rtl:-scale-x-100", side === "end" && "rotate-180")} />
         </Button>
       </div>
-      {show && <ButtonGroup>{actions}</ButtonGroup>}
+      {visible === "end" && actionRow}
     </div>
   );
 }
@@ -367,7 +457,7 @@ function Panels({
   const enabled = items.filter((item) => !item.disabled);
   const [selected, change] = useControlState(value, defaultValue ?? enabled[0]?.value ?? "", onValueChange);
   const current = enabled.find((it) => it.value === selected) ?? enabled[0];
-  const gestures = useSwipe((delta) => {
+  const gestures = useHorizontalSwipe((delta) => {
     const next = enabled[enabled.indexOf(current) + delta];
     if (next) change(next.value);
   });

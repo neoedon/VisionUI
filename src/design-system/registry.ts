@@ -10,12 +10,12 @@ const uiFiles = [
   "map",
   "touch", "wheel",
   "audio",
-  "copy-button", "writing", "composer", "messaging",
+  "copy-button", "writing", "code-highlight", "document-editor", "composer", "messaging",
   "collections", "layout",
   "charts",
   "overlays", "table", "cells",
   "navigation", "surface", "metrics", "loading", "tags",
-  "action-menu", "list-box", "suggestions",
+  "action-menu", "native-select", "list-box", "suggestions",
   "color-picker", "color-swatch",
   "form", "field-controls", "choice-group", "number-field", "button-group",
   "agenda", "calendar", "date-field", "date-picker", "popover",
@@ -23,7 +23,7 @@ const uiFiles = [
   "input", "label", "misc", "radio", "radio-group", "select", "separator", "slider", "switch", "tabs", "textarea", "tile-group", "tooltip",
 ];
 const libFiles = ["civil-date", "control-state", "utils", "gradients", "component-options"];
-const dependencies = ["culori", "@types/culori", "class-variance-authority", "clsx", "lucide-react", "radix-ui", "tailwind-merge"];
+const dependencies = ["lowlight", "marked", "@tiptap/react", "@tiptap/pm", "@tiptap/starter-kit", "@tiptap/extensions", "culori", "@types/culori", "class-variance-authority", "clsx", "lucide-react", "radix-ui", "tailwind-merge"];
 
 type CssTree = { [selector: string]: string | CssTree };
 

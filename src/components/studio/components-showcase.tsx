@@ -26,7 +26,7 @@ function Preview({ name, compact = false }: { name: ComponentName; compact?: boo
   return (
     <div className={cn("flex min-w-0 flex-1 items-center justify-center text-body-sm",
       compact ? "py-(--ds-space-2)" : "py-(--ds-space-8)")}>
-      <div className={cn("min-w-0", wide && "w-full", wide && !compact && "@xl/stage:w-2/3 @3xl/stage:w-1/2")}>
+      <div className={cn("min-w-0", wide && "w-full", wide === true && !compact && "@xl/stage:w-2/3 @3xl/stage:w-1/2")}>
         {usage}
       </div>
     </div>

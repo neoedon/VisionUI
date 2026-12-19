@@ -153,6 +153,10 @@ export const displayDocs = {
     foundations: ["Spacing", "Typography", "Radius"],
     related: ["Surface", "Button", "Error message"],
     api: [
+      ["variant", "default | outline | minimal | subtle", "default"],
+      ["fullHeight", "boolean", "false"],
+      ["size", "small | medium", "—"],
+      ["children", "ReactNode", "—"],
       ["title", "string", "—"],
       ["description", "string", "—"],
       ["icon", "ReactNode", "Inbox"],
@@ -167,7 +171,7 @@ export const displayDocs = {
     code: '<ActionBar label="Selection" count={3}><Button>Archive</Button></ActionBar>',
     customize: "Provide onClear for an explicit way to clear the selection.",
     foundations: ["Spacing", "Typography", "Radius"],
-    related: ["Toolbar", "Tag group", "Badge"],
+    related: ["Toolbar", "Tag group", "Badge", "Data grid"],
     api: [
       ["label", "string", "—"],
       ["count", "number", "—"],
@@ -185,6 +189,8 @@ export const displayDocs = {
     foundations: ["Spacing", "Typography", "Radius"],
     related: ["Badge", "Agenda", "Stepper"],
     api: [
+      ["layout", "list | split | compact | centered", "list"],
+      ["items[].icon / content / actions", "ReactNode", "—"],
       ["items", "Array of id, time, title, description, status and current", "—"],
       ["label", "string", "—"],
       ["reverse", "boolean", "false"],
@@ -235,6 +241,7 @@ export const displayDocs = {
     foundations: ["Spacing", "Typography", "Radius"],
     related: ["Radio group", "Toggle button"],
     api: [
+      ["renderIcon", "(index, fill) => ReactNode", "—"],
       ["value / defaultValue", "number", "—"],
       ["onValueChange", "(next: number) => void", "—"],
       ["count", "number", "5"],
@@ -252,6 +259,11 @@ export const displayDocs = {
     foundations: ["Spacing", "Typography", "Radius"],
     related: ["Pagination", "Timeline", "Button"],
     api: [
+      ["descriptions", "readonly string[]", "—"],
+      ["displayOnly", "boolean", "false"],
+      ["renderIndicator", "(index, current) => ReactNode", "—"],
+      ["renderStep", "(label, index, current) => ReactNode", "—"],
+      ["disabledSteps", "readonly number[]", "—"],
       ["value / defaultValue", "number", "—"],
       ["onValueChange", "(next: number) => void", "—"],
       ["steps", "string[]", "—"],
@@ -365,6 +377,7 @@ export const displayDocs = {
     foundations: ["Color", "Typography"],
     related: ["KPI", "Number field"],
     api: [
+      ["prefix / suffix", "ReactNode", "—"],
       ["value", "number", "—"],
       ["locale", "string", "en-US"],
       ["format", "Intl.NumberFormatOptions", "—"],
@@ -380,6 +393,8 @@ export const displayDocs = {
     foundations: ["Spacing", "Typography", "Radius"],
     related: ["Number value", "Badge", "KPI"],
     api: [
+      ["prefix / suffix", "ReactNode", "—"],
+      ["indicator", "ReactNode", "—"],
       ["change", "number", "—"],
       ["lowerIsBetter", "boolean", "false"],
       ["locale", "string", "en-US"],
@@ -395,6 +410,8 @@ export const displayDocs = {
     foundations: ["Spacing", "Typography", "Radius"],
     related: ["KPI group", "Trend chip", "Number value"],
     api: [
+      ["prefix / suffix", "ReactNode", "—"],
+      ["icon / action / inlineChart", "ReactNode", "—"],
       ["value", "number", "—"],
       ["locale", "string", "en-US"],
       ["format", "Intl.NumberFormatOptions", "—"],
@@ -416,6 +433,7 @@ export const displayDocs = {
     api: [
       ["label", "string", "—"],
       ["items", "KPIProps[]", "—"],
+      ["orientation", "horizontal | vertical", "horizontal"],
     ],
   },
 } satisfies Record<string, ComponentDoc>;

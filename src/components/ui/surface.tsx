@@ -127,18 +127,37 @@ function EmptyState({
   description,
   icon,
   action,
+  variant = "default",
+  fullHeight,
+  size = "medium",
+  children,
 }: {
   title: string;
   description?: string;
   icon?: React.ReactNode;
   action?: React.ReactNode;
+  children?: React.ReactNode;
+  variant?: "default" | "outline" | "minimal" | "subtle";
+  fullHeight?: boolean;
+  size?: "small" | "medium";
 }) {
   const defaults = useComponentClass("Empty state");
   return (
-    <Surface className={cn("place-items-center text-center", defaults)}>
-      {icon ?? <Inbox aria-hidden className="size-(--ds-icon-field) text-fg-muted" />}
-      <Typography variant="heading">{title}</Typography>
+    <Surface
+      tone={variant === "subtle" ? "subtle" : "surface"}
+      className={cn(
+        "place-items-center text-center",
+        variant === "outline" && "ring-1 ring-line ring-inset",
+        variant === "minimal" && "bg-transparent",
+        fullHeight && "h-full content-center",
+        size === "small" && "gap-(--ds-space-2) p-(--ds-space-2)",
+        defaults,
+      )}
+    >
+      {icon ?? (variant !== "minimal" && <Inbox aria-hidden className="size-(--ds-icon-field) text-fg-muted" />)}
+      <Typography variant={size === "small" ? "label" : "heading"}>{title}</Typography>
       {description && <Typography variant="caption">{description}</Typography>}
+      {children}
       {action}
     </Surface>
   );
@@ -174,7 +193,9 @@ function Timeline({
   label,
   items,
   reverse,
+  layout = "list",
 }: {
+  layout?: "list" | "compact" | "split" | "centered";
   label: string;
   reverse?: boolean;
   items: readonly {
@@ -184,19 +205,51 @@ function Timeline({
     description?: string;
     status?: Status;
     current?: boolean;
+    icon?: React.ReactNode;
+    content?: React.ReactNode;
+    actions?: React.ReactNode;
   }[];
 }) {
   const defaults = useComponentClass("Timeline");
   return (
-    <ol data-slot="timeline" aria-label={label} className={cn("grid min-w-0 gap-(--ds-space-4)", defaults)}>
-      {(reverse ? [...items].reverse() : items).map((item) => (
-        <li key={item.id} aria-current={item.current ? "step" : undefined} className="flex flex-wrap items-start gap-(--ds-space-3)">
-          <Badge status={item.status} dot>
-            {item.time}
-          </Badge>
-          <div className="grid min-w-0 flex-1 gap-(--ds-space-1)">
+    <ol
+      data-slot="timeline"
+      aria-label={label}
+      className={cn("grid min-w-0", layout === "compact" ? "gap-(--ds-space-2)" : "gap-(--ds-space-4)", defaults)}
+    >
+      {(reverse ? [...items].reverse() : items).map((item, index) => (
+        <li
+          key={item.id}
+          aria-current={item.current ? "step" : undefined}
+          className={cn(
+            "flex flex-wrap items-start gap-(--ds-space-3)",
+            layout === "centered" && "flex-col items-center text-center",
+            layout === "split" && "grid grid-cols-2",
+            layout === "compact" && "gap-(--ds-space-2)",
+          )}
+        >
+          <div
+            className={cn(
+              "flex min-w-0 flex-wrap items-center gap-(--ds-space-2)",
+              layout === "split" && (index % 2 ? "order-last" : "justify-end"),
+            )}
+          >
+            {item.icon}
+            <Badge status={item.status} dot>
+              {item.time}
+            </Badge>
+          </div>
+          <div
+            className={cn(
+              "grid min-w-0 flex-1 gap-(--ds-space-1)",
+              layout === "split" && index % 2 && "text-end justify-items-end",
+              layout === "centered" && "justify-items-center",
+            )}
+          >
             <Typography variant="label">{item.title}</Typography>
             {item.description && <Typography variant="caption">{item.description}</Typography>}
+            {item.content}
+            {item.actions}
           </div>
         </li>
       ))}

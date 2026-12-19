@@ -1,14 +1,16 @@
 # VisionUI library coverage
 
-The 18 December 2026 review covers **183 independently documented VisionUI components**. Each entry has an interactive preview, examples, anatomy, an API table and editable settings. The Web and Native views share React DOM. The Native numbers measure coverage in the studio’s mobile preview. No iOS or Android binary was tested.
+The 19 December 2026 review covers **186 independently documented VisionUI components**. Each entry has an interactive preview, examples, anatomy, an API table and editable settings. The Web and Native views share React DOM. The Native numbers measure coverage in the studio’s mobile preview. No iOS or Android binary was tested.
 
-| Reference inventory | Matched entries | Share | Minimum at 95% |
-| --- | ---: | ---: | ---: |
-| React base | 73 / 73 | 100% | 70 |
-| React Pro | 75 / 76 | 98.7% | 73 |
-| Native base | 40 / 40 | 100% | 38 |
-| Native Pro | 56 / 56 | 100% | 54 |
-| Demo workflows | 7 / 7 | 100% | 7 |
+| Reference inventory | Matched entries | Share |
+| --- | ---: | ---: |
+| React base | 73 / 73 | 100% |
+| React Pro | 76 / 76 | 100% |
+| Native base | 40 / 40 | 100% |
+| Native Pro | 56 / 56 | 100% |
+| Demo workflows | 7 / 7 | 100% |
+
+See the [composite interaction review](./composite-interactions.md) for links to all 112 distinct Pro entries, the workflows under test and the registry delivery check.
 
 ## How to read the numbers
 
@@ -16,19 +18,31 @@ The [frozen inventory](./library-scope.json) stores names from the [React catalo
 
 Each matched capability counts once per inventory. An entry can serve several inventories, so the rows overlap. Sheet appears in both Web editions. The audit pairs Text Area with Textarea, Modal with Dialog, Progress Bar with Progress, Segment with Segmented control and Date Time Picker with Date and time picker. Coverage measures component scope. It makes no claim about identical APIs, styling, example counts or every state of a third-party component.
 
-Native Select is the remaining Web Pro item. VisionUI requires page-rendered menus with keyboard support. The existing Select handles those workflows. Map renders caller-supplied coordinates and vector layers locally. The illustrated district in Travel is fictional. Chat replies, mail, scheduling, account data and financial activity are local examples. Audio tests use synthetic input.
+Native select is a form field built from the shared Label, Select and feedback components. Its hidden form control handles submission. VisionUI renders the menu, focus states and option groups. Inline select reuses List box for multiple choices. Map renders caller-supplied coordinates and vector layers locally. The illustrated district in Travel is fictional. Chat replies, mail, scheduling, account data and financial activity are local examples. Audio tests use synthetic input.
+
+## Booking and Schedule
+
+Open **Patterns → Booking** or **Pages → Schedule**. Enter the two times for a single date or turn on **Across dates** and choose both dates in the calendar. Both clocks support typing and hour and minute menus. The default menu step is 15 minutes. Typed times accept any valid minute.
+
+The two independent entries under **Date & time** are Time range picker and Date and time range picker. A named range submits `.start` and `.end` with local `HH:mm` values or local `YYYY-MM-DDTHH:mm` timestamps respectively. The end must follow the start. A session can start when another ends. A session ending at midnight occupies only the preceding days. Schedule lists the occupied part on each day. Changes stay in the mounted example.
 
 ## Verification
 
-Run `pnpm check:library --list` to compare the catalog with the reference names and minimum counts. It also checks live example registration, cross-links, TypeScript compilation of Copy code, registry imports, reference dependencies and all JSON plans in `plans/studio`. A name match is a starting point for functional review. Run `pnpm check:ai <plan.json>` before extending the library or composing a new pattern or page.
+Run `pnpm check:library --list` to require every entry in each reference inventory. The check rejects missing inventories, reduced counts, missing components and Copy code examples that omit the primary component. It also checks live example registration, cross-links, TypeScript compilation of Copy code, registry imports, reference dependencies and all JSON plans in `plans/studio`. A name match is a starting point for functional review. Run `pnpm check:ai <plan.json>` before extending the library or composing a new pattern or page.
 
-Use `pnpm check:components` for the 1,625 settings choices, installed defaults, exported snapshots, read-only prompts and shared controls. Run `pnpm check:themes`, `pnpm check:foundations`, `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm build` before release. Run `pnpm check:dates` with TZ set to Asia/Shanghai, America/Los_Angeles and UTC to check 1,008 month layouts per run, leap dates, disabled spans and time increments.
+Use `pnpm check:components` for the 1,774 settings choices, installed defaults, exported snapshots, read-only prompts and shared controls. Run `pnpm check:themes`, `pnpm check:foundations`, `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm build` before release. Run `pnpm check:dates` with TZ set to Asia/Shanghai, America/Los_Angeles and UTC to check 1,008 month layouts per run, leap dates, disabled spans, time increments and interval boundaries.
 
 With the studio running on port 3000, open a Playwright CLI session and run each suite with `playwright-cli run-code --filename scripts/check-<suite>.pw`. The scripts create isolated contexts and close them in a finally block. Confirm that the CLI reports a result for every suite.
 
 | Suite | What to verify |
 | --- | --- |
-| catalog | Search, all 183 detail pages in Web and Native layouts, visible content, settings, native controls and overflow |
+| catalog | Search, all 186 detail pages in Web and Native layouts, visible content, settings, native controls and overflow |
+| compound | Column sizing, keyboard ordering, expansion, virtual rows, incremental loading, sidebar preferences and responsive panels |
+| compound-collections | Agenda editing, moving files and tasks, cross-page selection, carousel dialogs, nested menus and command search |
+| compound-misc | Pointer reordering, hold completion and cancellation, queued prompts, map markers, choices, two-way swipes, RTL, chart width and ratings |
+| compound-controls | Color presets, segmented navigation, file validation, activity, composed charts and mobile drawers |
+| compound-editor, compound-writing | Selection tools, history, limits, JSON output, streamed blocks, code color inheritance, inert markup and grouped citations |
+| pro-composition | Grouped fields, reset, multiple choices, real form values, leap-day bookings, nested settings, collapsible navigation, responsive card and KPI groups, cross-page actions, chat history and vertical dividers |
 | menu-geometry, menus | Shared dropdown padding, all four corners, font groups, long lists, selected and disabled rows, Home, End, Escape, focus restoration, keyboard selection, menu actions and filtering |
 | preview-backgrounds, component-reuse, studio-browser, segmented-layout | All previews, manual overrides, reload, theme isolation, shared settings in panels, patterns and pages, portals, keyboard hints, logo radii and 72 responsive label checks |
 | calendar, forms, display | Keyboard and pointer input, ranges, invalid drafts, agenda changes, OTP, number limits, form validation, navigation, loading, selection, removal and progress |

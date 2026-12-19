@@ -49,7 +49,7 @@ async current => {
     await failure.getByText(/Could not send/).waitFor();
     check(await draft.inputValue()==="Keep this text","Failed draft");
     await open("components/drop-zone");
-    await failure.locator("input[type=file]").setInputFiles(file);
+    await failure.locator('input[type=file][accept="image/png"]').setInputFiles(file);
     await failure.getByText(/Unsupported file/).waitFor();
     await open("components/copy-button");
     await context.grantPermissions(["clipboard-write","clipboard-read"]);

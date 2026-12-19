@@ -1,0 +1,85 @@
+async (current) => {
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1650, height: 1024 } });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6500);
+  const main = p.locator("main"),
+    button = (el, name) => el.getByRole("button", { name, exact: true });
+  const check = (ok, msg) => {
+    if (!ok) throw Error(msg);
+  };
+  const view = async (slug, title) => {
+    await p.goto("http://127.0.0.1:3000/#components/" + slug, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: title, exact: true }).first().waitFor({ timeout: 30000 });
+  };
+  const key = (el, key) => el.press(key);
+  const shot = async (el, name) =>
+    el.screenshot({ path: "output/playwright/compound/" + name + ".png", timeout: 25000, animations: "disabled" });
+  try {
+    await view("cell-color-picker", "Cell color picker");
+    const colors = button(main, "Team color");
+    check(await button(main, "Locked color").isDisabled(), "Color field disabled");
+    await colors.click();
+    const pop = p.locator("[data-slot=popover]");
+    const preset = pop.locator("[data-slot=color-swatch-picker] button").first();
+    await preset.click();
+    check((await preset.getAttribute("aria-pressed")) === "true", "Select preset");
+    const hex = await pop.getByRole("textbox", { name: "Hex color" }).inputValue();
+    await shot(pop, "color-presets");
+    await p.keyboard.press("Escape");
+    await colors.and(p.locator(":focus")).waitFor();
+    check((await colors.innerText()).toLowerCase().includes(hex.toLowerCase()), "Apply color");
+    await view("segmented-control", "Segmented control");
+    const modes = main.getByRole("tablist", { name: "Layout mode" });
+    await modes.getByRole("tab", { name: "Cards" }).press("ArrowRight", { delay: 100 });
+    await modes.getByRole("tab", { name: "Rows", selected: true }).waitFor();
+    check(await modes.getByRole("tab", { name: "Calendar" }).isDisabled(), "Disabled segment");
+    await shot(modes, "segments");
+    await view("drop-zone", "Drop zone");
+    const upload = button(main, "Add up to three images").locator("..");
+    const drop = (count, size) =>
+      upload.evaluate(
+        (el, [n, bytes]) => {
+          const files = new DataTransfer();
+          for (let i = 0; i < n; i++)
+            files.items.add(new File([new Uint8Array(bytes)], "small.png", { type: "image/png" }));
+          el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: files }));
+        },
+        [count, size],
+      );
+    await drop(4, 1);
+    await upload.getByText("Choose up to 3 files.").waitFor();
+    await drop(1, 1048577);
+    await upload.getByText("small.png is too large.").waitFor();
+    await drop(1, 1);
+    await button(main, "Remove small.png").click();
+    await view("chain-of-thought", "Chain of thought");
+    await button(main, "Start activity").click();
+    await button(main, "Pause activity").click();
+    await button(main, "Start activity").click();
+    await button(main, "Replay").waitFor({ timeout: 12500 });
+    await view("composed-chart", "Composed chart");
+    const goal = main.getByRole("group", { name: /Fulfilment ·/ });
+    await goal.press("End");
+    await p.getByRole("tooltip").filter({ hasText: "72 Target" }).waitFor();
+    await p.keyboard.press("Escape");
+    await shot(goal.locator("xpath=ancestor::*[@data-slot='composed-chart'][1]"), "target");
+    await view("app-layout", "App layout");
+    await p.setViewportSize({ width: 390, height: 850 });
+    const root = main.locator("[data-variant=floating][data-slot=app-layout]");
+    await button(root, "Toggle sidebar").click();
+    const sheet = p.getByRole("dialog");
+    await button(sheet, "Archive").waitFor();
+    await shot(sheet, "narrow-drawer");
+    await p.keyboard.press("Escape");
+    await button(root, "Toggle sidebar").and(p.locator(":focus")).waitFor();
+    check(!errors.length, errors.join("\n"));
+    return "compound-controls passed";
+  } finally {
+    await ctx.close();
+  }
+}

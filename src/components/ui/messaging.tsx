@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Reply, UserRound, Headset } from "lucide-react";
-import { Avatar } from "./avatar";
+import { ArrowDown, Reply, UserRound, Headset, FileText } from "lucide-react";
+import { Avatar, AvatarGroup } from "./avatar";
+import { HoverCard } from "./overlays";
 import { Badge } from "./badge";
 import { useControlState } from "@/lib/control-state";
 import { cn } from "@/lib/utils";
@@ -73,75 +74,208 @@ function ChatLoader({ label = "Writing a reply", onStop }: { label?: string; onS
     </div>
   );
 }
-function ChatSource({ title, href, description }: { title: string; href: string; description?: string }) {
-  const defaults = useComponentClass("Chat source");
+type Citation = {
+  title: string;
+  href?: string;
+  description?: string;
+  faviconUrl?: string;
+  sourceType?: "url" | "document";
+  enablePreview?: boolean;
+  children?: React.ReactNode;
+};
+type SourceGroup = { title: string; sources: readonly Citation[]; defaultOpen?: boolean };
+function CitationIcon({ citation }: { citation: Citation }) {
+  const image = citation.faviconUrl;
   return (
-    <div data-slot="chat-source" className={cn("grid min-w-0 gap-(--ds-space-1) wrap-anywhere", defaults)}>
-      {safeLink(href) ? (
-        <Link href={href} external={/^https?:/i.test(href)}>
-          {title}
-        </Link>
-      ) : (
-        <Typography>{title}</Typography>
-      )}
+    <Avatar size="sm" aria-hidden src={image && safeLink(image) ? image : undefined} alt="">
+      {citation.sourceType === "document" ? <FileText /> : citation.title.slice(0, 1)}
+    </Avatar>
+  );
+}
+function ChatSource(props: Citation | SourceGroup) {
+  const defaults = useComponentClass("Chat source");
+  const container = cn("grid min-w-0 gap-(--ds-space-1) wrap-anywhere", defaults);
+  if ("sources" in props)
+    return (
+      <div data-slot="chat-source" className={container}>
+        <AvatarGroup>
+          {props.sources.map((citation, i) => (
+            <CitationIcon key={i} citation={citation} />
+          ))}
+        </AvatarGroup>
+        <Disclosure label={props.title} defaultOpen={props.defaultOpen}>
+          <div className="grid min-w-0 gap-(--ds-space-2)">
+            {props.sources.map((s, i) => (
+              <ChatSource key={i} {...s} />
+            ))}
+          </div>
+        </Disclosure>
+      </div>
+    );
+  const { title, href, description, enablePreview, children } = props;
+  const content = (
+    <>
+      {(props.faviconUrl || props.sourceType === "document") && <CitationIcon citation={props} />}
+      {title}
+    </>
+  );
+  const link =
+    href && safeLink(href) ? (
+      <Link href={href} external={/^https?:/i.test(href)}>
+        {content}
+      </Link>
+    ) : null;
+  const detail = (
+    <>
       {description && <Typography variant="caption">{description}</Typography>}
+      {children}
+    </>
+  );
+  return (
+    <div data-slot="chat-source" className={container}>
+      {link && enablePreview ? (
+        <HoverCard arrow trigger={link}>
+          <Typography variant="label">{title}</Typography>
+          {detail}
+          <Typography variant="caption">{href}</Typography>
+        </HoverCard>
+      ) : (
+        <>
+          {link ?? <Typography>{content}</Typography>}
+          {detail}
+        </>
+      )}
     </div>
   );
 }
+
 type ReplyLabels = { copy: string; quote: string };
-function ChatMessageActions({ text, onRetry, onReply, labels }: {
-  text: string; onRetry?: () => void; onReply?: () => void; labels?: ReplyLabels;
+function ChatMessageActions({
+  text,
+  onRetry,
+  onReply,
+  labels,
+  minimal,
+  reaction,
+  retryIcon,
+  replyIcon,
+  children,
+}: {
+  minimal?: boolean;
+  reaction?: string;
+  retryIcon?: React.ReactNode;
+  replyIcon?: React.ReactNode;
+  children?: React.ReactNode;
+  text: string;
+  onRetry?: () => void;
+  onReply?: () => void;
+  labels?: ReplyLabels;
 }) {
   const defaults = useComponentClass("Chat message actions");
-  if (labels) return (
-    <div data-slot="reply-actions" className={cn("flex items-center gap-(--ds-space-1) pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 focus-within:opacity-100!", defaults)}>
-      <CopyButton text={text} iconOnly size="xsmall" variant="neutral" mode="ghost" label={labels.copy} tooltip={labels.copy} />
-      {onReply && <Button type="button" size="xsmall" iconOnly variant="neutral" mode="ghost" aria-label={labels.quote} tooltip={labels.quote} onClick={onReply}><Reply /></Button>}
-    </div>
-  );
+  if (labels)
+    return (
+      <div
+        data-slot="reply-actions"
+        className={cn(
+          "flex items-center gap-(--ds-space-1) pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 focus-within:opacity-100!",
+          defaults,
+        )}
+      >
+        <CopyButton
+          text={text}
+          iconOnly
+          size="xsmall"
+          variant="neutral"
+          mode="ghost"
+          label={labels.copy}
+          tooltip={labels.copy}
+        />
+        {onReply && (
+          <Button
+            type="button"
+            size="xsmall"
+            iconOnly
+            variant="neutral"
+            mode="ghost"
+            aria-label={labels.quote}
+            tooltip={labels.quote}
+            onClick={onReply}
+          >
+            <Reply />
+          </Button>
+        )}
+      </div>
+    );
   return (
     <ButtonGroup aria-label="Message actions" className={defaults}>
       <CopyButton text={text} variant="neutral" mode="ghost" size="small" />
-      <EmojiReactionButton emoji="👍" />
+      {!minimal && <EmojiReactionButton emoji={reaction ?? "👍"} />}
       {onReply && (
         <Button type="button" size="small" variant="neutral" mode="ghost" onClick={onReply}>
-          Reply
+          {replyIcon} Reply
         </Button>
       )}
       {onRetry && (
         <Button type="button" size="small" variant="neutral" mode="ghost" onClick={onRetry}>
-          Retry
+          {retryIcon} Retry
         </Button>
       )}
+      {children}
     </ButtonGroup>
   );
 }
 function ThreadAvatar({ name, agent, large }: { name?: string; agent?: boolean; large?: boolean }) {
-  return <Avatar aria-hidden size={large ? "lg" : "default"} className="bg-canvas text-fg ring-(length:--ds-stroke) ring-inset ring-line [&_svg]:size-(--ds-icon-size)">
-    {name ? Array.from(name)[0] : agent ? <Headset /> : <UserRound />}
-  </Avatar>;
+  return (
+    <Avatar
+      aria-hidden
+      size={large ? "lg" : "default"}
+      className="bg-canvas text-fg ring-(length:--ds-stroke) ring-inset ring-line [&_svg]:size-(--ds-icon-size)"
+    >
+      {name ? Array.from(name)[0] : agent ? <Headset /> : <UserRound />}
+    </Avatar>
+  );
 }
 
-function ConversationIdentity({name, avatar, info, status,photo}:{
-  name:string; avatar?:string;photo?:string; info?:React.ReactNode; status?:React.ReactNode
+function ConversationIdentity({
+  name,
+  avatar,
+  info,
+  status,
+  photo,
+}: {
+  name: string;
+  avatar?: string;
+  photo?: string;
+  info?: React.ReactNode;
+  status?: React.ReactNode;
 }) {
-  return <>
-    {photo?<Avatar size="default" src={photo} alt={name}/>:<ThreadAvatar name={avatar ?? name} large={!avatar}/>}
-    <div className="grid min-w-0 grid-cols-1">
-      <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2)">
-        <span className="truncate text-ui-md">{name}</span>
-        {status}
+  return (
+    <>
+      {photo ? (
+        <Avatar size="default" src={photo} alt={name} />
+      ) : (
+        <ThreadAvatar name={avatar ?? name} large={!avatar} />
+      )}
+      <div className="grid min-w-0 grid-cols-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2)">
+          <span className="truncate text-ui-md">{name}</span>
+          {status}
+        </div>
+        {info && (
+          <div className="flex items-center gap-(--ds-space-1) text-body-xs text-fg-muted tabular-nums">{info}</div>
+        )}
       </div>
-      {info && <div className="flex items-center gap-(--ds-space-1) text-body-xs text-fg-muted tabular-nums">{info}</div>}
-    </div>
-  </>;
+    </>
+  );
 }
 
-function QueueFilters({children,summary}: React.PropsWithChildren<{summary:string}>) {
-  return <div className="flex min-w-0 items-center gap-(--ds-space-2) px-(--ds-space-2)">
-    {children}
-    <span className="shrink-0 text-body-xs text-fg-muted tabular-nums">{summary}</span>
-  </div>
+function QueueFilters({ children, summary }: React.PropsWithChildren<{ summary: string }>) {
+  return (
+    <div className="flex min-w-0 items-center gap-(--ds-space-2) px-(--ds-space-2)">
+      {children}
+      <span className="shrink-0 text-body-xs text-fg-muted tabular-nums">{summary}</span>
+    </div>
+  );
 }
 
 type Message = {
@@ -153,31 +287,66 @@ type Message = {
   time?: string;
   actions?: React.ReactNode;
   source?: React.ComponentProps<typeof ChatSource>;
+  sources?: readonly React.ComponentProps<typeof ChatSource>[];
+  loading?: boolean;
 };
-function ChatMessage({ author, text, outgoing, files, time, actions, source, reply }: Message) {
+function ChatMessage({ author, text, outgoing, files, time, actions, source, sources, loading, reply }: Message) {
   const defaults = useComponentClass("Chat message");
-  if (reply) return (
-    <article data-slot="chat-message" aria-label={author} className={cn("group/message flex min-w-0 items-start gap-(--ds-space-3)",defaults)}>
-      {reply.photo ? <Avatar size="default" src={reply.photo} alt={author}>{Array.from(author)[0]}</Avatar> : <ThreadAvatar agent={outgoing} />}
-      <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-1)">
-        <div className="flex flex-wrap items-baseline gap-(--ds-space-2)">
-          <span className="text-ui-sm wrap-anywhere">{author}</span>
-          <span className="text-body-xs text-fg-muted tabular-nums">{time}</span>
-        </div>
-        <div className="flex min-w-0 items-start gap-(--ds-space-2)">
-          <div data-slot="bubble" className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-2) rounded-xl px-(--ds-space-3) py-(--ds-space-2) text-body-sm whitespace-pre-wrap wrap-anywhere ring-(length:--ds-stroke) ring-inset ring-line",outgoing ? "bg-primary-subtle" : "bg-surface")}>
-            {reply.quote && <span className="text-body-xs text-fg-muted">{reply.quote}</span>}
-            {text}
-            {files?.map((file,i) => <ChatAttachment key={i} {...file}/>)}
+  if (reply)
+    return (
+      <article
+        data-slot="chat-message"
+        aria-label={author}
+        className={cn("group/message flex min-w-0 items-start gap-(--ds-space-3)", defaults)}
+      >
+        {reply.photo ? (
+          <Avatar size="default" src={reply.photo} alt={author}>
+            {Array.from(author)[0]}
+          </Avatar>
+        ) : (
+          <ThreadAvatar agent={outgoing} />
+        )}
+        <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-1)">
+          <div className="flex flex-wrap items-baseline gap-(--ds-space-2)">
+            <span className="text-ui-sm wrap-anywhere">{author}</span>
+            <span className="text-body-xs text-fg-muted tabular-nums">{time}</span>
           </div>
-          <div className={cn("grid shrink-0 items-start justify-items-start gap-(--ds-space-1)",reply.receipt && "self-stretch pointer-fine:[&>*]:col-start-1 pointer-fine:[&>*]:row-start-1 [&>[data-slot=receipt]]:self-end pointer-fine:[&>[data-slot=receipt]]:group-hover/message:invisible pointer-fine:[&>[data-slot=receipt]]:group-focus-within/message:invisible")}>
-            <ChatMessageActions text={text || files?.map(f=>f.name).join(", ") || ""} labels={reply.labels} onReply={reply.onQuote}/>
-            {reply.receipt && <span data-slot="receipt" className="text-overline-2xs text-fg-muted">{reply.receipt}</span>}
+          <div className="flex min-w-0 items-start gap-(--ds-space-2)">
+            <div
+              data-slot="bubble"
+              className={cn(
+                "grid min-w-0 grid-cols-1 gap-(--ds-space-2) rounded-xl px-(--ds-space-3) py-(--ds-space-2) text-body-sm whitespace-pre-wrap wrap-anywhere ring-(length:--ds-stroke) ring-inset ring-line",
+                outgoing ? "bg-primary-subtle" : "bg-surface",
+              )}
+            >
+              {reply.quote && <span className="text-body-xs text-fg-muted">{reply.quote}</span>}
+              {text}
+              {files?.map((file, i) => (
+                <ChatAttachment key={i} {...file} />
+              ))}
+            </div>
+            <div
+              className={cn(
+                "grid shrink-0 items-start justify-items-start gap-(--ds-space-1)",
+                reply.receipt &&
+                  "self-stretch pointer-fine:[&>*]:col-start-1 pointer-fine:[&>*]:row-start-1 [&>[data-slot=receipt]]:self-end pointer-fine:[&>[data-slot=receipt]]:group-hover/message:invisible pointer-fine:[&>[data-slot=receipt]]:group-focus-within/message:invisible",
+              )}
+            >
+              <ChatMessageActions
+                text={text || files?.map((f) => f.name).join(", ") || ""}
+                labels={reply.labels}
+                onReply={reply.onQuote}
+              />
+              {reply.receipt && (
+                <span data-slot="receipt" className="text-overline-2xs text-fg-muted">
+                  {reply.receipt}
+                </span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-    </article>
-  );
+      </article>
+    );
   return (
     <article
       data-slot="chat-message"
@@ -196,6 +365,10 @@ function ChatMessage({ author, text, outgoing, files, time, actions, source, rep
         {files?.map((file, i) => (
           <ChatAttachment key={i} {...file} />
         ))}
+        {loading && <ChatLoader />}
+        {sources?.map((item, i) => (
+          <ChatSource key={i} {...item} />
+        ))}
         {source && <ChatSource {...source} />}
         {actions}
       </Surface>
@@ -203,51 +376,102 @@ function ChatMessage({ author, text, outgoing, files, time, actions, source, rep
   );
 }
 type ThreadRow = {
-  id: string; title: string; preview?: string; time?: string; detail?: string; owner?: string;
-  unread?: number; wait?: string; section?: string;
+  id: string;
+  title: string;
+  preview?: string;
+  time?: string;
+  detail?: string;
+  owner?: string;
+  unread?: number;
+  wait?: string;
+  section?: string;
 };
-function ThreadQueue({ threads, label, value, defaultValue = "", onValueChange, empty, unreadLabel }: {
-  threads: readonly ThreadRow[]; label: string; value?: string; defaultValue?: string;
-  onValueChange?: (id: string) => void; empty: string; unreadLabel?: string;
+function ThreadQueue({
+  threads,
+  label,
+  value,
+  defaultValue = "",
+  onValueChange,
+  empty,
+  unreadLabel,
+}: {
+  threads: readonly ThreadRow[];
+  label: string;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (id: string) => void;
+  empty: string;
+  unreadLabel?: string;
 }) {
   const [selected, choose] = useControlState(value, defaultValue, onValueChange);
   const defaults = useComponentClass("Chat list view");
   return (
-    <nav data-slot="chat-list-view" aria-label={label} className={cn("grid min-w-0 grid-cols-1 content-start gap-(--ds-space-1) p-(--ds-space-2)",defaults)}>
-      {!threads.length && <EmptyState title={empty}/>}
-      {threads.map((t,index) => (
+    <nav
+      data-slot="chat-list-view"
+      aria-label={label}
+      className={cn("grid min-w-0 grid-cols-1 content-start gap-(--ds-space-1) p-(--ds-space-2)", defaults)}
+    >
+      {!threads.length && <EmptyState title={empty} />}
+      {threads.map((t, index) => (
         <React.Fragment key={t.id}>
-          {t.section && t.section !== threads[index-1]?.section && <span className="p-(--ds-space-2) text-ui-xs text-fg-muted">{t.section}</span>}
-          <Button type="button" variant="neutral" mode="ghost" layout="row" data-slot="thread-row" aria-current={selected === t.id || undefined}
-            onClick={()=>choose(t.id)}
-            onKeyDown={e=>{
-              if (!["ArrowUp","ArrowDown","Home","End"].includes(e.key)) return;
+          {t.section && t.section !== threads[index - 1]?.section && (
+            <span className="p-(--ds-space-2) text-ui-xs text-fg-muted">{t.section}</span>
+          )}
+          <Button
+            type="button"
+            variant="neutral"
+            mode="ghost"
+            layout="row"
+            data-slot="thread-row"
+            aria-current={selected === t.id || undefined}
+            onClick={() => choose(t.id)}
+            onKeyDown={(e) => {
+              if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
               e.preventDefault();
-              const rows=e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("[data-slot=thread-row]");
-              const next=e.key==="Home"?0:e.key==="End"?rows.length-1:index+(e.key==="ArrowUp"?-1:1);
+              const rows = e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("[data-slot=thread-row]");
+              const next =
+                e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : index + (e.key === "ArrowUp" ? -1 : 1);
               rows[next]?.focus();
             }}
-            className="items-start gap-(--ds-space-2) rounded-xl p-(--ds-space-3) text-start text-fg active:bg-selected aria-current:bg-raised aria-current:shadow-sm aria-current:ring-(length:--ds-stroke) aria-current:ring-inset aria-current:ring-line-strong">
-            <ThreadAvatar name={t.title}/>
+            className="items-start gap-(--ds-space-2) rounded-xl p-(--ds-space-3) text-start text-fg active:bg-selected aria-current:bg-raised aria-current:shadow-sm aria-current:ring-(length:--ds-stroke) aria-current:ring-inset aria-current:ring-line-strong"
+          >
+            <ThreadAvatar name={t.title} />
             <span className="grid min-w-0 flex-1 grid-cols-1 gap-(--ds-space-1)">
               <span className="flex min-w-0 items-center gap-(--ds-space-2)">
                 <span className="truncate text-ui-md">{t.title}</span>
                 {!!t.unread && (
                   // Size single digits from the padded line height, then allow longer counts to widen.
                   <span className="flex shrink-0 flex-col">
-                    <Badge status="primary" variant="solid" size="small" className={cn("min-w-max px-(--ds-space-1)", t.unread < 10 && "aspect-square")}>
-                      <span className="sr-only">{unreadLabel} </span>{t.unread}
+                    <Badge
+                      status="primary"
+                      variant="solid"
+                      size="small"
+                      className={cn("min-w-max px-(--ds-space-1)", t.unread < 10 && "aspect-square")}
+                    >
+                      <span className="sr-only">{unreadLabel} </span>
+                      {t.unread}
                     </Badge>
                   </span>
                 )}
                 <span className="ms-auto shrink-0 text-body-xs text-fg-muted tabular-nums">{t.time}</span>
               </span>
               {t.preview && <span className="truncate text-body-sm text-fg-muted">{t.preview}</span>}
-              {t.detail && <span className="flex flex-wrap items-center gap-(--ds-space-2) pt-(--ds-space-1) text-body-xs text-fg-muted">
-                {t.detail}
-                {t.wait && <Badge status="warning" variant="soft" size="small" className="text-ui-xs">{t.wait}</Badge>}
-                {t.owner && <span className="ms-auto inline-flex items-center gap-(--ds-space-1)"><UserRound className="size-(--ds-icon-size)"/>{t.owner}</span>}
-              </span>}
+              {t.detail && (
+                <span className="flex flex-wrap items-center gap-(--ds-space-2) pt-(--ds-space-1) text-body-xs text-fg-muted">
+                  {t.detail}
+                  {t.wait && (
+                    <Badge status="warning" variant="soft" size="small" className="text-ui-xs">
+                      {t.wait}
+                    </Badge>
+                  )}
+                  {t.owner && (
+                    <span className="ms-auto inline-flex items-center gap-(--ds-space-1)">
+                      <UserRound className="size-(--ds-icon-size)" />
+                      {t.owner}
+                    </span>
+                  )}
+                </span>
+              )}
             </span>
           </Button>
         </React.Fragment>
@@ -260,18 +484,20 @@ function ChatListView({
   threads,
   label = "Conversations",
   queue,
+  compact,
   ...props
 }: {
+  compact?: boolean;
   threads: readonly ThreadRow[];
   queue?: { empty: string; unreadLabel?: string };
 } & Omit<React.ComponentProps<typeof ListView>, "items" | "label"> & { label?: string }) {
   const defaults = useComponentClass("Chat list view");
-  if (queue) return <ThreadQueue label={label} threads={threads} {...queue} {...props}/>;
+  if (queue) return <ThreadQueue label={label} threads={threads} {...queue} {...props} />;
   return (
     <div data-slot="chat-list-view" className={cn("grid min-w-0 grid-cols-1", defaults)}>
       <ListView
         label={label}
-        items={threads.map((t) => ({ value: t.id, label: t.title, description: t.preview }))}
+        items={threads.map((t) => ({ value: t.id, label: t.title, description: compact ? undefined : t.preview }))}
         {...props}
       />
     </div>
@@ -279,6 +505,7 @@ function ChatListView({
 }
 function ChatConversation({
   label = "Conversation",
+  jumpToLatest = false,
   threadId,
   introduction,
   empty,
@@ -288,7 +515,10 @@ function ChatConversation({
   children,
 }: React.PropsWithChildren<{
   label?: string;
-  threadId?: string; empty?: string; introduction?: React.ReactNode;
+  threadId?: string;
+  empty?: string;
+  introduction?: React.ReactNode;
+  jumpToLatest?: boolean;
   messages: readonly (Message & { id: string })[];
   busy?: boolean;
   onStop?: () => void;
@@ -296,6 +526,7 @@ function ChatConversation({
   const defaults = useComponentClass("Chat conversation");
   const ref = React.useRef<HTMLDivElement>(null);
   const stick = React.useRef(true);
+  const [readingHistory, setReadingHistory] = React.useState(false);
   const previous = React.useRef(threadId);
   const measured = React.useRef({ width: 0, height: 0, contentHeight: 0 });
   React.useLayoutEffect(() => {
@@ -323,7 +554,7 @@ function ChatConversation({
     if (threadId) measured.current.contentHeight = host.scrollHeight;
     if (stick.current) host.scrollTop = host.scrollHeight;
   }, [messages, busy, threadId]);
-  return (
+  const log = (
     <div
       ref={ref}
       role="log"
@@ -335,12 +566,17 @@ function ChatConversation({
         // Scroll anchoring can fire before ResizeObserver when a hidden pane reopens.
         // Only a scroll within the current geometry changes the reader’s intent.
         const { width, height, contentHeight } = measured.current;
-        if (threadId && (width !== el.clientWidth || height !== el.clientHeight || contentHeight !== el.scrollHeight)) return;
-        if (el.clientHeight) stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+        if (threadId && (width !== el.clientWidth || height !== el.clientHeight || contentHeight !== el.scrollHeight))
+          return;
+        if (el.clientHeight) {
+          stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+          if (jumpToLatest) setReadingHistory(!stick.current);
+        }
       }}
       className={cn(
         "grid max-h-96 min-w-0 grid-cols-1 gap-(--ds-space-4) overflow-y-auto overscroll-contain p-(--ds-space-2)",
-        threadId && "@container/log min-h-0 max-h-none flex-1 content-start gap-(--ds-space-7) bg-subtle p-(--ds-space-4)",
+        threadId &&
+          "@container/log min-h-0 max-h-none flex-1 content-start gap-(--ds-space-7) bg-subtle p-(--ds-space-4)",
         defaults,
       )}
     >
@@ -353,18 +589,63 @@ function ChatConversation({
       {children}
     </div>
   );
+  if (!jumpToLatest) return log;
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-(--ds-space-2)">
+      {log}
+      {readingHistory && (
+        <Button
+          type="button"
+          size="small"
+          variant="neutral"
+          mode="outline"
+          onClick={() => {
+            const host = ref.current;
+            if (!host) return;
+            stick.current = true;
+            host.scrollTop = host.scrollHeight;
+            host.focus({ preventScroll: true });
+            setReadingHistory(false);
+          }}
+        >
+          <ArrowDown aria-hidden />
+          Jump to latest
+        </Button>
+      )}
+    </div>
+  );
 }
 
-type Activity = { id: string; title: string; description?: string; state: "waiting" | "running" | "done" | "failed" };
-function ChainOfThought({ steps, label = "Activity" }: { steps: Activity[]; label?: string }) {
+type Activity = {
+  icon?: React.ReactNode;
+  content?: React.ReactNode;
+  id: string;
+  title: string;
+  description?: string;
+  state: "waiting" | "running" | "done" | "failed";
+};
+function ChainOfThought({
+  steps,
+  label = "Activity",
+  streaming,
+}: {
+  steps: Activity[];
+  label?: string;
+  streaming?: boolean;
+}) {
   const defaults = useComponentClass("Chain of thought");
   return (
-    <div data-slot="chain-of-thought" className={cn("grid min-w-0", defaults)}>
+    <div
+      data-slot="chain-of-thought"
+      aria-live={streaming ? "polite" : undefined}
+      className={cn("grid min-w-0", defaults)}
+    >
       <Timeline
         label={label}
         items={steps.map(({ state, ...s }) => ({
           ...s,
           time: state,
+          current: state === "running",
           status:
             state === "failed" ? "danger" : state === "done" ? "success" : state === "running" ? "info" : "neutral",
         }))}
@@ -413,11 +694,15 @@ function ChatTool({
   name,
   state,
   output,
+  approval,
+  children,
   onRetry,
 }: {
   name: string;
   state: Activity["state"];
   output?: string;
+  approval?: React.ComponentProps<typeof ApprovalCard>;
+  children?: React.ReactNode;
   onRetry?: () => void;
 }) {
   const defaults = useComponentClass("Chat tool");
@@ -427,6 +712,8 @@ function ChatTool({
         {name} · {state}
       </Typography>
       {state === "running" && <Spinner label={name} />}
+      {children}
+      {approval && <ApprovalCard {...approval} />}
       {output && (
         <Reasoning summary="Result" defaultOpen={state === "failed"}>
           <Typography>{output}</Typography>
@@ -492,7 +779,9 @@ function ApprovalCard({
   );
 }
 export {
-  ConversationIdentity, QueueFilters, ThreadAvatar,
+  ConversationIdentity,
+  QueueFilters,
+  ThreadAvatar,
   ChatLoader,
   TextShimmer,
   ChatConversation,

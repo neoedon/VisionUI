@@ -9,12 +9,19 @@ import { useComponentClass } from "./component-defaults";
 import { Progress } from "./misc";
 import { Typography } from "./surface";
 
-type NumberProps = { value: number; locale?: string; format?: Intl.NumberFormatOptions };
-function NumberValue({ value, locale = "en-US", format }: NumberProps) {
+type NumberProps = {
+  prefix?: React.ReactNode;
+  suffix?: React.ReactNode;
+  value: number;
+  locale?: string;
+  format?: Intl.NumberFormatOptions;
+};
+function NumberValue({ value, locale = "en-US", format, prefix, suffix }: NumberProps) {
   const defaults = useComponentClass("Number value");
   const number = new Intl.NumberFormat(locale, format);
   return (
     <span data-slot="number-value" className={cn("tabular-nums", defaults)}>
+      {prefix}
       {Number.isFinite(value)
         ? number.formatToParts(value).map((part, i) => (
             <span data-number-part={part.type} key={i}>
@@ -22,6 +29,7 @@ function NumberValue({ value, locale = "en-US", format }: NumberProps) {
             </span>
           ))
         : "—"}
+      {suffix}
     </span>
   );
 }
@@ -30,8 +38,14 @@ function TrendChip({
   change,
   lowerIsBetter = false,
   locale,
+  prefix,
+  suffix,
+  indicator,
 }: {
   change: number;
+  prefix?: React.ReactNode;
+  suffix?: React.ReactNode;
+  indicator?: React.ReactNode;
   lowerIsBetter?: boolean;
   locale?: string;
 }) {
@@ -44,10 +58,12 @@ function TrendChip({
       status={change === 0 ? "neutral" : up !== lowerIsBetter ? "success" : "danger"}
       className={defaults}
     >
-      <Icon aria-hidden />
+      {indicator ?? <Icon aria-hidden />}
       <NumberValue
         locale={locale}
         value={change}
+        prefix={prefix}
+        suffix={suffix}
         format={{ style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }}
       />
     </Badge>
@@ -59,18 +75,26 @@ type KPIProps = NumberProps & {
   change?: number;
   lowerIsBetter?: boolean;
   note?: string;
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  inlineChart?: React.ReactNode;
   children?: React.ReactNode;
 };
-function KPI({ label, change, lowerIsBetter, note, children, ...number }: KPIProps) {
+function KPI({ label, change, lowerIsBetter, note, children, icon, action, inlineChart, ...number }: KPIProps) {
   const defaults = useComponentClass("KPI");
   return (
     <Card role="group" aria-label={label}>
       <CardContent data-slot="kpi" className={cn("grid min-w-0 gap-(--ds-space-2)", defaults)}>
-        <Typography variant="caption">{label}</Typography>
+        <div className="flex flex-wrap items-center gap-(--ds-space-2)">
+          {icon}
+          <Typography variant="caption">{label}</Typography>
+          {action}
+        </div>
         <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2)">
           <Typography variant="title">
             <NumberValue {...number} />
           </Typography>
+          {inlineChart}
           {change !== undefined && <TrendChip change={change} lowerIsBetter={lowerIsBetter} locale={number.locale} />}
         </div>
         {children}
@@ -80,13 +104,25 @@ function KPI({ label, change, lowerIsBetter, note, children, ...number }: KPIPro
   );
 }
 
-function KPIGroup({ items, label }: { items: readonly KPIProps[]; label: string }) {
+function KPIGroup({
+  items,
+  label,
+  orientation = "horizontal",
+}: {
+  items: readonly KPIProps[];
+  label: string;
+  orientation?: "horizontal" | "vertical";
+}) {
   const defaults = useComponentClass("KPI group");
   return (
     <div role="group" aria-label={label} className="@container/kpi min-w-0">
       <div
         data-slot="kpi-group"
-        className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-3) @md/kpi:grid-cols-2 @3xl/kpi:grid-cols-3", defaults)}
+        className={cn(
+          "grid min-w-0 grid-cols-1 gap-(--ds-space-3)",
+          orientation === "horizontal" && "@md/kpi:grid-cols-2 @3xl/kpi:grid-cols-3",
+          defaults,
+        )}
       >
         {items.map((item) => (
           <KPI key={item.label} {...item} />

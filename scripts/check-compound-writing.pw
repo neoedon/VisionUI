@@ -1,0 +1,90 @@
+async (current) => {
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1650, height: 1024 } });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6500);
+  const main = p.locator("main"),
+    button = (el, name) => el.getByRole("button", { name, exact: true });
+  const check = (ok, msg) => {
+    if (!ok) throw Error(msg);
+  };
+  const view = async (slug, title) => {
+    await p.goto("http://127.0.0.1:3000/#components/" + slug, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: title, exact: true }).first().waitFor({ timeout: 30000 });
+  };
+  const key = (el, key) => el.press(key);
+  const shot = async (el, name) =>
+    el.screenshot({ path: "output/playwright/compound/" + name + ".png", timeout: 25000, animations: "disabled" });
+  try {
+    await view("markdown", "Markdown");
+    const block = main.locator("[data-slot=markdown]").filter({ hasText: "Review checklist" });
+    const first = await block.getByRole("heading", { name: "Review checklist" }).elementHandle();
+    check(await block.getByRole("checkbox", { name: "Test both themes" }).isChecked(), "Checked task");
+    await button(main, "Append block").click();
+    await block.getByRole("table", { name: "Markdown table" }).getByText("Mina").waitFor();
+    await button(main, "Append block").click();
+    await block.locator("pre code span").first().waitFor();
+    check(await first.evaluate((el) => el.isConnected), "Stream replaced an earlier block");
+    check((await block.getAttribute("aria-busy")) === "false", "Stream still busy");
+    await shot(block, "markdown");
+    await button(main, "Restart").click();
+    check((await block.getByRole("table").count()) === 0, "Reset did not clear output");
+    await view("code-block", "Code block");
+    const sample = main.locator("[data-slot=code-block] pre").filter({ hasText: "const a = 24" });
+    await sample.locator("span").first().waitFor();
+    const choose = async (name, token) => {
+      await p.locator("#studio-controls").getByRole("combobox", { name, exact: true }).click();
+      await p.getByRole("option", { name: token, exact: true }).click();
+      await p.getByRole("listbox").waitFor({ state: "hidden" });
+    };
+    await choose("Text", "--fg-muted");
+    await sample.locator("span").first().waitFor({ state: "detached" });
+    await view("markdown", "Markdown");
+    await button(main, "Append block").click();
+    await button(main, "Append block").click();
+    await block.locator("pre code").waitFor();
+    check((await block.locator("pre code span").count()) === 0, "Markdown ignored Code block text setting");
+    await view("rich-text-editor", "Rich text editor");
+    const edit = main.getByRole("textbox", { name: "Notes" }).first();
+    await edit.fill("<b>Plain</b>\n\n[Invalid](javascript:foo)\n\n1. **First**\n2. _Next_");
+    await button(main.locator("[data-slot=rich-text-editor]").first(), "Preview").click();
+    const rendered = main.locator("[data-slot=markdown]").filter({ hasText: "Plain" });
+    await rendered.locator("ol strong").waitFor();
+    check(
+      (await rendered.locator("b, a").count()) === 0 && (await rendered.innerText()).includes("<b>"),
+      "Raw text rendered as markup",
+    );
+    await view("chat-source", "Chat source");
+    await button(main, "Design references").click();
+    await main.getByText("Local document", { exact: true }).waitFor();
+    const link = main.getByRole("link", { name: "Type scale", exact: true });
+    await link.hover();
+    const preview = p.locator("[data-slot=hover-card]").filter({ hasText: "Headings and body text" });
+    await preview.waitFor();
+    await preview.locator("svg").first().waitFor();
+    await shot(preview, "citation");
+    await p.keyboard.press("Escape");
+    await preview.waitFor({ state: "hidden" });
+    await p.setViewportSize({ width: 390, height: 844 });
+    await link.focus();
+    await preview.waitFor();
+    check(
+      await preview.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= 0 && r.right <= window.innerWidth;
+      }),
+      "Clipped preview",
+    );
+    await p.keyboard.press("Escape");
+    await button(main, "Design references").click();
+    await link.waitFor({ state: "hidden" });
+    check(!errors.length, errors.join("\n"));
+    return "compound-writing passed";
+  } finally {
+    await ctx.close();
+  }
+}
