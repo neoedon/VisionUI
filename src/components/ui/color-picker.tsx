@@ -7,7 +7,7 @@ import { useControlState } from "@/lib/control-state";
 import { ChevronDownIcon } from "lucide-react";
 import { converter, formatHex } from "culori";
 import { cn, focus } from "@/lib/utils";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useLayerPlacement } from "./component-defaults";
 import { Slider } from "./slider";
 import { Button } from "./button";
 import { Input } from "./input";
@@ -177,20 +177,12 @@ function ColorField({ value, onChange, className, contentClassName, align = "sta
 }) {
   const defaults = useComponentClass("Color field");
   const picker = useComponentClass("Color picker");
-  const trigger = React.useRef<HTMLButtonElement>(null);
-  const [collisionPadding, setCollisionPadding] = React.useState<number>();
-
-  function handleOpenChange(open: boolean) {
-    if (!open || !trigger.current) return;
-    // Radix needs pixels. Use the field's current inset to keep the menu edge visible.
-    setCollisionPadding(parseFloat(getComputedStyle(trigger.current).paddingInlineEnd));
-  }
+  const placement = useLayerPlacement("Color field");
 
   return (
-    <Popover onOpenChange={handleOpenChange}>
+    <Popover>
       <PopoverTrigger asChild>
         <Button type="button" variant="neutral" mode="ghost"
-        ref={trigger}
         data-slot="color-field"
         aria-label={ariaLabel}
         className={cn(
@@ -210,8 +202,7 @@ function ColorField({ value, onChange, className, contentClassName, align = "sta
         <PopoverContent
           side="bottom"
           align={align}
-          sideOffset={8}
-          collisionPadding={collisionPadding}
+          {...placement}
           className={cn(
             menuContentStyles,
             // Leave room for the thumb at the edges of the color area.

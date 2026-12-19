@@ -234,7 +234,12 @@ function Plot({
   return (
     <div
       data-slot={mode + "-chart"}
-      className={cn("grid min-w-0 gap-(--ds-space-2) text-body-xs text-fg-muted", compact && "w-16 shrink-0", defaults)}
+      className={cn(
+        "grid min-w-0 gap-(--ds-space-2) text-body-xs text-fg-muted",
+        compact && "w-16 shrink-0",
+        bars && "[&_[data-bar]]:w-(--ds-chart-bar-width-md)",
+        defaults,
+      )}
     >
       {!compact && (
         <div className="flex flex-wrap items-center justify-between gap-(--ds-space-2)">
@@ -317,24 +322,25 @@ function Plot({
             {!bars && lines(false)}
           </PlotLayer>
           {/* CSS corners stay circular outside the stretched SVG. Keep the comparison above the bars. */}
-          {bars &&
-            data.map((d, i) => (
-              <span
-                key={i}
-                aria-hidden
-                data-bar=""
-                style={{
-                  left: x(i) - 34 / n + "%",
-                  top: Math.min(baseline, y(d.value)) + "%",
-                  width: 68 / n + "%",
-                  height: Math.abs(y(d.value) - baseline) + "%",
-                }}
-                className={cn(
-                  "absolute rounded-t-lg",
-                  mode === "composed" || i === (current ?? n - 1) ? "bg-primary-action" : "bg-track-strong",
-                )}
-              />
-            ))}
+          {bars && (
+            <div aria-hidden className="absolute inset-0 flex">
+              {data.map((d, i) => (
+                <div key={i} className="relative min-w-0 flex-1">
+                  <span
+                    data-bar=""
+                    style={{
+                      top: Math.min(baseline, y(d.value)) + "%",
+                      height: Math.abs(y(d.value) - baseline) + "%",
+                    }}
+                    className={cn(
+                      "absolute inset-x-0 mx-auto rounded-t-lg",
+                      mode === "composed" || i === (current ?? n - 1) ? "bg-primary-action" : "bg-track-strong",
+                    )}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
           {compare && <PlotLayer>{lines(true)}</PlotLayer>}
           {showComparisonPoints &&
             data.map((d, i) => d.compare !== undefined && (

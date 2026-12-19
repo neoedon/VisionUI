@@ -55,7 +55,7 @@ export const colorsDocs = {
     source: "color-swatch",
     parts: ["ColorSwatchPicker"],
     description: "Choose one of several named color presets.",
-    anatomy: "Each option pairs a Button with Color swatch and a contrast-aware selection mark.",
+    anatomy: "Each option pairs a Button with a Color swatch. The selected button shows a white checkmark and exposes its pressed state.",
     code: '<ColorSwatchPicker colors={["teal", "tomato"]} defaultValue="teal" />',
     customize: "Pass a unique list of resolved colors. The current value remains unchanged until a button is pressed.",
     foundations: ["Color", "Spacing"],

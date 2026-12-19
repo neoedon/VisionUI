@@ -2,7 +2,7 @@ import "./resolve-src.mts";
 import assert from "node:assert/strict";
 import { checkComponentUsage } from "./check-component-usage.mts";
 
-const { componentFile, fields, readComponentFile, resolveComponentClasses } = await import("../src/lib/component-options.ts");
+const { componentFile, fields, layerTokens, readComponentFile, resolveComponentClasses } = await import("../src/lib/component-options.ts");
 const { componentId, componentsFromId } = await import("../src/design-system/component-settings.ts");
 const { waveBarWidths } = await import("../src/design-system/foundation-values.ts");
 const { catalog } = await import("../src/design-system/catalog.ts");
@@ -22,14 +22,21 @@ const settings = {};
 let choicesChecked = 0;
 for (const [name, options] of Object.entries(fields)) {
   const selected = {};
-  for (const { label, slot, choices } of options) {
+  for (const { label, slot, choices, part: target, placement } of options) {
     assert.ok(!Object.hasOwn(selected, label), "Duplicate field " + name + " " + label);
-    const part = name === "Input" && ["color", "fontSize", "fontFamily"].includes(slot) ? "Input text" : name;
+    const part = target ?? (name === "Input" && ["color", "fontSize", "fontFamily"].includes(slot) ? "Input text" : name);
     for (const [token, utility] of Object.entries(choices)) {
       validatePlan({ kind: "component", tokens: { [slot]: token } });
       const one = { [name]: { [label]: token } };
       assert.deepEqual(readComponentFile(componentFile(one)), one);
-      assert.deepEqual(resolveComponentClasses(one), { [part]: utility });
+      if (placement) {
+        assert.deepEqual(resolveComponentClasses(one), {});
+        assert.equal(layerTokens(one, name)[placement.prop], token);
+        assert.equal(layerTokens({}, name)[placement.prop], placement.initial);
+        assert.ok(Object.hasOwn(choices, placement.initial));
+      } else {
+        assert.deepEqual(resolveComponentClasses(one), { [part]: utility });
+      }
       choicesChecked++;
       selected[label] = token;
     }
@@ -38,6 +45,27 @@ for (const [name, options] of Object.entries(fields)) {
 }
 
 const sizing = catalog(defaultConfig).filter(row => row.section === "Sizing");
+for (const [component, label, slot] of [
+  ["Bar chart", "Bar width", "chartBarWidth"], ["Composed chart", "Bar width", "chartBarWidth"],
+  ["Select", "Max height", "selectMaxHeight"], ["Dialog", "Max width", "dialogMaxWidth"],
+]) {
+  const option = fields[component].find(f => f.label === label);
+  assert.equal(option.slot, slot);
+  const rows = sizing.filter(row => row.uses.includes(slot));
+  assert.deepEqual(Object.keys(option.choices).sort(), rows.map(r => "--" + r.key).sort());
+  for (const [token, utility] of Object.entries(option.choices)) assert.ok(utility.includes(token));
+}
+const inherited = { Popover: { "Side offset": "--ds-space-1", "Viewport margin": "--ds-space-4" } };
+assert.deepEqual(layerTokens(inherited, "Color field"), { sideOffset: "--ds-space-1", collisionPadding: "--ds-space-4" });
+assert.deepEqual(layerTokens({ ...inherited, "Color field": { "Side offset": "--ds-space-3" } }, "Color field"),
+  { sideOffset: "--ds-space-3", collisionPadding: "--ds-space-4" });
+assert.deepEqual(layerTokens({}, "Context menu"), { collisionPadding: "--ds-space-3" });
+assert.deepEqual(layerTokens({}, "Tooltip"), { sideOffset: "--ds-tooltip-offset", collisionPadding: "--ds-space-3" });
+assert.deepEqual(resolveComponentClasses({ "Bar chart": { "Bar width": "--ds-chart-bar-width-xs" },
+  "Composed chart": { "Bar width": "--ds-chart-bar-width-xl" } }), {
+  "Bar chart": "[&_[data-bar]]:w-(--ds-chart-bar-width-xs)",
+  "Composed chart": "[&_[data-bar]]:w-(--ds-chart-bar-width-xl)",
+});
 const widths = fields.Waveform.find(field => field.slot === "waveformBarWidth");
 assert.deepEqual(Object.keys(widths.choices), Object.keys(waveBarWidths).map(key => "--" + key));
 for (let width = 1; width <= 12; width++) {
@@ -79,6 +107,14 @@ assert.deepEqual(componentsFromId(componentId({ Waveform: { "Bar width": "2px" }
 assert.equal(componentsFromId(componentId({ Kbd: { Stroke: "--line", Padding: "--ds-space-1" } })), null);
 
 for (const bad of [
+  componentFile({ "Bar chart": { "Bar width": "68%" } }),
+  componentFile({ "Composed chart": { "Bar width": "--ds-wave-bar-width-8" } }),
+  componentFile({ Select: { "Max height": "--ds-secondary-nav-max-width" } }),
+  componentFile({ Dialog: { "Max width": "--ds-global-controls-max-width" } }),
+  componentFile({ Tooltip: { "Side offset": "6px" } }),
+  componentFile({ Popover: { "Side offset": "--ds-tooltip-offset" } }),
+  componentFile({ Dropdown: { "Viewport margin": 12 } }),
+  componentFile({ "Context menu": { "Side offset": "--ds-space-1" } }),
   ...[0, "0px", "01px", "13px", "1.5px", "12px;", "3", "100%", "--ds-space-1", "--ds-wave-bar-width-0",
     "--ds-wave-bar-width-13", "--ds-wave-bar-max-width", "--ds-size-xs", "__proto__"].map(
     value => componentFile({ Waveform: { "Bar width": value } }),

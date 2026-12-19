@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useLayerPlacement } from "./component-defaults";
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
@@ -11,13 +11,14 @@ function TooltipTrigger(props: React.ComponentProps<typeof TooltipPrimitive.Trig
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
 
-function TooltipContent({ className, sideOffset = 6, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+function TooltipContent({ className, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
   const defaults = useComponentClass("Tooltip");
+  const placement = useLayerPlacement("Tooltip");
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
-        sideOffset={sideOffset}
+        {...placement}
         className={cn(
           "z-50 max-w-(--radix-tooltip-content-available-width) animate-in rounded-md wrap-anywhere bg-inverse px-2 py-1 text-body-xs text-fg-inverse shadow-md",
           className,

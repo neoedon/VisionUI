@@ -1,5 +1,5 @@
 import { typeScale } from "./theme";
-import { stepList, waveBarWidths } from "./foundation-values";
+import { chartBarWidths, dialogMaxWidths, selectMaxHeights, stepList, waveBarWidths } from "./foundation-values";
 import { bridge, shadowLevels, stateColors, themeVariables } from "./tokens";
 import { defaultConfig } from "./config";
 
@@ -34,6 +34,13 @@ for (const key of ["gap", "margin", "padding"]) allow(key, stepList.map((s) => "
 allow("controlSize", ["ds-size-control", "ds-size-sm", "ds-size-xs", "ds-size-2xs", "ds-size-touch"]);
 allow("waveformBarWidth", ["ds-wave-bar-width-auto", ...Object.keys(waveBarWidths)]);
 allow("waveformBarMaxWidth", ["ds-wave-bar-max-width"]);
+allow("chartBarWidth", Object.keys(chartBarWidths));
+allow("dialogMaxWidth", Object.keys(dialogMaxWidths));
+allow("selectMaxHeight", Object.keys(selectMaxHeights));
+const layerSpacing = ["ds-space-1", "ds-space-2", "ds-space-3", "ds-space-4"];
+allow("sideOffset", layerSpacing);
+allow("tooltipOffset", ["ds-tooltip-offset", ...layerSpacing]);
+allow("collisionPadding", layerSpacing);
 allow("iconSize", ["ds-icon-size", "ds-icon-field"]);
 allow("iconStroke", ["ds-icon-stroke"]);
 allow("duration", ["ds-duration-enter", "ds-duration-exit", "ds-duration-fast", "ds-duration-normal"]);

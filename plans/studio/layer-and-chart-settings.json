@@ -1,0 +1,12 @@
+{
+  "kind": "component",
+  "tokens": {
+    "sideOffset": "--ds-space-2",
+    "tooltipOffset": "--ds-tooltip-offset",
+    "collisionPadding": "--ds-space-3",
+    "margin": "--ds-space-4",
+    "dialogMaxWidth": "--ds-dialog-max-width-md",
+    "selectMaxHeight": "--ds-select-max-height-md",
+    "chartBarWidth": "--ds-chart-bar-width-md"
+  }
+}

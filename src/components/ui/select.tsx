@@ -5,7 +5,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cn, focus, menuFocus } from "@/lib/utils";
 import { Separator } from "./separator";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useLayerPlacement } from "./component-defaults";
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
@@ -99,17 +99,20 @@ function MenuSurface({ className, ref, ...props }: React.ComponentProps<"div">) 
 }
 
 function SelectContent({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const placement = useLayerPlacement("Select");
+  const menu = useComponentClass("Select menu");
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         position="popper"
-        sideOffset={8}
+        {...placement}
         {...props}
         asChild
       >
         <MenuSurface className={cn(
-          "max-h-[min(var(--radix-select-content-available-height),320px)] w-(--radix-select-trigger-width) min-w-40 overflow-hidden origin-(--radix-select-content-transform-origin)",
+          "max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-md))] w-(--radix-select-trigger-width) min-w-40 overflow-hidden origin-(--radix-select-content-transform-origin)",
           className,
+          menu,
         )}>
           <SelectPrimitive.Viewport data-slot="menu-viewport" className={menuViewportStyles}>{children}</SelectPrimitive.Viewport>
         </MenuSurface>

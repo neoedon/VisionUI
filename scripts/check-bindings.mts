@@ -18,7 +18,7 @@ const property: Record<string, string> = {
   padding: "padding", margin: "margin", gap: "gap", "max-w": "maxWidth", "box-shadow": "boxShadow",
   backgroundColor: "backgroundColor", "background-color": "backgroundColor", color: "color", bg: "backgroundColor",
 };
-function violations(text: string) {
+function violations(text: string, file = "") {
   const errors: string[] = [];
   for (const [index, line] of text.split("\n").entries()) {
     for (const match of line.matchAll(/--([a-z][\w-]*)/g)) {
@@ -31,6 +31,11 @@ function violations(text: string) {
       let slot = Object.hasOwn(property, name) ? property[name] : "";
       if (before.endsWith("[&_[data-wave-bar]]:w-(")) slot = "waveformBarWidth";
       if (before.endsWith("[&_[data-wave-bar]]:max-w-(")) slot = "waveformBarMaxWidth";
+      if (file === "charts.tsx" && before.endsWith("[&_[data-bar]]:w-(")) slot = "chartBarWidth";
+      if (file === "dialog.tsx" && name === "max-w") slot = "dialogMaxWidth";
+      if (file === "dialog.tsx" && name === "inset-x") slot = "margin";
+      if (file === "overlays.tsx" && (name === "left" || name === "right")) slot = "margin";
+      if (file === "select.tsx" && before.endsWith("max-h-[min(var(--radix-select-content-available-height),var(")) slot = "selectMaxHeight";
       if (/animate-\[ds-fade_var\($/.test(before)) slot = "duration";
       if (/^p[xytsbrel]?$/.test(name)) slot = "padding";
       if (/^m[xytsbrel]?$/.test(name)) slot = "margin";
@@ -53,10 +58,19 @@ assert.equal(violations('[&_[data-wave-bar]]:w-(--ds-space-1)').length, 1);
 assert.equal(violations('[&_[data-wave-bar]]:max-w-(--ds-content-width)').length, 1);
 assert.equal(violations('w-(--ds-wave-bar-width-1)').length, 1);
 assert.equal(violations('max-w-(--ds-wave-bar-max-width)').length, 1);
+assert.equal(violations('[&_[data-bar]]:w-(--ds-chart-bar-width-md)', "charts.tsx").length, 0);
+assert.equal(violations('[&_[data-bar]]:w-(--ds-wave-bar-width-1)', "charts.tsx").length, 1);
+assert.equal(violations('w-(--ds-chart-bar-width-md)', "charts.tsx").length, 1);
+assert.equal(violations('max-w-(--ds-dialog-max-width-md)', "dialog.tsx").length, 0);
+assert.equal(violations('max-w-(--ds-global-controls-max-width)', "dialog.tsx").length, 1);
+assert.equal(violations('max-w-(--ds-dialog-max-width-md)', "select.tsx").length, 1);
+assert.equal(violations('max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-md))]', "select.tsx").length, 0);
+assert.equal(violations('max-h-[min(var(--radix-select-content-available-height),var(--ds-secondary-nav-max-width))]', "select.tsx").length, 1);
+assert.equal(violations('inset-x-(--ds-radius-md)', "dialog.tsx").length, 1);
 
 const errors = [];
 for (const file of readdirSync("src/components/ui", { recursive: true }).filter((name) => /\.(?:tsx?|css)$/.test(name))) {
-  for (const error of violations(readFileSync("src/components/ui/" + file, "utf8"))) errors.push(file + ":" + error);
+  for (const error of violations(readFileSync("src/components/ui/" + file, "utf8"), file)) errors.push(file + ":" + error);
 }
 if (errors.length) throw Error(errors.join("\n"));
 console.log("Component CSS variable references match their allowed properties.");

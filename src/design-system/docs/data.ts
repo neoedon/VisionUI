@@ -87,7 +87,7 @@ export const dataDocs = {
     description: "Preview extra context on pointer hover or keyboard focus.",
     anatomy: "The trigger remains a real link or button. The portaled card repositions at viewport edges.",
     code: '<HoverCard trigger={<Link href="#components/card">Team</Link>}>12 members</HoverCard>',
-    customize: "Keep essential actions available without hover.",
+    customize: "Side offset separates the card from its trigger. Viewport margin controls clearance at the screen edges. Keep essential actions available without hover.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Tooltip", "Link", "Surface"],
     api: [

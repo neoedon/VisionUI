@@ -6,7 +6,7 @@ import { defaultConfig, configId, encodeConfig, fontStylesheets, type ThemeConfi
 import { componentId } from "@/design-system/component-settings";
 import { systemMark } from "@/design-system/guidelines";
 import { activeTheme, createThemeStore, type SavedTheme, type Snapshot } from "@/design-system/theme-library";
-import { generateThemeCss } from "@/design-system/tokens";
+import { themeVariables, variablesToCss } from "@/design-system/tokens";
 import { componentFile, readComponentFile, type ConfigurableComponent } from "@/lib/component-options";
 
 type Ctx = Snapshot & Pick<ReturnType<typeof createThemeStore>,
@@ -71,7 +71,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
   }, [config, components, storageError, theme, library.themes, store, past.length, future.length, update]);
 
-  const css = React.useMemo(() => generateThemeCss(config), [config]);
+  const variables = React.useMemo(() => themeVariables(config), [config]);
+  const css = React.useMemo(() => variablesToCss(variables), [variables]);
 
   return (
     <ThemeContext.Provider value={value}>
@@ -85,7 +86,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       {fontStylesheets(config).map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}
-      <ComponentDefaults settings={components}>{children}</ComponentDefaults>
+      <ComponentDefaults settings={components} variables={variables.light}>{children}</ComponentDefaults>
     </ThemeContext.Provider>
   );
 }

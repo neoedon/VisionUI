@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useControlState } from "@/lib/control-state";
 import { Button, CloseButton } from "./button";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useLayerPlacement } from "./component-defaults";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTrigger } from "./dialog";
 import { FieldError } from "./form";
 import { Spinner } from "./loading";
@@ -104,8 +104,8 @@ function AlertDialog({
 }
 
 const edges = {
-  left: "inset-y-0 left-0 h-dvh max-w-md",
-  right: "inset-y-0 right-0 left-auto h-dvh max-w-md",
+  left: "inset-y-0 left-0 right-(--ds-space-8) ml-0 h-dvh max-w-md",
+  right: "inset-y-0 right-0 left-(--ds-space-8) mr-0 h-dvh max-w-md",
   top: "inset-x-0 top-0 w-full max-w-none",
   bottom: "inset-x-0 top-auto bottom-0 w-full max-w-none",
 };
@@ -123,7 +123,7 @@ function Sheet({
   return (
     <Dialog {...props}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className={cn("flex max-h-dvh translate-x-0 translate-y-0 flex-col", edges[side])}>
+      <DialogContent docked className={cn("flex max-h-dvh translate-y-0 flex-col", edges[side])}>
         <DialogHeader title={title} description={description} />
         <DialogBody
           className={cn("grid min-h-0 content-start gap-(--ds-space-3) overflow-y-auto overscroll-contain", defaults)}
@@ -194,11 +194,12 @@ function HoverCard({
   }
 >) {
   const defaults = useComponentClass("Hover card");
+  const placement = useLayerPlacement("Hover card");
   return (
     <Hover.Root {...props} openDelay={openDelay} closeDelay={closeDelay}>
       <Hover.Trigger asChild>{trigger}</Hover.Trigger>
       <Hover.Portal>
-        <Hover.Content side={side} sideOffset={8} collisionPadding={12} asChild>
+        <Hover.Content side={side} {...placement} asChild>
           <Surface
             tone="floating"
             data-slot="hover-card"

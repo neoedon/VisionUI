@@ -5,7 +5,7 @@ import { DropdownMenu, ContextMenu as Context } from "radix-ui";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useLayerPlacement } from "./component-defaults";
 import { Kbd } from "./misc";
 import {
   MenuSurface,
@@ -96,6 +96,7 @@ function Dropdown({
   align?: "start" | "center" | "end";
 }) {
   const defaults = useComponentClass("Dropdown");
+  const placement = useLayerPlacement("Dropdown");
   return (
     <DropdownMenu.Root onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild disabled={disabled || !items.length} aria-label={label}>
@@ -107,7 +108,7 @@ function Dropdown({
         )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content asChild sideOffset={8} collisionPadding={12} align={align} aria-label={label}>
+        <DropdownMenu.Content asChild {...placement} align={align} aria-label={label}>
           <MenuSurface className="grid max-h-(--radix-dropdown-menu-content-available-height) min-w-40 max-w-(--radix-dropdown-menu-content-available-width) overflow-hidden outline-none">
             <MenuActions items={items} onAction={onAction} defaults={defaults} />
           </MenuSurface>
@@ -119,6 +120,7 @@ function Dropdown({
 
 function ContextMenu({ label, children, items, disabled, onAction, onOpenChange }: ActionMenuProps) {
   const defaults = useComponentClass("Context menu");
+  const { collisionPadding } = useLayerPlacement("Context menu");
   return (
     <Context.Root onOpenChange={onOpenChange}>
       <Context.Trigger asChild disabled={disabled || !items.length}>
@@ -129,7 +131,7 @@ function ContextMenu({ label, children, items, disabled, onAction, onOpenChange 
         )}
       </Context.Trigger>
       <Context.Portal>
-        <Context.Content asChild collisionPadding={12} aria-label={label}>
+        <Context.Content asChild collisionPadding={collisionPadding} aria-label={label}>
           <MenuSurface className="grid max-h-(--radix-context-menu-content-available-height) min-w-40 max-w-(--radix-context-menu-content-available-width) overflow-hidden outline-none">
             <MenuActions context items={items} onAction={onAction} defaults={defaults} />
           </MenuSurface>

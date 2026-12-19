@@ -8,7 +8,7 @@ import { FieldMessage, Label } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ComponentName } from "@/design-system/component-docs";
-import { waveBarWidths } from "@/design-system/foundation-values";
+import { useComponentVariables } from "@/components/ui/component-defaults";
 import { fields, componentFile } from "@/lib/component-options";
 import { save } from "@/lib/download";
 import { slug } from "./navigation";
@@ -30,6 +30,7 @@ function revealSample() {
 
 export function ComponentSettings({ name }: { name: ComponentName }) {
   const { components, setComponent, storageError } = useTheme();
+  const variables = useComponentVariables();
   const draft = components[name] ?? {};
   const id = React.useId();
   const reset = () => {
@@ -43,7 +44,7 @@ export function ComponentSettings({ name }: { name: ComponentName }) {
         <Button variant="neutral" mode="ghost" size="xsmall" onClick={reset} disabled={!Object.keys(draft).length}>Reset</Button>
       </div>
       <Card className="grid min-w-0 grid-cols-1 gap-(--ds-space-4) p-(--ds-space-3)">
-        {fields[name].map(({ label, choices, slot }, i) => (
+        {fields[name].map(({ label, choices, slot, placement, part }, i) => (
           <div key={label} className="grid min-w-0 grid-cols-1 gap-(--ds-space-2)">
             <Label htmlFor={id + i}>{label}</Label>
             <Select value={draft[label] ?? "default"} onValueChange={(token) => {
@@ -61,7 +62,9 @@ export function ComponentSettings({ name }: { name: ComponentName }) {
                 <SelectItem value="default">Default</SelectItem>
                 {Object.keys(choices).map((token) => (
                   <SelectItem key={token} value={token} className="[overflow-wrap:anywhere]">
-                    {slot === "waveformBarWidth" ? token + " · " + waveBarWidths[token.slice(2)] : token}
+                    {token}
+                    {variables && (placement || part || slot === "waveformBarWidth" || slot === "chartBarWidth")
+                      ? " · " + variables[token.slice(2)] : null}
                   </SelectItem>
                 ))}
               </SelectContent>

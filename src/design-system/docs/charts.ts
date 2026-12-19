@@ -26,8 +26,8 @@ export const chartsDocs = {
     description: "Compare values across discrete categories.",
     anatomy: "Each column extends from zero toward a positive or negative value.",
     code: 'const activity = [26, 14, 32, 18].map((value, i) => ({ label: "Q" + (i + 1), value }));\n\n<BarChart label="Weekly orders" data={activity} />',
-    customize: "Use short category names. Keyboard users can move between columns.",
-    foundations: ["Spacing", "Radius", "Typography"],
+    customize: "Bar width sets the percentage of each category column the bar fills. The bars stay centered as the plot resizes. Use short category names. Keyboard users can move between columns.",
+    foundations: ["Sizing", "Spacing", "Radius", "Typography"],
     related: ["Chart tooltip", "Chart indicator", "Widget"],
     api: [
       ["label", "string", "—"],
@@ -64,8 +64,8 @@ export const chartsDocs = {
     description: "Compare a measured total with a target line.",
     anatomy: "Columns and the comparison line share the same vertical axis.",
     code: 'const days = [26, 14, 32, 18].map((value, i) => ({ label: "Q" + (i + 1), value, compare: 20 }));\n\n<ComposedChart label="Weekly orders" data={days} />',
-    customize: "Only combine measures that use the same units.",
-    foundations: ["Spacing", "Radius", "Typography"],
+    customize: "Bar width controls the share of each category column independently of Bar chart. The comparison line stays aligned with the center of each bar. Combine measures that use the same units.",
+    foundations: ["Sizing", "Spacing", "Radius", "Typography"],
     related: ["Chart tooltip", "Chart indicator", "Widget"],
     api: [
       ["label", "string", "—"],

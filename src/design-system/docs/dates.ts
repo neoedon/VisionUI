@@ -175,7 +175,7 @@ export const temporalDocs = {
       "PopoverTrigger anchors floating content. Use a single focusable child with asChild. The content renders in a portal and moves away from viewport edges.",
     code: '<Popover>\n  <PopoverTrigger>Details</PopoverTrigger>\n  <PopoverContent aria-label="Details">\n    Draft saved <PopoverClose>Done</PopoverClose>\n  </PopoverContent>\n</Popover>',
     customize:
-      "Give each panel an accessible name. Escape returns focus to the trigger. Use Tooltip for a short non-interactive hint.",
+      "Use Side offset for the gap to the trigger and Viewport margin for clearance at screen edges. Give each panel an accessible name. Escape returns focus to the trigger.",
     foundations: ["Elevation", "Radius", "Spacing"],
     related: ["Tooltip", "Dialog", "Date picker"],
     api: [

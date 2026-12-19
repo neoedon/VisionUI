@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Check } from "lucide-react";
-import { wcagContrast } from "culori";
 import { useControlState } from "@/lib/control-state";
 import { clippedBorder, cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -89,7 +88,7 @@ function ColorSwatchPicker({
             onClick={() => setSelected(hex)}
           >
             <ColorSwatch value={hex} className="size-full rounded-full">
-              {active && <Check className={wcagContrast(hex, "white") >= 3 ? "text-white" : "text-black"} />}
+              {active && <Check aria-hidden className="text-white!" />}
             </ColorSwatch>
           </Button>
         );

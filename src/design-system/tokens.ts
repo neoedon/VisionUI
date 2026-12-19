@@ -384,7 +384,10 @@ export function themeVariables(config: ThemeConfig) {
 }
 
 export function generateThemeCss(config: ThemeConfig) {
-  const { light, dark } = themeVariables(config);
+  return variablesToCss(themeVariables(config));
+}
+
+export function variablesToCss({ light, dark }: ReturnType<typeof themeVariables>) {
   return [block(":root", light), block(".dark", dark)].join("\n\n");
 }
 

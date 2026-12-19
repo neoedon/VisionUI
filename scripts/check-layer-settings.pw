@@ -1,0 +1,192 @@
+async current => {
+  const context = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1510, height: 1140 }, reducedMotion: "reduce" });
+  const p = await context.newPage();
+  p.setDefaultTimeout(8000);
+  const errors = [],
+    measurements = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const main = p.locator("main"),
+    usage = main.locator('[data-topic="usage"] > :last-child');
+  const side = p.locator("#studio-controls");
+  const check = (value, label) => {
+    if (!value) throw Error(label);
+  };
+  const slug = name => name.toLowerCase().replaceAll(" ", "-");
+  const open = async name => {
+    await p.goto("http://127.0.0.1:3000/#components/" + slug(name), { waitUntil: "commit" });
+    await main
+      .getByRole("heading", { level: 2, name: name === "All components" ? "Components" : name, exact: true })
+      .waitFor({ timeout: 25000 });
+  };
+  const settle = el =>
+    el.evaluate(async e => {
+      await Promise.allSettled(e.getAnimations().map(a => a.finished));
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+  const choose = async (label, token) => {
+    const trigger = side.getByRole("combobox", { name: label, exact: true });
+    await trigger.click();
+    const popup = p.locator("[role=listbox][data-state=open]");
+    await popup.getByRole("option", { name: new RegExp("^" + token + "( · |$)") }).click();
+    await popup.waitFor({ state: "hidden" });
+    check((await trigger.getAttribute("aria-description")) === token, label + " not saved");
+  };
+  const layers = [
+    ["Tooltip", "[data-slot=tooltip-content]", "hover"],
+    ["Popover", "[data-slot=popover]", "click"],
+    ["Color field", "[data-slot=popover]", "click"],
+    ["Dropdown", "[role=menu]", "click"],
+    ["Hover card", "[data-slot=hover-card]", "hover"],
+    ["Select", "[role=listbox]", "click"],
+    ["Context menu", "[role=menu]", "context"],
+  ];
+  async function measureLayer([name, selector, action], distance, margin) {
+    const target = usage.locator("button,a").first();
+    await target.scrollIntoViewIfNeeded();
+    if (action === "hover") await target.hover();
+    else await target.click({ button: action === "context" ? "right" : "left" });
+    const popup = p.locator(selector + ":visible").first();
+    await popup.waitFor();
+    await settle(popup);
+    const t = await target.boundingBox(),
+      b = await popup.boundingBox();
+    const side = await popup.getAttribute("data-side");
+    const offset = {
+      top: t.y - b.y - b.height,
+      bottom: b.y - t.y - t.height,
+      left: t.x - b.x - b.width,
+      right: b.x - t.x - t.width,
+    }[side];
+    if (action !== "context")
+      check(Math.abs(offset - distance) < 1.1, name + " offset " + offset + " expected " + distance);
+    const viewport = p.viewportSize();
+    const vertical = side === "top" || side === "bottom";
+    // For pointer menus the anchor is a virtual point. Check the free
+    // cross-axis span, which reflects both viewport margins in Radix.
+    const available = await popup.evaluate(
+      (el, axis) => {
+        const wrapper = el.closest("[data-radix-popper-content-wrapper]");
+        return parseFloat(getComputedStyle(wrapper).getPropertyValue("--radix-popper-available-" + axis));
+      },
+      vertical ? "width" : "height",
+    );
+    check(
+      Math.min(b.x, b.y, viewport.width - b.x - b.width, viewport.height - b.y - b.height) >= margin - 1,
+      name + " clipping",
+    );
+    const inset = ((vertical ? viewport.width : viewport.height) - available) / 2;
+    check(Math.abs(inset - margin) < 0.6, name + " viewport margin " + inset + " expected " + margin);
+    measurements.push([name, side, action === "context" ? null : Math.round(offset), inset]);
+    await p.mouse.move(2, 2);
+    await p.keyboard.press("Escape");
+    await popup.waitFor({ state: "hidden" });
+  }
+  const dialogWidth = async expected => {
+    await usage.getByRole("button", { name: "View details" }).click();
+    const dialog = p.locator("[data-slot=dialog-content]");
+    await settle(dialog);
+    const box = await dialog.boundingBox();
+    check(
+      Math.abs(box.width - expected) < 1 && Math.abs(box.x * 2 + box.width - p.viewportSize().width) < 1,
+      "Dialog " + JSON.stringify(box),
+    );
+    measurements.push(["Dialog", box.width]);
+    await p.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+  };
+  const bars = async (root, fraction) => {
+    const actual = await root.locator("[data-bar]").evaluateAll(nodes => {
+      if (!nodes.length) return [];
+      const bounds = nodes[0].closest("[role=group]").getBoundingClientRect();
+      const unit = bounds.width / nodes.length;
+      return nodes.map((n, i) => {
+        const b = n.getBoundingClientRect();
+        return [b.width / unit, Math.abs(b.x + b.width / 2 - bounds.x - (i + 0.5) * unit), n.style.width];
+      });
+    });
+    check(
+      actual.length > 0 && actual.every(([w, dx, inline]) => Math.abs(w - fraction) < 0.003 && dx < 0.5 && !inline),
+      "Bar alignment " + JSON.stringify(actual),
+    );
+  };
+  try {
+    const swatches = async () => {
+      const picker = main.locator("[data-slot=color-swatch-picker]").first();
+      const buttons = picker.getByRole("button");
+      const selected = picker.locator('[aria-pressed="true"]');
+      const count = await buttons.count();
+      check(count > 1, "Missing swatches");
+      for (let i = 0; i < count; i++) {
+        const button = buttons.nth(i);
+        await button.click();
+        check(
+          (await selected.count()) === 1 && (await button.getAttribute("aria-pressed")) === "true",
+          "Selected swatch " + i,
+        );
+        check(
+          await button.locator("svg").evaluate(e => getComputedStyle(e).stroke === "rgb(255, 255, 255)"),
+          "White check " + i,
+        );
+      }
+    };
+    await open("Tooltip");
+    await measureLayer(layers[0], 6, 12);
+    await open("Dialog");
+    await dialogWidth(440);
+    await choose("Max width", "--ds-dialog-max-width-lg");
+    await choose("Viewport margin", "--ds-space-5");
+    await dialogWidth(560);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await dialogWidth(350);
+    await p.setViewportSize({ width: 1510, height: 1140 });
+    for (const layer of layers) {
+      await open(layer[0]);
+      if (layer[2] !== "context") await choose("Side offset", "--ds-space-3");
+      await choose("Viewport margin", "--ds-space-4");
+      await measureLayer(layer, 12, 16);
+    }
+    await open("Select");
+    await choose("Max height", "--ds-select-max-height-sm");
+    await open("All components");
+    await swatches();
+    const spacing = side.locator('[data-section="Spacing"] button[aria-expanded]').first();
+    if ((await spacing.getAttribute("aria-expanded")) !== "true") await spacing.click();
+    await side.getByRole("slider", { name: "Base unit", exact: true }).press("End");
+    const font = side.getByRole("combobox", { name: "Interface", exact: true });
+    await font.click();
+    const list = p.locator("[role=listbox][data-state=open]");
+    await settle(list);
+    const height = (await list.boundingBox()).height;
+    check(Math.abs(height - 200) < 0.5, "Max height " + height);
+    await p.keyboard.press("Escape");
+    await p.getByRole("button", { name: "Dark", exact: true }).click();
+    await p.reload({ waitUntil: "commit", timeout: 50000 });
+    await main.getByRole("heading", { name: "Components", exact: true }).waitFor();
+    for (const layer of layers) {
+      await open(layer[0]);
+      await measureLayer(layer, 15, 20);
+    }
+    await open("Bar chart");
+    await bars(usage, 0.68);
+    await choose("Bar width", "--ds-chart-bar-width-xs");
+    await bars(usage, 0.4);
+    await open("Composed chart");
+    await bars(usage, 0.68);
+    await choose("Bar width", "--ds-chart-bar-width-xl");
+    await bars(usage, 0.92);
+    await open("All components");
+    for (const width of [1510, 390]) {
+      await p.setViewportSize({ width, height: 1050 });
+      await bars(main.locator("[data-slot=bar-chart]").first(), 0.4);
+      await bars(main.locator("[data-slot=composed-chart]").first(), 0.92);
+      await swatches();
+    }
+    check(!errors.length, JSON.stringify(errors));
+    return measurements;
+  } finally {
+    await context.close();
+  }
+}

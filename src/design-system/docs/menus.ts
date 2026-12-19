@@ -8,7 +8,7 @@ export const menusDocs = {
     anatomy: "A Button opens a keyboard navigable menu. An action may have an icon, shortcut, description or divider.",
     code: '<Dropdown label="Actions" items={[{value:"copy", label:"Duplicate"}]} />',
     customize:
-      "Use selection controls for persistent choices. Register any displayed shortcuts in the host application.",
+      "Side offset sets the gap to the trigger. Viewport margin keeps the menu away from screen edges. Use selection controls for persistent choices. Register displayed shortcuts in the host application.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Context menu", "Command", "Select"],
     api: [
@@ -27,7 +27,7 @@ export const menusDocs = {
     anatomy:
       "The trigger anchors a menu to the pointer. Every item uses the same spacing and focus treatment as Dropdown.",
     code: '<ContextMenu label="File options" items={[{value:"rename", label:"Rename"}]} />',
-    customize: "Supply a focusable child and keep the same actions available through a visible menu.",
+    customize: "Viewport margin keeps the menu clear of the screen edges when opened near a corner. Supply a focusable child and keep the same actions available through a visible menu.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Dropdown", "Command", "Button"],
     api: [

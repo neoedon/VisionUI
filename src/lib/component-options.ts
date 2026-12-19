@@ -1,8 +1,52 @@
 // Stable field names identify individual parts (e.g. Slider track, fill and thumb).
 // Only utilities from this table can be rendered, never a class from saved data.
-function field(label: string, slot: string, choices: Record<string, string>) {
-  return { label, slot, choices };
+type Box = "Select menu" | "Dialog frame";
+type PlacementProp = "sideOffset" | "collisionPadding";
+type Field = {
+  label: string;
+  slot: string;
+  choices: Record<string, string>;
+  part?: Box;
+  placement?: { prop: PlacementProp; initial: string };
+};
+function field(label: string, slot: string, choices: Record<string, string>, part?: Box): Field {
+  return { label, slot, choices, part };
 }
+
+// Radix positions portals using numbers. Keep the references here and
+// resolve them against the active theme only at the Radix boundary.
+function placementField(label: string, slot: string, prop: PlacementProp, initial: string): Field {
+  const tokens = ["--ds-space-1", "--ds-space-2", "--ds-space-3", "--ds-space-4"];
+  if (!tokens.includes(initial)) tokens.unshift(initial);
+  return { label, slot, choices: Object.fromEntries(tokens.map(token => [token, token])), placement: { prop, initial } };
+}
+const sideOffset = placementField("Side offset", "sideOffset", "sideOffset", "--ds-space-2");
+const tooltipOffset = placementField("Side offset", "tooltipOffset", "sideOffset", "--ds-tooltip-offset");
+const collisionPadding = placementField("Viewport margin", "collisionPadding", "collisionPadding", "--ds-space-3");
+const dialogMargin = field("Viewport margin", "margin", {
+  "--ds-space-1": "inset-x-(--ds-space-1)", "--ds-space-2": "inset-x-(--ds-space-2)",
+  "--ds-space-3": "inset-x-(--ds-space-3)", "--ds-space-4": "inset-x-(--ds-space-4)",
+  "--ds-space-5": "inset-x-(--ds-space-5)", "--ds-space-6": "inset-x-(--ds-space-6)",
+}, "Dialog frame");
+const dialogMaxWidth = field("Max width", "dialogMaxWidth", {
+  "--ds-dialog-max-width-sm": "max-w-(--ds-dialog-max-width-sm)",
+  "--ds-dialog-max-width-md": "max-w-(--ds-dialog-max-width-md)",
+  "--ds-dialog-max-width-lg": "max-w-(--ds-dialog-max-width-lg)",
+  "--ds-dialog-max-width-xl": "max-w-(--ds-dialog-max-width-xl)",
+}, "Dialog frame");
+const selectMaxHeight = field("Max height", "selectMaxHeight", {
+  "--ds-select-max-height-sm": "max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-sm))]",
+  "--ds-select-max-height-md": "max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-md))]",
+  "--ds-select-max-height-lg": "max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-lg))]",
+  "--ds-select-max-height-xl": "max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-xl))]",
+}, "Select menu");
+const chartBarWidth = field("Bar width", "chartBarWidth", {
+  "--ds-chart-bar-width-xs": "[&_[data-bar]]:w-(--ds-chart-bar-width-xs)",
+  "--ds-chart-bar-width-sm": "[&_[data-bar]]:w-(--ds-chart-bar-width-sm)",
+  "--ds-chart-bar-width-md": "[&_[data-bar]]:w-(--ds-chart-bar-width-md)",
+  "--ds-chart-bar-width-lg": "[&_[data-bar]]:w-(--ds-chart-bar-width-lg)",
+  "--ds-chart-bar-width-xl": "[&_[data-bar]]:w-(--ds-chart-bar-width-xl)",
+});
 const background = field("Background", "backgroundColor", {
   "--surface": "bg-surface", "--raised": "bg-raised", "--field": "bg-field",
   "--subtle": "bg-subtle", "--primary-subtle": "bg-primary-subtle",
@@ -134,9 +178,9 @@ export const fields = {
   "Resizable": [gap],
   "Split view": [gap],
   "Area chart": [gap, padding],
-  "Bar chart": [gap, padding],
+  "Bar chart": [gap, padding, chartBarWidth],
   "Line chart": [gap, padding],
-  "Composed chart": [gap, padding],
+  "Composed chart": [gap, padding, chartBarWidth],
   "Live chart": [gap, padding],
   "Pie chart": [gap, padding],
   "Radial chart": [gap, padding],
@@ -150,7 +194,7 @@ export const fields = {
   "Sheet": [gap, padding],
   "Drawer": [gap],
   "Bottom sheet": [gap],
-  "Hover card": [gap, padding, radius],
+  "Hover card": [gap, padding, radius, sideOffset, collisionPadding],
   "Toast": [gap, padding, radius],
   "Table": [family, type, text],
   "Data grid": [gap],
@@ -184,8 +228,8 @@ export const fields = {
   "Trend chip": [gap, radius],
   "KPI": [gap, padding],
   "KPI group": [gap],
-  "Dropdown": [gap, family, type],
-  "Context menu": [gap, family, type],
+  "Dropdown": [gap, family, type, sideOffset, collisionPadding],
+  "Context menu": [gap, family, type, collisionPadding],
   "List box": [gap, family, type],
   "Combo box": [gap],
   "Autocomplete": [gap],
@@ -220,7 +264,7 @@ export const fields = {
   Textarea: [background, text, family, type, padding, radius],
   Label: [text, family, type],
   "Field message": [family, type, gap],
-  Select: [text, family, type, gap, radius],
+  Select: [text, family, type, gap, radius, sideOffset, collisionPadding, selectMaxHeight],
   Checkbox: [radius, elevation],
   "Radio group": [gap],
   Switch: [field("On track", "backgroundColor", {
@@ -258,16 +302,16 @@ export const fields = {
   })],
   Dialog: [field("Background", "backgroundColor", {
     "--floating": "bg-floating", "--surface": "bg-surface", "--raised": "bg-raised",
-  }), family, radius],
-  Tooltip: [family, type, padding, radius],
+  }), family, radius, dialogMaxWidth, dialogMargin],
+  Tooltip: [family, type, padding, radius, tooltipOffset, collisionPadding],
   Avatar: [family, radius],
   "Avatar group": [family, radius],
   Kbd: [background, text, family, type, horizontalPadding, verticalPadding, radius, kbdStroke],
   "Image placeholder": [radius],
-  "Color field": [background, gap, radius],
+  "Color field": [background, gap, radius, sideOffset, collisionPadding],
   "Color picker": [parentRadius, elevation],
   "Concentric corners": tray,
-  Popover: [background, padding, gap, radius],
+  Popover: [background, padding, gap, radius, sideOffset, collisionPadding],
   Calendar: [background, family, type, gap, padding, radius],
   "Range calendar": [background, family, type, gap, padding, radius],
   "Date field": [gap],
@@ -281,7 +325,19 @@ export const fields = {
 
 export type ConfigurableComponent = keyof typeof fields;
 export type ComponentSettings = Partial<Record<ConfigurableComponent, Record<string, string>>>;
-type Part = ConfigurableComponent | "Input text";
+type Part = ConfigurableComponent | "Input text" | Box;
+export type LayerName = "Tooltip" | "Popover" | "Select" | "Color field" | "Dropdown" | "Context menu" | "Hover card";
+
+export function layerTokens(settings: ComponentSettings, name: LayerName) {
+  const tokens: Partial<Record<PlacementProp, string>> = {};
+  for (const { label, choices, placement } of fields[name]) {
+    if (!placement) continue;
+    // A Color field uses Popover. An explicit field override wins locally.
+    const selected = settings[name]?.[label] ?? (name === "Color field" ? settings.Popover?.[label] : undefined);
+    tokens[placement.prop] = selected && Object.hasOwn(choices, selected) ? selected : placement.initial;
+  }
+  return tokens;
+}
 
 export function componentFile(settings: ComponentSettings) {
   return { version: 1, components: settings };
@@ -343,10 +399,10 @@ export function resolveComponentClasses(settings: ComponentSettings) {
   for (const name of Object.keys(fields) as ConfigurableComponent[]) {
     const selected = settings[name];
     if (!selected) continue;
-    for (const { label, slot, choices } of fields[name]) {
+    for (const { label, slot, choices, part: target, placement } of fields[name]) {
       const token = selected[label];
-      if (!Object.hasOwn(choices, token)) continue;
-      const part = name === "Input" && ["color", "fontFamily", "fontSize"].includes(slot) ? "Input text" : name;
+      if (placement || !Object.hasOwn(choices, token)) continue;
+      const part = target ?? (name === "Input" && ["color", "fontFamily", "fontSize"].includes(slot) ? "Input text" : name);
       classes[part] = [classes[part], choices[token]].filter(Boolean).join(" ");
     }
   }

@@ -54,6 +54,29 @@ export const waveBarWidths: Record<string, string> = Object.fromEntries(
   Array.from({ length: 12 }, (_, i) => [`ds-wave-bar-width-${i + 1}`, `${i + 1}px`]),
 );
 
+// These limits describe different boxes, even if a preset has the same
+// pixel value as a navigation column or another component's limit.
+export const dialogMaxWidths = {
+  "ds-dialog-max-width-sm": "360px",
+  "ds-dialog-max-width-md": "440px",
+  "ds-dialog-max-width-lg": "560px",
+  "ds-dialog-max-width-xl": "720px",
+};
+export const selectMaxHeights = {
+  "ds-select-max-height-sm": "200px",
+  "ds-select-max-height-md": "320px",
+  "ds-select-max-height-lg": "400px",
+  "ds-select-max-height-xl": "480px",
+};
+// Percentages of one category column. Audio samples have their own scale.
+export const chartBarWidths = {
+  "ds-chart-bar-width-xs": "40%",
+  "ds-chart-bar-width-sm": "52%",
+  "ds-chart-bar-width-md": "68%",
+  "ds-chart-bar-width-lg": "80%",
+  "ds-chart-bar-width-xl": "92%",
+};
+
 export const typeMetrics: Record<string, Metric> = {};
 for (const style of typeScale) {
   const key = `ds-text-${style.token}`;
@@ -99,6 +122,10 @@ export const stepList = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 20, 24];
 export function foundationValues(config: ThemeConfig, unit: number, scale: number, headingWeight: number) {
   const result: Record<string, string> = {
     ...layoutMaxWidths,
+    ...dialogMaxWidths,
+    ...selectMaxHeights,
+    ...chartBarWidths,
+    "ds-tooltip-offset": "6px",
     "ds-wave-bar-width-auto": "70%",
     ...waveBarWidths,
     "ds-wave-bar-max-width": "90%",

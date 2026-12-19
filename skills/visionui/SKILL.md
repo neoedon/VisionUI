@@ -582,6 +582,44 @@ Allowed component slots and existing semantic references:
   "waveformBarMaxWidth": [
     "--ds-wave-bar-max-width"
   ],
+  "chartBarWidth": [
+    "--ds-chart-bar-width-xs",
+    "--ds-chart-bar-width-sm",
+    "--ds-chart-bar-width-md",
+    "--ds-chart-bar-width-lg",
+    "--ds-chart-bar-width-xl"
+  ],
+  "dialogMaxWidth": [
+    "--ds-dialog-max-width-sm",
+    "--ds-dialog-max-width-md",
+    "--ds-dialog-max-width-lg",
+    "--ds-dialog-max-width-xl"
+  ],
+  "selectMaxHeight": [
+    "--ds-select-max-height-sm",
+    "--ds-select-max-height-md",
+    "--ds-select-max-height-lg",
+    "--ds-select-max-height-xl"
+  ],
+  "sideOffset": [
+    "--ds-space-1",
+    "--ds-space-2",
+    "--ds-space-3",
+    "--ds-space-4"
+  ],
+  "tooltipOffset": [
+    "--ds-tooltip-offset",
+    "--ds-space-1",
+    "--ds-space-2",
+    "--ds-space-3",
+    "--ds-space-4"
+  ],
+  "collisionPadding": [
+    "--ds-space-1",
+    "--ds-space-2",
+    "--ds-space-3",
+    "--ds-space-4"
+  ],
   "iconSize": [
     "--ds-icon-size",
     "--ds-icon-field"
