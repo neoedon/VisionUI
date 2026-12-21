@@ -20,6 +20,7 @@ export const audioSamples = {
     wide: true,
     usage: <SampleAudio />,
     examples: [
+      { label: "Waveform playback", content: <SampleAudio voice /> },
       { label: "One recording", content: <SampleAudio single /> },
       { label: "Empty playlist", content: <AudioPlayer tracks={[]} /> },
     ],
@@ -31,8 +32,11 @@ export const audioSamples = {
   },
   Waveform: {
     wide: true,
-    usage: <Waveform samples={samples} progress={0.4} />,
-    examples: [{ label: "Complete", content: <Waveform samples={samples} /> }],
+    usage: <SampleAudio voice />,
+    examples: [
+      { label: "Partial progress", content: <Waveform samples={samples} progress={0.4} /> },
+      { label: "Complete", content: <Waveform samples={samples} /> },
+    ],
   },
   "Voice visualizer": {
     wide: true,

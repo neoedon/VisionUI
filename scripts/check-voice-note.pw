@@ -1,0 +1,129 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 940 } });
+  const page = await context.newPage();
+  const url = new URL("/#components/waveform", current.url()).href;
+  const usage = page.locator("main [data-topic=usage]");
+  const media = usage.locator("audio");
+  const strip = usage.locator("[data-slot=voice-note]");
+  const slider = strip.getByRole("slider", { name: "Seek" });
+  const button = name => usage.getByRole("button", { name, exact: true });
+  const speed = strip.getByRole("button", { name: /Playback speed/ });
+  const check = (pass, message) => { if (!pass) throw Error(message); };
+  const errors = [];
+  const metrics = [];
+  const read = () => media.evaluate(a => ({ t: a.currentTime, paused: a.paused, speed: a.playbackRate }));
+  const point = async fraction => {
+    const box = await slider.boundingBox();
+    await page.mouse.move(box.x + fraction * box.width, box.y + box.height / 2);
+  };
+  page.setDefaultTimeout(7000);
+  page.on("pageerror", e => errors.push(e.message));
+  async function measure(name) {
+    const info = await strip.evaluate(root => {
+      const children = Array.from(root.children);
+      const s = getComputedStyle(root), box = root.getBoundingClientRect();
+      const inset = parseFloat(s.paddingLeft);
+      const centers = children.map(child => {
+        const b = child.getBoundingClientRect();
+        return b.y + b.height / 2;
+      });
+      const buttons = children.filter(c => c.tagName === "BUTTON");
+      const play = root.querySelector("[data-music-play]").getBoundingClientRect();
+      const timeline = root.querySelector("[role=slider]").getBoundingClientRect();
+      const radii = buttons.map(b => parseFloat(getComputedStyle(b).borderTopLeftRadius));
+      const bars = Array.from(root.querySelectorAll("[data-wave-bar]"), bar => bar.getBoundingClientRect());
+      return {
+        inset, axis: Math.max(...centers) - Math.min(...centers),
+        playSize: [play.width, play.height],
+        playFits: Math.abs(play.height - (box.height - inset * 2)) < 0.1 &&
+          Math.abs(timeline.left - play.right - parseFloat(s.columnGap)) < 0.1,
+        concentric: radii.every(r => r === Math.max(0, parseFloat(s.borderTopLeftRadius) - inset)),
+        fits: box.left >= 0 && box.right <= innerWidth && root.scrollWidth <= root.clientWidth + 1,
+        separate: bars.length > 1 && bars.every((b, i) => !i || b.left > bars[i - 1].right),
+      };
+    });
+    check(info.playSize[0] === info.playSize[1] && info.playFits, name + JSON.stringify(info));
+    check(info.axis < 1 && info.inset >= 2 && info.concentric && info.fits && info.separate, name + JSON.stringify(info));
+    metrics.push([name, info]);
+  }
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await slider.waitFor({ timeout: 30000 });
+    await media.evaluate(a => { a.muted = true; });
+    await page.waitForFunction(() => document.querySelector("[data-topic=usage] audio").duration > 0);
+    const duration = await media.evaluate(a => a.duration);
+    await measure("Day");
+    const width = (await slider.boundingBox()).width;
+    for (const rate of [1.5, 2, 0.75, 1]) {
+      await speed.click();
+      await strip.getByRole("button", { name: new RegExp("speed, " + rate + "×") }).waitFor();
+      check((await read()).speed === rate && (await slider.boundingBox()).width === width, "Speed changed layout or missed media");
+    }
+    await point(0.2);
+    await page.mouse.down();
+    await point(0.65);
+    check(Math.abs(Number(await slider.getAttribute("aria-valuenow")) / duration - 0.65) < 0.01, "Missing drag preview");
+    check((await read()).t === 0, "Scrub committed early");
+    await page.mouse.up();
+    const paused = await read();
+    check(paused.paused && Math.abs(paused.t / duration - 0.65) < 0.01, "Paused scrub resumed or jumped");
+    await slider.press("Home");
+    await slider.press("ArrowRight");
+    check((await read()).t === 5 && (await slider.getAttribute("aria-valuetext")).includes("0:05"), "Forward key");
+    await slider.press("ArrowLeft");
+    check((await read()).t === 0, "Back key");
+    await slider.press("End");
+    check((await read()).t === duration, "End key");
+    await slider.press("Home");
+    await slider.press("Space");
+    await button("Pause").waitFor();
+    await page.waitForFunction(() => document.querySelector("[data-topic=usage] audio").currentTime > 0);
+    await point(0.1);
+    await page.mouse.down();
+    const beforeCancel = await read();
+    await point(0.9);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    const afterCancel = await read();
+    check(beforeCancel.paused && !afterCancel.paused && Math.abs(afterCancel.t - beforeCancel.t) < 1, "Escape jumped or did not resume");
+    await point(0.2);
+    await page.mouse.down();
+    await point(0.5);
+    await page.mouse.up();
+    const afterDrag = await read();
+    check(!afterDrag.paused && Math.abs(afterDrag.t - duration / 2) < 1, "Playing scrub did not resume");
+    await speed.click();
+    check((await read()).speed === 1.5 && !(await read()).paused, "Live speed change");
+    await button("Pause").click();
+    await button("Repeat").click();
+    check(await media.evaluate(a => a.loop), "Repeat");
+    await button("Stop").click();
+    check((await read()).paused && !(await read()).t, "Stop");
+    // A padded waveform can be taller than the touch size, as in Nyx.
+    const side = page.locator("#studio-controls");
+    await side.getByRole("combobox", { name: "Padding", exact: true }).click();
+    await page.getByRole("option", { name: "--ds-space-1", exact: true }).click();
+    await side.getByRole("tab", { name: "Style", exact: true }).click();
+    const sizing = side.locator("[data-section=Sizing] button[aria-expanded]").first();
+    if (await sizing.getAttribute("aria-expanded") !== "true") await sizing.click();
+    await side.getByRole("slider", { name: "Mobile", exact: true }).press("Home");
+    await measure("Padded waveform");
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await measure("Night");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await speed.click();
+    await button("Play").click();
+    await button("Pause").waitFor();
+    await measure("Pause");
+    check(await strip.evaluate(root => !root.getAnimations({subtree:true}).length), "Reduced motion");
+    await button("Stop").click();
+    await page.setViewportSize({ width: 320, height: 780 });
+    await measure("Narrow");
+    await page.goto(url + "/native");
+    await page.locator("main[data-platform=native]").waitFor();
+    await slider.waitFor();
+    await measure("Native preview");
+    check(!errors.length, errors.join("\n"));
+    return metrics;
+  } finally { await context.close(); }
+}

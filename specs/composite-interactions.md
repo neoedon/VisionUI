@@ -136,9 +136,9 @@ Queue and recall prompts, use context tokens, retry a send, review progress and 
 
 [Audio player](http://127.0.0.1:3000/#components/audio-player) · [Mic selector](http://127.0.0.1:3000/#components/mic-selector) · [Speech input](http://127.0.0.1:3000/#components/speech-input) · [Voice visualizer](http://127.0.0.1:3000/#components/voice-visualizer) · [Waveform](http://127.0.0.1:3000/#components/waveform)
 
-Play and pause audio, switch devices, release streams, inspect waveforms and check settings migration.
+Play and pause audio, switch devices, release streams, inspect waveforms and check settings migration. In Waveform, drag during playback and press Escape before releasing. Playback should resume at the original position. Repeat while paused and release to move without starting playback. Press the rate to cycle through 1×, 1.5×, 2× and 0.75×. The control stays in place.
 
-[media](../scripts/check-media.pw), [component-reuse](../scripts/check-component-reuse.pw)
+[media](../scripts/check-media.pw), [voice-note](../scripts/check-voice-note.pw), [component-reuse](../scripts/check-component-reuse.pw)
 
 ## Additional scheduling controls
 

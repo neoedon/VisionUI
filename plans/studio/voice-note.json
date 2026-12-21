@@ -1,0 +1,47 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--subtle",
+    "boxShadow": "--ds-shadow-sm",
+    "color": "--fg",
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-1",
+    "borderRadius": "--ds-radius-xl",
+    "controlSize": "--ds-size-touch",
+    "duration": "--ds-duration-fast",
+    "iconSize": "--ds-icon-size",
+    "fontSize": "--ds-text-ui-xs",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "focusColor": "--line-focus",
+    "waveformBarWidth": "--ds-wave-bar-width-auto",
+    "waveformBarMaxWidth": "--ds-wave-bar-max-width"
+  },
+  "children": [
+    {
+      "component": "AudioPlayer",
+      "children": [
+        {
+          "component": "Surface",
+          "children": [
+            { "component": "Button", "props": { "variant": "primary" } },
+            { "component": "Waveform" },
+            { "component": "Button", "props": { "variant": "neutral", "mode": "ghost" } }
+          ]
+        },
+        { "component": "Typography" },
+        { "component": "ButtonGroup" },
+        { "component": "ToggleButton" },
+        { "component": "Slider" },
+        { "component": "FieldError" }
+      ]
+    },
+    {
+      "component": "SpeechInput",
+      "children": [
+        { "component": "VoiceVisualizer" },
+        { "component": "AudioPlayer" }
+      ]
+    }
+  ]
+}

@@ -52,6 +52,7 @@ With the studio running on port 3000, open a Playwright CLI session and run each
 | support, support-layout | [Customer support](./customer-support.md) in Studio, expanded and as three patterns. Test selection, draft isolation, menus, issue transitions, handoff, layout, keyboard shortcuts and reuse prompts. Run `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-support.mts` for page and pattern consistency. |
 | workspace | Move a task by dragging and by menu, resize the mailbox, archive and restore mail, save a reply and navigate the mobile list |
 | messaging, media | Switch conversations, preserve drafts, remove attachments, handle clipboard and send failures, play audio, switch devices and release input streams |
+| voice-note | [Voice note](http://127.0.0.1:3000/#components/waveform) scrubbing, cancel and resume, rate changes, keyboard controls, reduced motion and narrow previews |
 | touch, map | Wheel controls, swipe actions, number entry, leap dates, pan, zoom, select markers, cross the date line and check map settings in Travel |
 | contrast | Both themes in default, hover, pressed and keyboard focus states. White on the exact Primary brand orange measures 3.57 to 1 and is a project exception below WCAG AA for normal text. The darker hover and pressed treatment measures 4.55 to 1 |
 

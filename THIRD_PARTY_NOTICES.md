@@ -10,6 +10,7 @@ Cards's own code is MIT-licensed (see [LICENSE](LICENSE)). It builds on the foll
 | [Tailwind CSS](https://tailwindcss.com) | MIT | The neutral ramps and state-color values (red, orange, green, blue, violet, amber) derive from Tailwind's default palette. |
 | [tactile-design](https://github.com/kosta4a/tactile-design) | MIT | The rules and values behind buttons, badges and dropdowns (edges, drops, press, menu motion). License below. No files are vendored. |
 | [Rare UI Toast](https://www.rareui.com/components/toast) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for in-place task updates and recovery actions. VisionUI uses its own implementation with Radix. No Rare UI source or assets are included. |
+| [Rare UI Voice note](https://www.rareui.com/components/voicenote) | MIT with Commons Clause and attribution, as described on the component page | Reference for scrubbing and speed changes. VisionUI uses its own audio controls, waveform and synthesized demo sound. No Rare UI source or media is included. |
 
 ## Runtime dependencies
 

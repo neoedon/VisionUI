@@ -2,17 +2,178 @@
 
 import * as React from "react";
 import { Mic, Pause, Play, RefreshCw, Repeat, Shuffle, SkipBack, SkipForward, Square } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, focus } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
 import { Button } from "./button";
 import { ButtonGroup, ToggleButton } from "./button-group";
 import { InlineSelect } from "./action-menu";
 import { FieldError } from "./form";
 import { Slider } from "./slider";
-import { EmptyState, Typography } from "./surface";
+import { EmptyState, Surface, Typography } from "./surface";
 
-type Track = { title: string; src: string; artist?: string; cover?: React.ReactNode };
+type Track = {
+  title: string;
+  src: string;
+  artist?: string;
+  cover?: React.ReactNode;
+  /** Normalized peaks in time order for a single voice note. */
+  samples?: readonly number[];
+  /** Seconds, for local recordings whose container omits the duration. */
+  duration?: number;
+};
 const clock = (n: number) => Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
+
+function peakBuckets(pcm: ArrayLike<number>, count: number) {
+  const peaks = Array<number>(count).fill(0);
+  for (let i = 0; i < pcm.length; i++) {
+    const bin = Math.floor(i * count / pcm.length);
+    peaks[bin] = Math.max(peaks[bin], Math.abs(pcm[i]));
+  }
+  return peaks;
+}
+
+/** Reduce decoded mono PCM to one amplitude per time interval. */
+function audioPeaks(pcm: Float32Array) {
+  const peaks = peakBuckets(pcm, Math.min(48, pcm.length));
+  const peak = Math.max(...peaks);
+  return peak > 0 ? peaks.map((n) => n / peak) : [];
+}
+
+const speeds = [1, 1.5, 2, 0.75];
+
+function VoiceNote({
+  media, samples, duration, position, playing, onToggle, onSeek, speed, onSpeedChange,
+}: {
+  media: React.RefObject<HTMLAudioElement | null>;
+  samples: readonly number[];
+  duration: number;
+  position: number;
+  playing: boolean;
+  onToggle: () => void;
+  onSeek: (seconds: number) => void;
+  speed: number;
+  onSpeedChange: (speed: number) => void;
+}) {
+  const [preview, setPreview] = React.useState<{ time: number; resume: boolean }>();
+  const drag = React.useRef<{ pointer: number; resume: boolean } | null>(null);
+  const timeline = React.useRef<HTMLDivElement>(null);
+  const [capacity, setCapacity] = React.useState(samples.length);
+  React.useLayoutEffect(() => {
+    const root = timeline.current!;
+    // Decimate the signal when bars would merge at screen resolution.
+    // Keep the peak of each interval. Waveform still owns all bar geometry.
+    const resize = new ResizeObserver(([entry]) => {
+      const pixels = entry.devicePixelContentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width * window.devicePixelRatio;
+      setCapacity(Math.max(1, Math.floor(pixels / 4)));
+    });
+    resize.observe(root);
+    return () => resize.disconnect();
+  }, []);
+  const peaks = React.useMemo(() => samples.length > capacity ? peakBuckets(samples, capacity) : samples, [samples, capacity]);
+  const time = Math.min(preview?.time ?? position, duration);
+  const active = preview?.resume ?? playing;
+  const total = duration ? clock(duration) : "—";
+  function atPointer(event: React.PointerEvent<HTMLDivElement>) {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    return duration * Math.min(1, Math.max(0, (event.clientX - left) / width));
+  }
+  function finish(target: HTMLDivElement, pointer: number, seconds?: number) {
+    const gesture = drag.current;
+    if (!gesture || gesture.pointer !== pointer) return;
+    drag.current = null;
+    if (target.hasPointerCapture(pointer)) target.releasePointerCapture(pointer);
+    setPreview(undefined);
+    if (seconds !== undefined) onSeek(seconds);
+    if (gesture.resume && seconds !== duration && media.current?.paused) onToggle();
+  }
+  return (
+    <Surface
+      data-slot="voice-note"
+      tone="subtle"
+      className="grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-(--ds-space-2) rounded-parent-xl p-(--ds-space-1) shadow-sm"
+    >
+      <Button
+        type="button"
+        aria-label={active ? "Pause" : "Play"}
+        iconOnly
+        flat
+        className="aspect-square h-full w-auto justify-self-start rounded-concentric-1 max-md:h-full max-md:w-auto motion-reduce:transition-none"
+        data-music-play
+        onClick={onToggle}
+      >
+        <span aria-hidden className="grid place-items-center">
+          <Play className={cn("col-start-1 row-start-1 fill-current motion-safe:transition-opacity motion-safe:duration-(--ds-duration-fast)", active && "opacity-0")} />
+          <Pause className={cn("col-start-1 row-start-1 fill-current motion-safe:transition-opacity motion-safe:duration-(--ds-duration-fast)", !active && "opacity-0")} />
+        </span>
+      </Button>
+      <div
+        ref={timeline}
+        role="slider"
+        aria-label="Seek"
+        aria-disabled={!duration}
+        aria-valuemin={0}
+        aria-valuemax={duration}
+        aria-valuenow={time}
+        aria-valuetext={clock(time) + " of " + total}
+        tabIndex={duration ? 0 : -1}
+        className={cn("grid min-w-0 touch-pan-y items-center rounded-sm select-none", duration && "cursor-pointer", focus)}
+        onPointerDown={(e) => {
+          if (!duration || drag.current || !e.isPrimary || e.button !== 0) return;
+          e.currentTarget.focus({ preventScroll: true });
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const el = media.current!;
+          drag.current = { pointer: e.pointerId, resume: !el.paused };
+          el.pause();
+          setPreview({ time: atPointer(e), resume: drag.current.resume });
+        }}
+        onPointerMove={(e) => {
+          if (drag.current?.pointer === e.pointerId) setPreview({ time: atPointer(e), resume: drag.current.resume });
+        }}
+        onPointerUp={(e) => finish(e.currentTarget, e.pointerId, atPointer(e))}
+        onPointerCancel={(e) => finish(e.currentTarget, e.pointerId)}
+        onLostPointerCapture={(e) => finish(e.currentTarget, e.pointerId)}
+        onKeyDown={(e) => {
+          if (!duration) return;
+          if (drag.current) {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              finish(e.currentTarget, drag.current.pointer);
+            }
+            return;
+          }
+          switch (e.key) {
+            case "ArrowLeft": case "ArrowDown": onSeek(Math.max(0, time - 5)); break;
+            case "ArrowRight": case "ArrowUp": onSeek(Math.min(duration, time + 5)); break;
+            case "Home": onSeek(0); break;
+            case "End": onSeek(duration); break;
+            case " ": if (!e.repeat) onToggle(); break;
+            default: return;
+          }
+          e.preventDefault();
+        }}
+      >
+        <Waveform samples={peaks} progress={duration ? time / duration : 0} compact playing={playing && preview === undefined} />
+      </div>
+      <Button
+        type="button"
+        variant="neutral"
+        mode="ghost"
+        aria-label={`Playback speed, ${speed}×. Press to change`}
+        className="h-auto w-(--ds-size-touch) min-w-min flex-col gap-0 self-stretch rounded-concentric-1 px-(--ds-space-1) text-ui-xs text-fg tabular-nums max-md:h-auto motion-reduce:transition-none"
+        onClick={() => onSpeedChange(speeds[(speeds.indexOf(speed) + 1) % speeds.length])}
+      >
+        <span className="grid place-items-center" aria-live="polite" aria-atomic="true">
+          <span className="invisible col-start-1 row-start-1" aria-hidden>{speeds.at(-1)}×</span>
+          <span key={speed} className="col-start-1 row-start-1 motion-safe:animate-in">{speed}×</span>
+        </span>
+        <span className="grid place-items-center text-body-xs text-fg-muted" aria-hidden>
+          <span className="invisible col-start-1 row-start-1">{total}</span>
+          <span className="col-start-1 row-start-1">{preview !== undefined || playing || time ? clock(time) : total}</span>
+        </span>
+      </Button>
+    </Surface>
+  );
+}
 function AudioPlayer({
   tracks,
   initial = 0,
@@ -59,6 +220,29 @@ function Playlist({
   const [position, seek] = React.useState(0),
     [duration, set] = React.useState(0);
   const [error, fail] = React.useState(false);
+  const [speed, setSpeed] = React.useState(1);
+  const samples = !hasNext && track.samples?.length ? track.samples : null;
+  // Media timeupdate can be several bars apart on short recordings.
+  // Read the media clock, rendering only when a new bar or second is reached.
+  React.useEffect(() => {
+    if (!playing || !samples || !duration) return;
+    const el = audio.current!;
+    const count = samples.length;
+    let frame: number;
+    let bar = -1, second = -1;
+    function tick() {
+      const t = el.currentTime;
+      const i = Math.ceil(t / duration * count);
+      if (i !== bar || Math.floor(t) !== second) {
+        bar = i;
+        second = Math.floor(t);
+        seek(t);
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, samples, duration]);
   function start() {
     const el = audio.current!;
     fail(false);
@@ -75,7 +259,48 @@ function Playlist({
   }
   function durationChanged(el: HTMLAudioElement) {
     if (Number.isFinite(el.duration)) set(el.duration);
+    else if (track.duration) set(track.duration);
   }
+  function goTo(seconds: number) {
+    audio.current!.currentTime = seconds;
+    seek(seconds);
+  }
+  function toggle() {
+    if (audio.current!.paused) start();
+    else audio.current!.pause();
+  }
+  const transport = (
+    <ButtonGroup className="items-center justify-center">
+      {hasNext && (
+        <>
+          <ToggleButton iconOnly aria-label="Shuffle" pressed={shuffle} onPressedChange={mix}>
+            <Shuffle />
+          </ToggleButton>
+          <Button type="button" iconOnly variant="neutral" mode="ghost" size="small" aria-label="Previous track" onClick={() => skip(-1)}>
+            <SkipBack />
+          </Button>
+        </>
+      )}
+      {!samples && (
+        <Button type="button" iconOnly aria-label={playing ? "Pause" : "Play"} data-music-play onClick={toggle}>
+          {playing ? <Pause /> : <Play />}
+        </Button>
+      )}
+      {hasNext ? (
+        <Button type="button" iconOnly variant="neutral" mode="ghost" size="small" aria-label="Next track" onClick={() => skip(1)}>
+          <SkipForward />
+        </Button>
+      ) : (
+        <Button type="button" iconOnly variant="neutral" mode="ghost" size="small" aria-label="Stop"
+          onClick={() => { audio.current!.pause(); goTo(0); }}>
+          <Square />
+        </Button>
+      )}
+      <ToggleButton iconOnly aria-label="Repeat" pressed={loop} onPressedChange={repeat}>
+        <Repeat />
+      </ToggleButton>
+    </ButtonGroup>
+  );
   return (
     <>
       {track.cover}
@@ -86,6 +311,7 @@ function Playlist({
         preload="metadata"
         onPlay={() => play(true)}
         onPause={() => play(false)}
+        onRateChange={(e) => setSpeed(e.currentTarget.playbackRate)}
         onTimeUpdate={(e) => seek(e.currentTarget.currentTime)}
         onDurationChange={(e) => durationChanged(e.currentTarget)}
         onLoadedMetadata={(e) => {
@@ -104,84 +330,29 @@ function Playlist({
           play(false);
         }}
       />
-      <Typography variant="label">{track.title}</Typography>
-      {track.artist && <Typography variant="caption">{track.artist}</Typography>}
-      <Slider
-        aria-label="Seek"
-        value={[position]}
-        max={duration || 1}
-        step={0.1}
-        disabled={!duration}
-        onValueChange={([n]) => {
-          audio.current!.currentTime = n;
-          seek(n);
-        }}
-      />
-      <div className="flex justify-between gap-(--ds-space-2) font-mono text-body-xs text-fg-muted">
-        <span>{clock(position)}</span>
-        <span>{duration ? clock(duration) : "—"}</span>
-      </div>
-      <ButtonGroup className="items-center justify-center">
-        {hasNext && (
-          <>
-            <ToggleButton iconOnly aria-label="Shuffle" pressed={shuffle} onPressedChange={mix}>
-              <Shuffle />
-            </ToggleButton>
-            <Button
-              type="button"
-              iconOnly
-              variant="neutral"
-              mode="ghost"
-              size="small"
-              aria-label="Previous track"
-              onClick={() => skip(-1)}
-            >
-              <SkipBack />
-            </Button>
-          </>
-        )}
-        <Button
-          type="button"
-          iconOnly
-          aria-label={playing ? "Pause" : "Play"}
-          data-music-play
-          onClick={() => (playing ? audio.current?.pause() : start())}
-        >
-          {playing ? <Pause /> : <Play />}
-        </Button>
-        {hasNext ? (
-          <Button
-            type="button"
-            iconOnly
-            variant="neutral"
-            mode="ghost"
-            size="small"
-            aria-label="Next track"
-            onClick={() => skip(1)}
-          >
-            <SkipForward />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            iconOnly
-            variant="neutral"
-            mode="ghost"
-            size="small"
-            aria-label="Stop"
-            onClick={() => {
-              audio.current!.pause();
-              audio.current!.currentTime = 0;
-              seek(0);
-            }}
-          >
-            <Square />
-          </Button>
-        )}
-        <ToggleButton iconOnly aria-label="Repeat" pressed={loop} onPressedChange={repeat}>
-          <Repeat />
-        </ToggleButton>
-      </ButtonGroup>
+      {samples ? (
+        <>
+          <div className="flex min-w-0 items-center justify-between gap-(--ds-space-2)">
+            <Typography variant="label">{track.title}</Typography>
+            {transport}
+          </div>
+          {track.artist && <Typography variant="caption">{track.artist}</Typography>}
+          <VoiceNote media={audio} samples={samples} duration={duration} position={position} speed={speed}
+            playing={playing} onToggle={toggle} onSeek={goTo} onSpeedChange={(next) => { audio.current!.playbackRate = next; }} />
+        </>
+      ) : (
+        <>
+          <Typography variant="label">{track.title}</Typography>
+          {track.artist && <Typography variant="caption">{track.artist}</Typography>}
+          <Slider aria-label="Seek" value={[position]} max={duration || 1} step={0.1}
+            disabled={!duration} onValueChange={([n]) => goTo(n)} />
+          <div className="flex justify-between gap-(--ds-space-2) font-mono text-body-xs text-fg-muted">
+            <span>{clock(position)}</span>
+            <span>{duration ? clock(duration) : "—"}</span>
+          </div>
+          {transport}
+        </>
+      )}
       {error && <FieldError>Audio unavailable. Check the source and try again.</FieldError>}
     </>
   );
@@ -191,25 +362,30 @@ function Waveform({
   samples,
   progress = 1,
   label = "Waveform",
+  compact,
+  playing,
 }: {
   samples: readonly number[];
   progress?: number;
   label?: string;
+  compact?: boolean;
+  playing?: boolean;
 }) {
   const defaults = useComponentClass("Waveform");
   const values = samples.map((v) => Math.max(0, Math.min(1, Math.abs(v))));
   return (
-    <div data-slot="waveform" role="img" aria-label={label} className={cn(
+    <div data-slot="waveform" role={compact ? undefined : "img"} aria-hidden={compact} aria-label={compact ? undefined : label} className={cn(
       "grid min-w-0 [&_[data-wave-bar]]:w-(--ds-wave-bar-width-auto) [&_[data-wave-bar]]:max-w-(--ds-wave-bar-max-width)",
       defaults,
     )}>
-      <div className="grid h-16 auto-cols-fr grid-flow-col place-items-center" aria-hidden>
+      <div className={cn("grid auto-cols-fr grid-flow-col place-items-center", compact ? "h-(--ds-size-touch) py-(--ds-space-2)" : "h-16")} aria-hidden>
         {values.map((v, i) => (
           <span
             key={i}
             data-wave-bar=""
             style={{ height: 100 * v + "%" }}
-            className={cn("rounded-xs", i / values.length < progress ? "bg-primary-action" : "bg-track-strong")}
+            className={cn("rounded-xs", i / values.length < progress ? "bg-primary-action" : "bg-track-strong",
+              playing && "motion-safe:transition-colors motion-safe:duration-(--ds-duration-fast)")}
           />
         ))}
       </div>
@@ -306,6 +482,20 @@ function MicSelector({ value, onValueChange, disabled }: MicProps) {
   );
 }
 
+async function recordingTrack(file: Blob): Promise<Track> {
+  const track = { title: "Last recording", src: URL.createObjectURL(file) };
+  try {
+    // The recorder may produce a playable WebM without a finite duration.
+    // Decode the local clip once at speech bandwidth for its timeline.
+    const decoder = new OfflineAudioContext(1, 1, 12000);
+    const buffer = await decoder.decodeAudioData(await file.arrayBuffer());
+    return { ...track, duration: buffer.duration, samples: audioPeaks(buffer.getChannelData(0)) };
+  } catch {
+    // Playback support can be broader than Web Audio decoding support.
+    return track;
+  }
+}
+
 function SpeechInput({
   label = "Record",
   onRecord,
@@ -323,14 +513,14 @@ function SpeechInput({
   const recorder = React.useRef<MediaRecorder | null>(null);
   const job = React.useRef(0);
   const [busy, lock] = React.useState(false);
-  const [url, save] = React.useState("");
+  const [recording, save] = React.useState<Track>();
   const [error, notify] = React.useState("");
   const [transcript, write] = React.useState("");
   React.useEffect(
     () => () => {
-      if (url) URL.revokeObjectURL(url);
+      if (recording) URL.revokeObjectURL(recording.src);
     },
-    [url],
+    [recording],
   );
   React.useEffect(
     () => () => {
@@ -374,7 +564,12 @@ function SpeechInput({
           lock(false);
           return;
         }
-        save(URL.createObjectURL(file));
+        const track = await recordingTrack(file);
+        if (job.current !== id) {
+          URL.revokeObjectURL(track.src);
+          return;
+        }
+        save(track);
         try {
           onRecord?.(file);
           if (transcribe) {
@@ -428,11 +623,11 @@ function SpeechInput({
         </Button>
       )}
       {error && <FieldError>{error}</FieldError>}
-      {url && !stream && <AudioPlayer tracks={[{ title: "Last recording", src: url }]} />}
+      {recording && !stream && <AudioPlayer tracks={[recording]} />}
       {transcript && <Typography>{transcript}</Typography>}
     </div>
   );
 }
 
-export { AudioPlayer, Waveform, MicSelector, SpeechInput, VoiceVisualizer };
+export { AudioPlayer, Waveform, MicSelector, SpeechInput, VoiceVisualizer, audioPeaks };
 export type { Track };
