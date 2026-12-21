@@ -4,6 +4,7 @@ import * as React from "react";
 import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Samples } from "../component-samples";
+import { useReplyPreview } from "../reply-preview";
 import { CopyButton } from "@/components/ui/copy-button";
 import { CodeBlock, Markdown, RichTextEditor } from "@/components/ui/writing";
 import {
@@ -194,6 +195,25 @@ function Retry() {
 function StopLoader() {
   const [stopped, set] = React.useState(false);
   return stopped ? <Typography>Stopped</Typography> : <ChatLoader onStop={() => set(true)} />;
+}
+
+const recapSteps = [
+  { id: "request", phase: "thinking", title: "Thinking" },
+  { id: "notes", phase: "researching", title: "Reading notes", description: "Design review" },
+  { id: "owners", phase: "analyzing", title: "Finding action items" },
+  { id: "reply", phase: "writing", title: "Writing the recap" },
+] as const;
+
+function RecapPreview({ failed = false, defaultOpen = false }: { failed?: boolean; defaultOpen?: boolean }) {
+  const preview = useReplyPreview(recapSteps, failed ? "failed" : "auto");
+  const progress = preview.progress("sample");
+  return (
+    <ChatMessage
+      author="Meeting recap"
+      progress={progress && { ...progress, defaultOpen }}
+      text={preview.ready("sample") ? "**Maya** will share the prototype today. **Leo** will test it on Friday." : ""}
+    />
+  );
 }
 
 function StreamingDocument() {
@@ -402,8 +422,11 @@ export const messagingSamples = {
   },
   "Chat loader": {
     wide: true,
-    usage: <ChatLoader />,
-    examples: [{ label: "Cancellable", content: <StopLoader /> }],
+    usage: <RecapPreview />,
+    examples: [
+      { label: "Cancellable", content: <StopLoader /> },
+      { label: "Retry after a failed step", content: <RecapPreview failed /> },
+    ],
   },
   "Text shimmer": {
     wide: true,
@@ -412,8 +435,11 @@ export const messagingSamples = {
   },
   "Agent progress": {
     wide: true,
-    usage: <AgentProgress steps={steps} />,
-    examples: [{ label: "Complete", content: <AgentProgress steps={done} /> }],
+    usage: <RecapPreview defaultOpen />,
+    examples: [
+      { label: "All steps visible", content: <AgentProgress steps={steps} /> },
+      { label: "Complete", content: <AgentProgress steps={done} /> },
+    ],
   },
   "Chain of thought": {
     wide: true,

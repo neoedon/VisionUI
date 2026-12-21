@@ -130,7 +130,9 @@ Retain drafts, remove attachments, browse history, inspect grouped sources, prev
 
 Queue and recall prompts, use context tokens, retry a send, review progress and resolve approval states.
 
-[messaging](../scripts/check-messaging.pw), [compound-misc](../scripts/check-compound-misc.pw), [compound-controls](../scripts/check-compound-controls.pw)
+In [Chat loader](http://127.0.0.1:3000/#components/chat-loader), use Replay to follow a local meeting recap. Open the status with Enter or Space. Stop the task, retry it and check that the answer appears in the same message. In [Chat](http://127.0.0.1:3000/#pages/chat), switch conversations while a reply is pending. Only Studio simulates the steps. The reusable controls display the events and elapsed seconds supplied by their caller.
+
+[inline-status](../scripts/check-inline-status.pw), [messaging](../scripts/check-messaging.pw), [compound-misc](../scripts/check-compound-misc.pw), [compound-controls](../scripts/check-compound-controls.pw)
 
 ### Audio
 

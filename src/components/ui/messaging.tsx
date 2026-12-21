@@ -1,7 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, Reply, UserRound, Headset, FileText } from "lucide-react";
+import {
+  ArrowDown, ChartNoAxesColumn, CircleAlert, CircleCheck, CircleStop, Clock3, FileText,
+  Headset, PenLine, Reply, RotateCcw, Search, Sparkles, Square, UserRound,
+} from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 import { Avatar, AvatarGroup } from "./avatar";
 import { HoverCard } from "./overlays";
 import { Badge } from "./badge";
@@ -60,20 +64,124 @@ function TextShimmer({ children, active = true }: { children: string; active?: b
     </span>
   );
 }
-function ChatLoader({ label = "Writing a reply", onStop }: { label?: string; onStop?: () => void }) {
-  const defaults = useComponentClass("Chat loader");
+
+const phases = {
+  waiting: { label: "Waiting", icon: Clock3 },
+  thinking: { label: "Thinking", icon: Sparkles },
+  researching: { label: "Researching", icon: Search },
+  analyzing: { label: "Analyzing", icon: ChartNoAxesColumn },
+  writing: { label: "Writing a reply", icon: PenLine },
+  done: { label: "Complete", icon: CircleCheck },
+  stopped: { label: "Stopped", icon: CircleStop },
+  error: { label: "Could not finish", icon: CircleAlert },
+};
+type ChatPhase = keyof typeof phases;
+type Stage = { phase: ChatPhase; label: string; detail?: string };
+
+function StageLabel({ phase, label, detail, active }: Stage & { active: boolean }) {
+  const Icon = phases[phase].icon;
   return (
-    <div data-slot="chat-loader" className={cn("flex flex-wrap items-center gap-(--ds-space-2)", defaults)}>
-      <Spinner label={label} size="small" />
-      <TextShimmer>{label}</TextShimmer>
-      {onStop && (
-        <Button size="small" type="button" variant="neutral" mode="outline" onClick={onStop}>
-          Stop
-        </Button>
+    <>
+      <Icon className={cn(
+        "size-(--ds-icon-size) shrink-0 [stroke-width:var(--ds-icon-stroke)] motion-safe:animate-in",
+        phase === "done" ? "text-success-fg" : phase === "error" ? "text-danger-fg" : "text-fg",
+      )} />
+      <span className="flex min-w-0 flex-wrap items-baseline gap-(--ds-space-2) wrap-anywhere">
+        <TextShimmer active={active}>{label}</TextShimmer>
+        {detail && <span data-slot="phase-detail" className="min-w-0 text-body-xs text-fg-muted">{detail}</span>}
+      </span>
+    </>
+  );
+}
+
+// Keep the outgoing label for its fade only. Reuse the incoming node on
+// interruption so a timer tick or a new detail never restarts its motion.
+function StageTransition({ stage, active }: { stage: Stage; active: boolean }) {
+  const [frames, setFrames] = React.useState<{ current: Stage; previous?: Stage }>({ current: stage });
+  const { current, previous } = frames;
+  const changed = current.phase !== stage.phase || current.label !== stage.label;
+  if (changed || current.detail !== stage.detail) {
+    setFrames({ current: stage, previous: changed ? current : previous });
+  }
+  const layout = "flex min-w-0 items-center gap-(--ds-space-2) motion-safe:transition-opacity";
+  return (
+    <span aria-hidden className="relative grid min-w-0 flex-1 grid-cols-1">
+      {previous && (
+        <span
+          key={previous.phase + previous.label}
+          className={cn(layout, "pointer-events-none absolute inset-x-0 top-0 opacity-0 motion-safe:duration-(--ds-duration-fast) motion-reduce:hidden")}
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget) setFrames((f) => f.previous === previous ? { current: f.current } : f);
+          }}
+        >
+          <StageLabel {...previous} active={false} />
+        </span>
+      )}
+      <span key={stage.phase + stage.label} className={cn(layout, "motion-safe:starting:opacity-0 motion-safe:duration-(--ds-duration-normal)")}>
+        <StageLabel {...stage} active={active} />
+      </span>
+    </span>
+  );
+}
+
+type ChatLoaderProps = {
+  phase?: ChatPhase;
+  label?: string;
+  detail?: string;
+  elapsed?: number;
+  onStop?: () => void;
+  onRetry?: () => void;
+  defaultOpen?: boolean;
+  children?: React.ReactNode;
+};
+
+function ChatLoader({
+  phase = "writing", label = phases[phase].label, detail, elapsed, onStop, onRetry, children, defaultOpen,
+}: ChatLoaderProps) {
+  const defaults = useComponentClass("Chat loader");
+  const active = phase !== "done" && phase !== "stopped" && phase !== "error";
+  const handler = active ? onStop : onRetry;
+  const actionName = active ? "Stop" : phase === "done" ? "Replay" : "Retry";
+  const ActionIcon = active ? Square : RotateCcw;
+  const action = handler && (
+    <Button type="button" size="small" variant="neutral" mode="ghost" iconOnly={!!children}
+      className="gap-(--ds-space-1) @max-3xs/status:w-full" aria-label={actionName} title={actionName} onClick={handler}>
+      <ActionIcon key={actionName} aria-hidden className="motion-safe:animate-in" />
+      <span aria-hidden className={children ? "hidden @max-3xs/status:grid @sm/status:grid" : "grid"}>
+        <span className="invisible col-start-1 row-start-1">Replay</span>
+        <span className="col-start-1 row-start-1">{actionName}</span>
+      </span>
+    </Button>
+  );
+  const summary = [label, detail].filter(Boolean).join(" · ");
+  const status = (
+    <span className={cn("flex min-w-0 flex-1 items-center gap-(--ds-space-2)", defaults)}>
+      <StageTransition stage={{ phase, label, detail }} active={active} />
+      {elapsed !== undefined && Number.isFinite(elapsed) && elapsed >= 0 && (
+        <span aria-hidden className={cn("shrink-0 text-body-xs text-fg-muted tabular-nums", !!children && "@max-2xs/status:hidden")}>
+          {Math.floor(elapsed)}s
+        </span>
+      )}
+    </span>
+  );
+  return (
+    <div data-slot="chat-loader" data-phase={phase}
+      className={cn("min-w-0 motion-reduce:[&_*]:animate-none motion-reduce:[&_*]:transition-none", !!children && "@container/status")}>
+      <span role="status" aria-atomic="true" className="sr-only">{summary}</span>
+      {children ? (
+        <Accordion type="single" collapsible defaultValue={defaultOpen ? "steps" : ""}>
+          <AccordionItem value="steps" className="@max-3xs/status:[&>h3]:flex-col @max-3xs/status:[&>h3]:items-stretch">
+            <AccordionTrigger aria-label={summary + ", task details"} action={action}>{status}</AccordionTrigger>
+            <AccordionContent className="p-(--ds-space-2)">{children}</AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : (
+        <div className={cn("flex min-w-0 items-center gap-(--ds-space-2)", defaults)}>{status}{action}</div>
       )}
     </div>
   );
 }
+
 type Citation = {
   title: string;
   href?: string;
@@ -289,8 +397,9 @@ type Message = {
   source?: React.ComponentProps<typeof ChatSource>;
   sources?: readonly React.ComponentProps<typeof ChatSource>[];
   loading?: boolean;
+  progress?: Omit<AgentProgressProps, "inline">;
 };
-function ChatMessage({ author, text, outgoing, files, time, actions, source, sources, loading, reply }: Message) {
+function ChatMessage({ author, text, outgoing, files, time, actions, source, sources, loading, progress, reply }: Message) {
   const defaults = useComponentClass("Chat message");
   if (reply)
     return (
@@ -359,13 +468,18 @@ function ChatMessage({ author, text, outgoing, files, time, actions, source, sou
       </div>
       <Surface
         tone={outgoing ? "subtle" : "surface"}
-        className={cn("max-w-full grid-cols-1", outgoing ? "justify-self-end" : "justify-self-start")}
+        className={cn(
+          "max-w-full grid-cols-1", outgoing ? "justify-self-end" : "justify-self-start",
+          progress && "w-full gap-(--ds-space-2) p-(--ds-space-2)",
+          progress && "[&>[data-slot=markdown]]:p-(--ds-space-2) motion-safe:[&>[data-slot=markdown]]:animate-[ds-fade_var(--ds-duration-enter)_ease-out]",
+        )}
       >
+        {progress && <AgentProgress {...progress} inline />}
         {text && (outgoing ? <Typography>{text}</Typography> : <Markdown>{text}</Markdown>)}
         {files?.map((file, i) => (
           <ChatAttachment key={i} {...file} />
         ))}
-        {loading && <ChatLoader />}
+        {loading && !progress && <ChatLoader />}
         {sources?.map((item, i) => (
           <ChatSource key={i} {...item} />
         ))}
@@ -622,7 +736,8 @@ type Activity = {
   id: string;
   title: string;
   description?: string;
-  state: "waiting" | "running" | "done" | "failed";
+  state: "waiting" | "running" | "done" | "failed" | "stopped";
+  phase?: "thinking" | "researching" | "analyzing" | "writing";
 };
 function ChainOfThought({
   steps,
@@ -667,22 +782,48 @@ function Reasoning({
     </Disclosure>
   );
 }
-function AgentProgress({
-  label = "Task progress",
-  steps,
-  onCancel,
-}: {
+type AgentProgressProps = {
   label?: string;
   steps: Activity[];
+  inline?: boolean;
+  defaultOpen?: boolean;
+  elapsed?: number;
   onCancel?: () => void;
-}) {
+  onRetry?: () => void;
+};
+function AgentProgress({ label = "Task progress", steps, inline, defaultOpen, elapsed, onCancel, onRetry }: AgentProgressProps) {
   const defaults = useComponentClass("Agent progress");
   const complete = steps.filter((s) => s.state === "done").length;
-  return (
-    <div data-slot="agent-progress" className={cn("grid min-w-0 gap-(--ds-space-3)", defaults)}>
+  const running = steps.find((s) => s.state === "running");
+  const halted = steps.find((s) => s.state === "failed" || s.state === "stopped");
+  const phase = halted ? (halted.state === "failed" ? "error" : "stopped")
+    : running ? (running.phase ?? "thinking")
+    : steps.length && complete === steps.length ? "done" : "waiting";
+  const details = (
+    <>
       <Meter label={label} max={steps.length} value={complete} />
       <ChainOfThought steps={steps} />
-      {onCancel && steps.some((s) => s.state === "running") && (
+    </>
+  );
+  return (
+    <div data-slot="agent-progress" className={cn(
+      "grid min-w-0 gap-(--ds-space-3)", defaults,
+      inline && "@max-3xs/status:[&_[data-slot=phase-detail]]:hidden @max-3xs/status:[&_[data-slot=timeline]>li]:flex-col",
+    )}>
+      {inline ? (
+        <ChatLoader
+          phase={phase}
+          label={halted ? undefined : running?.title}
+          detail={halted?.title ?? running?.description}
+          defaultOpen={defaultOpen}
+          elapsed={elapsed}
+          onStop={running && onCancel}
+          onRetry={onRetry}
+        >
+          {steps.length > 0 && details}
+        </ChatLoader>
+      ) : details}
+      {!inline && onCancel && running && (
         <Button type="button" variant="neutral" mode="outline" size="small" onClick={onCancel}>
           Cancel
         </Button>
@@ -795,4 +936,4 @@ export {
   ApprovalCard,
   AgentProgress,
 };
-export type { Activity, Message };
+export type { Activity, ChatPhase, Message };

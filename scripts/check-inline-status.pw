@@ -1,0 +1,111 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 960 } });
+  const page = await context.newPage();
+  const main = page.locator("main");
+  const usage = main.locator("[data-topic=usage]");
+  const status = root => root.locator("[data-slot=chat-loader]");
+  const button = (root, name) => root.getByRole("button", { name, exact: true });
+  const phase = (root, name) => root.locator('[data-slot=chat-loader][data-phase="' + name + '"]').waitFor();
+  const check = (ok, msg) => { if (!ok) throw Error(msg); };
+  const errors = [];
+  const report = [];
+  page.setDefaultTimeout(12000);
+  page.on("pageerror", e => errors.push(e.message));
+  const open = async path => {
+    await page.goto(new URL("/#" + path, current.url()).href, { waitUntil: "domcontentloaded", timeout: 45000 });
+  };
+  const measure = async (root, name) => {
+    const info = await status(root).evaluate(el => {
+      const trigger = el.querySelector("[aria-expanded]");
+      const stacked = getComputedStyle(trigger.parentElement).flexDirection === "column";
+      const action = el.querySelector("button[title]").getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const layout = trigger.getBoundingClientRect();
+      const style = getComputedStyle(trigger);
+      const inset = [style.paddingTop, style.paddingLeft, style.paddingBottom, style.paddingRight].map(Number.parseFloat);
+      return {
+        fits: box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1 &&
+          trigger.scrollWidth <= trigger.clientWidth + 1 && (stacked ? layout.bottom <= action.top : layout.right <= action.left),
+        aligned: stacked
+          ? Math.abs(action.left - layout.left) < 1 && Math.abs(action.right - layout.right) < 1
+          : Math.abs(action.y + action.height / 2 - layout.y - layout.height / 2) < 1,
+        inset, actionX: action.x,
+      };
+    });
+    check(info.fits && info.aligned && Math.min(...info.inset) >= 2 && new Set(info.inset).size === 1, name + JSON.stringify(info));
+    report.push([name, info]);
+    return info;
+  };
+  try {
+    await open("components/chat-loader");
+    const row = status(usage);
+    const trigger = row.locator("[aria-expanded]");
+    await row.waitFor({ timeout: 30000 });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const article = await usage.getByRole("article").elementHandle();
+    if (await button(row, "Replay").isVisible()) await button(row, "Replay").click();
+    const first = await measure(usage, "Running");
+    await trigger.press("Enter");
+    await usage.getByRole("meter").waitFor();
+    await button(row, "Stop").press("Space");
+    await phase(usage, "stopped");
+    check(await button(row, "Retry").evaluate(e => e === document.activeElement), "Stop lost focus");
+    check(await trigger.getAttribute("aria-expanded") === "true", "Details collapsed");
+    check(await usage.locator('[aria-current="step"]').count() === 0, "Stopped step still running");
+    await button(row, "Retry").click();
+    await button(row, "Stop").click();
+    await page.waitForTimeout(1100);
+    check(await row.getAttribute("data-phase") === "stopped" && !await usage.locator('[data-slot="markdown"]').count(), "Late reply");
+    await trigger.press("Space");
+    await button(row, "Retry").click();
+    for (const name of ["thinking", "researching", "analyzing", "writing", "done"]) {
+      await phase(usage, name);
+      if (name === "researching") {
+        check(await row.evaluate(el => el.getAnimations({ subtree: true }).length > 0), "Missing stage motion");
+      }
+      check(await row.getByRole("status").count() === 1, "Duplicate live status");
+    }
+    await usage.getByText("Maya", {exact:true}).waitFor();
+    check(await article.evaluate(el => el.isConnected), "Replaced the reply");
+    check(first.actionX === (await measure(usage, "Complete")).actionX, "Control shifted");
+    await page.waitForTimeout(550);
+    check(await row.evaluate(el => !el.getAnimations({subtree:true}).length), "Motion did not settle");
+    const examples = main.locator("[data-topic=examples]");
+    await phase(examples, "error");
+    await button(examples, "Retry").click();
+    await phase(examples, "thinking");
+    await button(page, "Dark").click();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({width:320,height:780});
+    await button(row, "Replay").click();
+    await trigger.press("Enter");
+    await phase(usage, "researching");
+    check(await row.evaluate(el => !el.getAnimations({subtree:true}).length), "Reduced motion");
+    await measure(usage, "Narrow with details");
+    await open("components/agent-progress/native");
+    await main.locator('[data-slot=agent-progress] [role=meter]').first().waitFor();
+    await measure(usage, "Native preview");
+    await page.setViewportSize({width:1440,height:960});
+    await open("pages/chat");
+    const message = main.getByRole("textbox", {name:"Message",exact:true});
+    const log = main.getByRole("log");
+    await button(main, "New conversation").click();
+    await message.fill("Schedule a visit");
+    await message.press("Enter");
+    await phase(log, "thinking");
+    await button(log, "Stop").click();
+    await phase(log, "stopped");
+    await main.getByRole("option", {name:/Palette review/}).click();
+    check(!await status(log).count(), "Progress leaked into another thread");
+    await main.getByRole("option").first().click();
+    await phase(log, "stopped");
+    await button(log, "Retry").click();
+    await phase(log, "done");
+    check(await log.getByRole("article").count() === 2, "Retry duplicated a reply");
+    await log.getByText(/Select a day/).waitFor();
+    check(!errors.length, errors.join("\n"));
+    return report;
+  } finally {
+    await context.close();
+  }
+}

@@ -16,6 +16,13 @@ import {
 } from "@/components/ui/messaging";
 import { Surface, Typography } from "@/components/ui/surface";
 import { RichTextEditor, Markdown } from "@/components/ui/writing";
+import { useReplyPreview } from "./reply-preview";
+
+const guideSteps = [
+  { id: "question", phase: "thinking", title: "Reading the question" },
+  { id: "match", phase: "researching", title: "Matching a local example" },
+  { id: "reply", phase: "writing", title: "Writing a reply" },
+] as const;
 
 type Thread = { id: string; title: string; messages: (Message & { id: string })[] };
 const starting: Thread[] = [
@@ -50,6 +57,7 @@ export function ChatPage() {
   const [id, open] = React.useState("palette");
   const [drafts, update] = React.useState<Record<string, string>>({});
   const [model, select] = React.useState("short");
+  const preview = useReplyPreview(guideSteps);
   const seq = React.useRef(2);
   const thread = threads.find((t) => t.id === id);
   function send({ text, files }: Draft) {
@@ -74,6 +82,7 @@ export function ChatPage() {
               ? "\n- Compare the date and time fields.\n- Toggle the agenda to see visits."
               : "\n- Select a color role.\n- Compare both themes.\n- Copy the token name."),
     };
+    preview.start(answer.id);
     set((all) =>
       all.map((t) =>
         t.id === id
@@ -109,11 +118,14 @@ export function ChatPage() {
               New conversation
             </Button>
             <ChatListView
-              threads={threads.map((t) => ({
-                id: t.id,
-                title: t.title,
-                preview: t.messages.at(-1)?.text.replace(/^([\s\S]{40})[\s\S]+$/, "$1…"),
-              }))}
+              threads={threads.map((t) => {
+                const last = t.messages.at(-1);
+                return {
+                  id: t.id,
+                  title: t.title,
+                  preview: last && preview.ready(last.id) ? last.text.replace(/^([\s\S]{40})[\s\S]+$/, "$1…") : undefined,
+                };
+              })}
               value={id}
               onValueChange={open}
             />
@@ -125,15 +137,21 @@ export function ChatPage() {
               <Typography variant="heading">{thread.title}</Typography>
               <ChatConversation
                 label={thread.title}
-                messages={thread.messages.map((msg) => ({
-                  ...msg,
-                  actions: msg.text ? (
-                    <ChatMessageActions
-                      text={msg.text}
-                      onReply={() => update({ ...drafts, [id]: msg.author + ", " })}
-                    />
-                  ) : undefined,
-                }))}
+                jumpToLatest
+                messages={thread.messages.map((msg) => {
+                  const progress = preview.progress(msg.id);
+                  if (!preview.ready(msg.id)) return { id: msg.id, author: msg.author, text: "", progress };
+                  return {
+                    ...msg,
+                    progress,
+                    actions: msg.text ? (
+                      <ChatMessageActions
+                        text={msg.text}
+                        onReply={() => update({ ...drafts, [id]: msg.author + ", " })}
+                      />
+                    ) : undefined,
+                  };
+                })}
               />
               <PromptSuggestion
                 text="How do I schedule a visit?"

@@ -1,0 +1,57 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg-muted",
+    "hoverBackground": "--hover",
+    "fontSize": "--ds-text-body-sm",
+    "iconSize": "--ds-icon-size",
+    "iconStroke": "--ds-icon-stroke",
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-2",
+    "duration": "--ds-duration-normal",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    {
+      "component": "ChatMessage",
+      "children": [
+        {
+          "component": "AgentProgress",
+          "children": [
+            {
+              "component": "ChatLoader",
+              "children": [
+                {
+                  "component": "Accordion",
+                  "children": [
+                    {
+                      "component": "AccordionItem",
+                      "children": [
+                        {
+                          "component": "AccordionTrigger",
+                          "children": [
+                            { "component": "TextShimmer" },
+                            { "component": "Button", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } }
+                          ]
+                        },
+                        {
+                          "component": "AccordionContent",
+                          "children": [
+                            { "component": "Meter" },
+                            { "component": "ChainOfThought" }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        { "component": "Markdown" },
+        { "component": "ChatMessageActions" }
+      ]
+    }
+  ]
+}

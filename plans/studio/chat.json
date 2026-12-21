@@ -14,7 +14,11 @@
           "component": "ChatConversation",
           "children": [
             {
-              "component": "ChatMessage"
+              "component": "ChatMessage",
+              "children": [
+                { "component": "AgentProgress" },
+                { "component": "Markdown" }
+              ]
             },
             {
               "component": "PromptSuggestion"
