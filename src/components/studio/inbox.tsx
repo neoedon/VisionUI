@@ -9,7 +9,7 @@ import { TextField } from "@/components/ui/field-controls";
 import { Form } from "@/components/ui/form";
 import { AppLayout, Navbar, SplitView } from "@/components/ui/layout";
 import { Textarea } from "@/components/ui/input";
-import { Toast, ToastProvider } from "@/components/ui/overlays";
+import { ToastProvider, useToast } from "@/components/ui/overlays";
 import { Surface, Typography } from "@/components/ui/surface";
 
 const mail = [
@@ -37,13 +37,29 @@ export function Mailbox() {
   const [id, open] = React.useState("");
   const [folder, pick] = React.useState("Inbox");
   const [drafts, edit] = React.useState<Record<string, string>>({});
-  const [notice, show] = React.useState("");
+  const notice = useToast();
+  const moves = React.useRef(new Map<string, number>());
   const selected = rows.find((r) => r.id === id && r.folder === folder);
   function archive() {
     const target = folder === "Inbox" ? "Archive" : "Inbox";
     set((old) => old.map((r) => (r.id === id ? { ...r, folder: target } : r)));
     open("");
-    show("Moved to " + target);
+    // A second move of this message supersedes its previous Undo action.
+    const previous = moves.current.get(id);
+    if (previous !== undefined) notice.dismiss(previous);
+    const move = notice.show({
+      status: "success",
+      title: "Moved to " + target,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          moves.current.delete(id);
+          set((old) => old.map((r) => (r.id === id ? { ...r, folder } : r)));
+          open((active) => active === id ? "" : active);
+        },
+      },
+    });
+    moves.current.set(id, move);
   }
   function reply() {
     if (!selected || !drafts[id]?.trim()) return;
@@ -56,7 +72,7 @@ export function Mailbox() {
     };
     set((old) => [item, ...old]);
     edit((old) => ({ ...old, [id]: "" }));
-    show("Reply saved to Sent in this preview.");
+    notice.show({ status: "success", title: "Reply saved to Sent" });
   }
   return (
     <ToastProvider>
@@ -120,13 +136,7 @@ export function Mailbox() {
           }
         />
       </AppLayout>
-      <Toast
-        open={!!notice}
-        onOpenChange={(v) => {
-          if (!v) show("");
-        }}
-        title={notice}
-      />
+      {notice.toast}
     </ToastProvider>
   );
 }

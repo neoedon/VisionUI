@@ -1,0 +1,77 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--floating",
+    "color": "--fg",
+    "fontSize": "--ds-text-ui-sm",
+    "iconSize": "--ds-icon-size",
+    "iconStroke": "--ds-icon-stroke",
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-3",
+    "borderRadius": "--ds-radius-xl",
+    "boxShadow": "--ds-shadow-menu",
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset",
+    "duration": "--ds-duration-enter"
+  },
+  "children": [
+    {
+      "component": "ToastProvider",
+      "children": [
+        {
+          "component": "Toast",
+          "children": [
+            {
+              "component": "Surface"
+            },
+            {
+              "component": "Spinner"
+            },
+            {
+              "component": "Button",
+              "props": {
+                "variant": "neutral",
+                "mode": "outline",
+                "size": "xsmall"
+              }
+            },
+            {
+              "component": "CloseButton"
+            }
+          ]
+        },
+        {
+          "component": "Toast",
+          "text": "A new version is available"
+        },
+        {
+          "component": "Toast",
+          "text": "Changes saved"
+        },
+        {
+          "component": "ButtonGroup",
+          "children": [
+            {
+              "component": "Button",
+              "props": {
+                "variant": "neutral",
+                "mode": "outline",
+                "size": "small"
+              }
+            },
+            {
+              "component": "Button",
+              "text": "Show stack",
+              "props": {
+                "variant": "neutral",
+                "mode": "solid",
+                "size": "small"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -222,6 +222,8 @@ function Storage({ value, status }: { value: number; status?: React.ComponentPro
 export type Samples = {
   usage: React.ReactNode;
   examples: { label: string; content: React.ReactNode }[];
+  // Scope interactive examples that share a single host, such as a toast viewport.
+  host?: React.ComponentType<React.PropsWithChildren>;
   // A responsive workspace needs the whole preview to demonstrate its panes.
   wide?: boolean | "full";
 };

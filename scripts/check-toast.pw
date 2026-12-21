@@ -1,0 +1,287 @@
+async current => {
+  const context = await current.context().browser().newContext({ viewport: { width: 1440, height: 940 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error" && !m.text().includes("Failed to load resource")) errors.push(m.text()); });
+  const button = (name, root = page) => root.getByRole("button", { name, exact: true });
+  const check = (ok, why) => { if (!ok) throw Error(why); };
+  const focus = el => el.evaluate(node => node === document.activeElement);
+  const stack = page.locator("[data-slot=toast-stack]");
+  const items = stack.locator("[data-slot=toast]");
+  const toast = items.last();
+  const exited = () => stack.locator('[data-slot=toast][data-state=closed]').first().waitFor({ state: "detached" });
+  const expanded = async value => {
+    await page.locator('[data-slot=toast-stack][data-expanded="'+value+'"]').waitFor();
+    await stack.evaluate(async el => {
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      await Promise.allSettled(el.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished));
+    });
+  };
+  const hidden = () => toast.waitFor({ state: "hidden" });
+  const close = async () => { await button("Dismiss notification", toast).click(); await hidden(); };
+  async function expect(status, text) {
+    await toast.getByText(text, { exact: true }).waitFor();
+    await exited();
+    check(await items.count() === 1 && await toast.getAttribute("data-status") === status, "Expected " + status);
+    check(await toast.locator("[aria-live=polite][aria-atomic=true]").count() === 1, "Missing live update");
+  }
+  const report = [];
+  async function checkFan(open) {
+    await stack.evaluate(el => {
+      const rear = el.firstElementChild, front = el.lastElementChild;
+      const content = rear.querySelector("[data-slot=toast-content]");
+      el.fanFrames = [];
+      const frame = () => {
+        el.fanFrames.push([el.clientHeight, front.getBoundingClientRect().top, Number(getComputedStyle(content).opacity)]);
+        el.nextFrame = requestAnimationFrame(frame);
+      };
+      frame();
+    });
+    if (open) await toast.hover();
+    else await page.mouse.move(0, 0);
+    await expanded(open);
+    const frames = await stack.evaluate(el => {
+      cancelAnimationFrame(el.nextFrame);
+      return el.fanFrames;
+    });
+    const [start, anchor] = frames[0], end = await stack.evaluate(el => el.clientHeight);
+    const min = Math.min(start, end), max = Math.max(start, end);
+    check(open ? end > start : end < start, "Missing stack motion");
+    check(frames.some(([h,,a]) => h > min && h < max && a > 0 && a < 1), "Stack or text snapped");
+    check(frames.every(([h,y]) => h >= min && h <= max && Math.abs(y-anchor)<1), "Stack overshoot or moving front card");
+  }
+  async function measure(label) {
+    const result = await toast.locator("[data-slot=toast-surface]").evaluate(async el => {
+      await Promise.allSettled(el.parentElement.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations === 1).map(a => a.finished));
+      const box = el.getBoundingClientRect(), s = getComputedStyle(el);
+      const content = el.querySelector("[data-slot=toast-content]");
+      const kids = Array.from(content.children, n => n.getBoundingClientRect());
+      const inset = [Math.min(...kids.map(r=>r.left))-box.left, Math.min(...kids.map(r=>r.top))-box.top,
+        box.right-Math.max(...kids.map(r=>r.right)), box.bottom-Math.max(...kids.map(r=>r.bottom))];
+      const axes = kids.map(r=>r.y+r.height/2);
+      const lum = color => color.match(/[\d.]+/g).slice(0,3).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+        .reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+      const contrast = node => {
+        const a = lum(getComputedStyle(node).color), b = lum(s.backgroundColor);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      };
+      const text = Array.from(el.querySelectorAll("[aria-live] > div"),contrast);
+      const icon = content.querySelector(":scope > span svg");
+      return {
+        inset, axis:Math.max(...axes)-Math.min(...axes), text, icon: icon && contrast(icon),
+        fits:box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight && box.top>=0 && el.scrollWidth<=el.clientWidth+1,
+        edges:new Set(["Top","Right","Bottom","Left"].map(side=>s["border"+side])).size
+      };
+    });
+    check(result.fits && result.axis < 1 && result.edges === 1 && Math.min(...result.inset) >= 2, label+JSON.stringify(result));
+    check(Math.min(...result.text) >= 4.5 && (result.icon === null || result.icon >= 3), label+JSON.stringify(result));
+    report.push([label,Math.min(...result.inset),Math.min(...result.text).toFixed(2),result.icon?.toFixed(2)]);
+  }
+  try {
+    await page.goto("http://127.0.0.1:3000/#components/toast", {waitUntil:"domcontentloaded",timeout:50000});
+    await button("Move file").waitFor({timeout:40000});
+    for (const mode of ["Light","Dark"]) {
+      if (mode === "Dark") await button("Dark").click();
+      for (const [name,status] of [["Success","success"],["Warning","warning"],["Info","info"],["Error","danger"]]) {
+        await button(name).click();
+        await page.locator('[data-slot=toast][data-status="'+status+'"]').waitFor();
+        await measure(mode+" "+status);
+        await close();
+      }
+      await button("Show stack").click();
+      await expanded(false);
+      const layers = await items.locator("[data-slot=toast-surface]").evaluateAll(nodes => nodes.map(n => {
+        const {left,right,top,bottom} = n.getBoundingClientRect();
+        return {left,right,top,bottom};
+      }));
+      check(layers.length===3 && layers.every((item,i) => !i || (
+        item.left < layers[i-1].left && item.right > layers[i-1].right &&
+        item.top > layers[i-1].top && item.top < layers[i-1].bottom
+      )), "Missing stack "+JSON.stringify(layers));
+      await checkFan(true);
+      await checkFan(false);
+      await button("Error").click();
+      await expanded(false);
+      check(await items.count()===4 && !await items.first().isVisible(), "The folded stack should show three layers");
+      await toast.hover();
+      await expanded(true);
+      const cards=await items.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+      check(cards.every((r,i)=>r.height>0 && (!i || r.top>cards[i-1].bottom)), "Expanded overlap");
+      await stack.evaluate(el => {
+        const [before, leaving, after] = el.children;
+        el.exitFrames = [];
+        const frame = () => {
+          if (!leaving.isConnected) return;
+          if (leaving.dataset.state === "closed") {
+            el.exitFrames.push({
+              opacity: Number(getComputedStyle(leaving).opacity),
+              inert: leaving.inert,
+              top: leaving.firstElementChild.getBoundingClientRect().top,
+              before: before.getBoundingClientRect().top,
+              after: after.getBoundingClientRect().top,
+            });
+          }
+          requestAnimationFrame(frame);
+        };
+        el.addEventListener("click", () => requestAnimationFrame(frame), { once: true, capture: true });
+      });
+      await button("Dismiss notification",items.nth(1)).click();
+      await exited();
+      const frames = await stack.evaluate(el => el.exitFrames);
+      check(frames.some(f => f.opacity > 0 && f.opacity < 1 && f.before > cards[0].top && f.before < cards[1].top), "Missing gradual exit and reflow");
+      check(frames.every(f => f.inert && Math.abs(f.top-cards[1].top)<1 && Math.abs(f.after-cards[2].top)<1), "Exit moved an anchored surface or left it interactive");
+      check(await items.count()===3 && !await items.filter({hasText:"Files synced"}).count(),"Dismissed wrong item");
+      await page.mouse.move(0,0);
+      await expanded(false);
+      await page.keyboard.press("F8");
+      await expanded(true);
+      check(await focus(toast) && await toast.getAttribute("data-status")==="danger","F8 did not reach newest");
+      await page.keyboard.press("Escape");
+      await expanded(false);
+      check(await items.count()===2 && await focus(button("Error")), "Escape affected other notifications or focus");
+      await page.keyboard.press("Escape");
+      await expect("info","Sync started");
+      await close();
+      report.push([mode+" stack",layers.length,cards.length]);
+      await button("Move file").click();
+      await measure(mode+" action");
+      await page.keyboard.press("F8");
+      check(await focus(toast), "F8 focus");
+      await page.keyboard.press("Tab");
+      check(await focus(button("Undo move")), "Action focus");
+      await page.keyboard.press("Enter");
+      await hidden();
+      check(await focus(button("Move file")), "Undo did not return focus");
+    }
+    await button("Show stack").click();
+    await expanded(false);
+    for (let i=0;i<3;i++) await page.keyboard.press("Escape");
+    await items.first().waitFor({ state: "detached", timeout: 1500 });
+    await button("Info").click();
+    await page.keyboard.press("F8");
+    await page.keyboard.press("Escape");
+    await hidden();
+    check(await focus(button("Info")), "Escape did not return focus");
+
+    await button("Simulate failure").click();
+    await expect("loading","Preparing report…");
+    const first = await toast.elementHandle();
+    await expect("danger","Export interrupted");
+    check(await first.evaluate(el=>el.isConnected), "Remounted on rejection");
+    await measure("Task error");
+    await button("Retry").click();
+    await expect("loading","Preparing report…");
+    const second = await toast.elementHandle();
+    await expect("success","Report ready");
+    check(await second.evaluate(el=>el.isConnected), "Remounted on resolution");
+    check(await focus(button("Simulate failure")), "Retry lost original focus");
+    await toast.hover();
+    await page.waitForTimeout(5300);
+    await expect("success","Report ready");
+    await stack.evaluate(el => {
+      el.addEventListener("animationend", e => {
+        if (e.target.dataset.state === "closed") el.exitDuration = e.elapsedTime;
+      }, { once: true });
+    });
+    await page.mouse.move(10,10);
+    await hidden();
+    check(await stack.evaluate(el => el.exitDuration > 0), "Timeout skipped the exit");
+
+    await button("Export report").click();
+    await expect("loading","Preparing report…");
+    await close();
+    await page.waitForTimeout(1700);
+    check(!await toast.count(),"A dismissed promise returned");
+    await button("Simulate failure").click();
+    await expect("loading","Preparing report…");
+    const pending = await toast.elementHandle();
+    await button("Export report").click();
+    const other = await toast.elementHandle();
+    await button("Info").click();
+    await toast.hover();
+    await expanded(true);
+    await items.getByText("Report ready",{exact:true}).waitFor();
+    check(await pending.evaluate(n=>n.dataset.status==="danger" && n.isConnected), "First task lost");
+    check(await other.evaluate(n=>n.dataset.status==="success" && n.isConnected), "Second task lost");
+    check(await items.count()===3 && await toast.getAttribute("data-status")==="info", "Task updated the wrong item");
+    const box = await toast.boundingBox();
+    await page.mouse.move(box.x+30,box.y+box.height/2);
+    await page.mouse.down();
+    await page.mouse.move(box.x+190,box.y+box.height/2,{steps:10});
+    await page.mouse.up();
+    await items.filter({hasText:"A new version is available"}).waitFor({state:"hidden"});
+    check(await items.count()===2, "Swipe affected other entries");
+    await page.mouse.move(0,0);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await hidden();
+
+    await button("Show stack").click();
+    await expanded(false);
+    await page.keyboard.press("Escape");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await exited();
+    await page.keyboard.press("F8");
+    check(await items.count()===2 && await focus(toast), "Lost a notification when interrupting the exit");
+    check(await stack.evaluate(el=>!el.getAnimations({subtree:true}).length), "Reflow continued after reduced motion was enabled");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await hidden();
+    await page.setViewportSize({width:320,height:780});
+    await page.goto("http://127.0.0.1:3000/#components/toast/native");
+    await page.locator('main[data-platform=native]').waitFor();
+    await button("Show stack").click();
+    await expanded(false);
+    await toast.hover();
+    await expanded(true);
+    check(await items.count()===3 && await stack.evaluate(el=>!el.getAnimations({subtree:true}).length), "Stack motion under reduced motion");
+    await page.mouse.move(0,0);
+    for (let i=0;i<3;i++) await page.keyboard.press("Escape");
+    await hidden();
+    await button("Export report").click();
+    await expect("loading","Preparing report…");
+    check(await toast.evaluate(el => !el.getAnimations({subtree:true}).some(a=>a.animationName)), "Motion under reduced motion");
+    await expect("success","Report ready");
+    await measure("Native 320");
+    await close();
+    await button("Move file").click();
+    await measure("Native 320 action");
+    await button("Undo move").click();
+    await hidden();
+
+    await page.setViewportSize({width:1440,height:940});
+    const side = page.locator("#studio-controls");
+    await side.getByRole("tab", {name:"Style",exact:true}).click();
+    const spacing = side.locator('[data-section="Spacing"] button[aria-expanded]').first();
+    if (await spacing.getAttribute("aria-expanded") !== "true") await spacing.click();
+    for (const name of ["Base unit","Type scale"]) await side.getByRole("slider",{name,exact:true}).press("End");
+    await page.goto("http://127.0.0.1:3000/#components/toast");
+    await page.locator('main[data-platform=web]').waitFor();
+    await button("Move file").click();
+    await page.setViewportSize({width:320,height:800});
+    await page.waitForFunction(() => {
+      const trigger = document.activeElement.getBoundingClientRect();
+      const notice = document.querySelector("[data-slot=toast]")?.getBoundingClientRect();
+      return notice && (notice.bottom <= trigger.top || notice.top >= trigger.bottom);
+    });
+    check(await focus(button("Move again")), "Toast stole focus");
+    await measure("Large type 320");
+    await button("Undo move").click();
+    await hidden();
+    await page.setViewportSize({width:1440,height:940});
+    await page.goto("http://127.0.0.1:3000/#pages/email");
+    const mail=page.locator("main [data-slot=split-view]");
+    const item=mail.getByRole("option",{name:/Studio booking/});
+    await item.click();
+    await button("Archive message",mail).click();
+    await item.waitFor({state:"hidden"});
+    await expect("success","Moved to Archive");
+    await button("Undo",toast).click();
+    await item.waitFor();
+    await hidden();
+    check(!errors.length, errors.join("\n"));
+    return report;
+  } finally { await context.close(); }
+}

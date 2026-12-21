@@ -3,12 +3,13 @@
 import * as React from "react";
 import type { Samples } from "../component-samples";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { CellColorPicker, CellSelect, CellSlider, CellSwitch } from "@/components/ui/cells";
 import { DialogClose } from "@/components/ui/dialog";
 import { Description, Fieldset } from "@/components/ui/form";
 import { TextField } from "@/components/ui/field-controls";
 import { Link } from "@/components/ui/navigation";
-import { AlertDialog, BottomSheet, Drawer, Sheet, HoverCard, Toast, ToastProvider } from "@/components/ui/overlays";
+import { AlertDialog, BottomSheet, Drawer, Sheet, HoverCard, ToastProvider, useToast } from "@/components/ui/overlays";
 import { Table, DataGrid } from "@/components/ui/table";
 import { contacts, simpleColumns, phases } from "../data-workspace";
 
@@ -39,29 +40,78 @@ function Confirm({ error = false }: { error?: boolean }) {
   );
 }
 
-function Notify({ undo = false }: { undo?: boolean }) {
-  const [open, show] = React.useState(false);
-  const [sent, set] = React.useState(false);
+const DemoNotice = React.createContext<ReturnType<typeof useToast> | null>(null);
+
+function ToastExamples({ children }: React.PropsWithChildren) {
+  const notice = useToast();
   return (
     <ToastProvider>
-      <Button
-        onClick={() => {
-          show(true);
-          set(true);
-        }}
-        variant="neutral"
-        mode="outline"
-      >
-        {undo ? (sent ? "Move again" : "Move file") : "Notify me"}
-      </Button>
-      <Toast
-        open={open}
-        onOpenChange={show}
-        title={undo ? "File moved" : "Your export is ready"}
-        description={undo ? "The file is in your archive." : "Saved to this preview."}
-        action={undo ? { label: "Undo move", onClick: () => set(false) } : undefined}
-      />
+      <DemoNotice.Provider value={notice}>{children}</DemoNotice.Provider>
+      {notice.toast}
     </ToastProvider>
+  );
+}
+
+const messages = [
+  ["Success", "success", "Changes saved"],
+  ["Error", "danger", "Connection lost. Try again"],
+  ["Warning", "warning", "Storage almost full"],
+  ["Info", "info", "A new version is available"],
+] as const;
+
+function Notify() {
+  const { show } = React.useContext(DemoNotice)!;
+  const [moves, move] = React.useState(0);
+  function archive() {
+    move((count) => count + 1);
+    show({
+      title: "File moved",
+      description: "Find it in your archive.",
+      action: { label: "Undo move", onClick: () => move((count) => count - 1) },
+    });
+  }
+  function stack() {
+    show({ status: "info", title: "Sync started" });
+    show({ status: "success", title: "Files synced" });
+    show({ status: "success", title: "Changes saved" });
+  }
+  return (
+    <ButtonGroup aria-label="Try a notification">
+      <Button size="small" variant="neutral" onClick={stack}>Show stack</Button>
+      {messages.map(([label, status, title]) => (
+        <Button key={status} size="small" variant="neutral" mode="outline" onClick={() => show({ status, title })}>
+          {label}
+        </Button>
+      ))}
+      <Button size="small" variant="neutral" mode="outline" onClick={archive}>
+        {moves ? "Move again" : "Move file"}
+      </Button>
+    </ButtonGroup>
+  );
+}
+
+function ExportNotice() {
+  const { promise } = React.useContext(DemoNotice)!;
+  function start(fail: boolean) {
+    // A local task keeps both paths reproducible without a backend or a real download.
+    const task = new Promise<string>((resolve, reject) => {
+      window.setTimeout(() => fail ? reject(new Error("Offline")) : resolve("Report"), 1500);
+    });
+    void promise(task, {
+      loading: "Preparing report…",
+      success: (name) => ({ title: name + " ready" }),
+      error: () => ({
+        title: "Export interrupted",
+        description: "Reconnect and try again.",
+        action: { label: "Retry", onClick: () => start(false) },
+      }),
+    }).catch(() => { /* The toast offers recovery for this simulated failure. */ });
+  }
+  return (
+    <ButtonGroup aria-label="Try an export">
+      <Button size="small" variant="neutral" mode="outline" onClick={() => start(false)}>Export report</Button>
+      <Button size="small" variant="neutral" mode="outline" onClick={() => start(true)}>Simulate failure</Button>
+    </ButtonGroup>
   );
 }
 
@@ -287,8 +337,9 @@ export const dataSamples = {
     ],
   },
   Toast: {
-    usage: <Notify undo />,
-    examples: [{ label: "Informational", content: <Notify /> }],
+    host: ToastExamples,
+    usage: <Notify />,
+    examples: [{ label: "Async export and retry · local demo", content: <ExportNotice /> }],
   },
   Table: {
     wide: true,

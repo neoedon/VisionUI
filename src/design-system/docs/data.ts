@@ -102,20 +102,26 @@ export const dataDocs = {
   Toast: {
     source: "overlays",
     parts: ["Toast", "ToastProvider"],
-    description: "Announce transient feedback with an optional recovery action.",
+    description: "Choose Show stack to try three notifications. Hover, tap or press F8 to read them together.",
     anatomy:
-      "The provider owns the notification viewport. A surface contains a title, optional description and dismiss control.",
-    code: '<ToastProvider><Toast title="Project saved" defaultOpen /></ToastProvider>',
+      "The newest message sits in front. Hover or focus pauses dismissal. Tab through actions, swipe right to remove one message or press Escape to dismiss the focused one.",
+    code: '<ToastProvider>\n  <Toast status="info" title="Sync started" />\n  <Toast status="success" title="Files synced" />\n  <Toast status="success" title="Changes saved" />\n</ToastProvider>',
     customize:
-      "Mount one provider per application. Keep action labels specific and retain important messages in the page.",
-    foundations: ["Spacing", "Radius", "Typography"],
-    related: ["Alert", "Surface", "Close button"],
+      "Render the toast returned by useToast() inside a ToastProvider. Each show call adds a message. Each promise updates its own message in place. Use compact mode for a single confirmation below a search field.",
+    foundations: ["Spacing", "Radius", "Typography", "Color", "Motion"],
+    related: ["Alert", "Spinner", "Close button"],
     api: [
       ["title / description", "string", "—"],
-      ["duration", "milliseconds", "—"],
+      ["status", "success | danger | warning | info | loading", "No icon"],
+      ["duration", "Milliseconds, paused while loading", "Provider"],
+      ["compact", "Omit the close button", "false"],
+      ["ToastProvider.anchored", "Place below the host", "false"],
       ["open / defaultOpen", "boolean", "—"],
       ["onOpenChange", "(open: boolean) => void", "—"],
       ["action", "Label and onClick", "—"],
+      ["useToast().show", "Message with optional status and action", "—"],
+      ["useToast().promise", "Task and loading, success and error messages", "—"],
+      ["useToast().dismiss", "Pass the ID from show to dismiss one, or omit it to clear all", "—"],
     ],
   },
   Table: {

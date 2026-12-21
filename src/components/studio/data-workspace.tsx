@@ -8,7 +8,7 @@ import { CellColorPicker, CellSelect, CellSlider, CellSwitch } from "@/component
 import { TextField } from "@/components/ui/field-controls";
 import { Form } from "@/components/ui/form";
 import { KPIGroup, Meter } from "@/components/ui/metrics";
-import { AlertDialog, Drawer, Toast, ToastProvider } from "@/components/ui/overlays";
+import { AlertDialog, Drawer, ToastProvider, useToast } from "@/components/ui/overlays";
 import { ActionBar, Timeline } from "@/components/ui/surface";
 import { DataGrid, Table, type Column } from "@/components/ui/table";
 import { stateColors } from "@/design-system/tokens";
@@ -41,8 +41,7 @@ export function Contacts({ page = false }: { page?: boolean }) {
   const [rows, set] = React.useState(contacts);
   const [selection, select] = React.useState<string[]>([]);
   const [open, show] = React.useState(false);
-  const [removed, remember] = React.useState<Contact[]>([]);
-  const [message, announce] = React.useState("");
+  const notice = useToast();
   function patch(email: string, change: Partial<Contact>) {
     set((data) => data.map((row) => (row.email === email ? { ...row, ...change } : row)));
   }
@@ -52,8 +51,7 @@ export function Contacts({ page = false }: { page?: boolean }) {
     if (!name || !email || rows.some((row) => row.email === email)) return;
     set([{ name, email, stage: "New", score: 0, active: true, color: stateColors.info.base }, ...rows]);
     show(false);
-    remember([]);
-    announce("Added " + name);
+    notice.show({ status: "success", title: "Added " + name });
   }
   const columns: Column<Contact>[] = [
     simpleColumns[0],
@@ -162,9 +160,18 @@ export function Contacts({ page = false }: { page?: boolean }) {
             confirm="Remove contacts"
             destructive
             onConfirm={() => {
-              remember(rows.filter((r) => selection.includes(r.email)));
+              const removed = rows.filter((r) => selection.includes(r.email));
               set(rows.filter((r) => !selection.includes(r.email)));
-              announce("Removed " + selection.length + (selection.length === 1 ? " contact" : " contacts"));
+              notice.show({
+                status: "success",
+                title: "Removed " + removed.length + (removed.length === 1 ? " contact" : " contacts"),
+                action: {
+                  label: "Undo",
+                  onClick: () => {
+                    set((data) => [...removed.filter((row) => !data.some((item) => item.email === row.email)), ...data]);
+                  },
+                },
+              });
               select([]);
             }}
           />
@@ -180,24 +187,7 @@ export function Contacts({ page = false }: { page?: boolean }) {
           onSelectionChange={select}
         />
       </Widget>
-      <Toast
-        open={!!message}
-        onOpenChange={(v) => {
-          if (!v) announce("");
-        }}
-        title={message}
-        action={
-          removed.length
-            ? {
-                label: "Undo",
-                onClick: () => {
-                  set((data) => [...removed.filter((row) => !data.some((item) => item.email === row.email)), ...data]);
-                  remember([]);
-                },
-              }
-            : undefined
-        }
-      />
+      {notice.toast}
     </ToastProvider>
   );
 }

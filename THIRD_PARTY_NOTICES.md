@@ -9,6 +9,7 @@ Cards's own code is MIT-licensed (see [LICENSE](LICENSE)). It builds on the foll
 | [shadcn/ui](https://ui.shadcn.com) | MIT | Component conventions (Radix + cva + `cn()`, `data-slot`). No shadcn source is vendored. |
 | [Tailwind CSS](https://tailwindcss.com) | MIT | The neutral ramps and state-color values (red, orange, green, blue, violet, amber) derive from Tailwind's default palette. |
 | [tactile-design](https://github.com/kosta4a/tactile-design) | MIT | The rules and values behind buttons, badges and dropdowns (edges, drops, press, menu motion). License below. No files are vendored. |
+| [Rare UI Toast](https://www.rareui.com/components/toast) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for in-place task updates and recovery actions. VisionUI uses its own implementation with Radix. No Rare UI source or assets are included. |
 
 ## Runtime dependencies
 

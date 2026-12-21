@@ -21,13 +21,18 @@ import { PreviewBackgrounds, usePreviewBackground } from "./preview-background";
 import { WorkspaceSearch, Specimen, workspaceBody, workspaceRows } from "./section";
 import { useTheme } from "./theme-provider";
 
+function SampleHost({ name, children }: React.PropsWithChildren<{ name: ComponentName }>) {
+  const { host: Host } = componentSamples[name];
+  return Host ? <Host>{children}</Host> : children;
+}
+
 function Preview({ name, compact = false }: { name: ComponentName; compact?: boolean }) {
   const { usage, wide } = componentSamples[name];
   return (
     <div className={cn("flex min-w-0 flex-1 items-center justify-center text-body-sm",
       compact ? "py-(--ds-space-2)" : "py-(--ds-space-8)")}>
       <div className={cn("min-w-0", wide && "w-full", wide === true && !compact && "@xl/stage:w-2/3 @3xl/stage:w-1/2")}>
-        {usage}
+        {compact ? <SampleHost name={name}>{usage}</SampleHost> : usage}
       </div>
     </div>
   );
@@ -223,7 +228,7 @@ export function ComponentsShowcase({ view, navigate }: { view: View; navigate: N
   return (
     <PreviewBackgrounds>
       {isComponentName(view.item)
-        ? <ComponentGuide key={view.item} name={view.item} navigate={navigate} view={view} />
+        ? <SampleHost key={view.item} name={view.item}><ComponentGuide name={view.item} navigate={navigate} view={view} /></SampleHost>
         : <ComponentIndex navigate={navigate} />}
     </PreviewBackgrounds>
   );

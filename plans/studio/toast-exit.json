@@ -1,0 +1,17 @@
+{
+  "kind": "component",
+  "tokens": {
+    "duration": "--ds-duration-exit",
+    "margin": "--ds-space-2"
+  },
+  "children": [
+    {
+      "component": "ToastProvider",
+      "children": [
+        { "component": "Toast" },
+        { "component": "Toast" },
+        { "component": "Toast" }
+      ]
+    }
+  ]
+}

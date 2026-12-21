@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppLayout, Navbar, SplitView } from "@/components/ui/layout";
 import { ChatListView, ConversationIdentity } from "@/components/ui/messaging";
-import { Toast, ToastProvider } from "@/components/ui/overlays";
+import { ToastProvider, useToast } from "@/components/ui/overlays";
 import { EmptyState, Typography } from "@/components/ui/surface";
 import {
   Choices,
@@ -248,7 +248,7 @@ export function CustomerSupport({ view, mark }: { view: View; mark?: React.React
   const [photo, setPhoto] = React.useState<string>();
   const [expanded, expand] = React.useState(false);
   const [online, status] = React.useState("online");
-  const [notice, setNotice] = React.useState({ title: "", key: 0 });
+  const notice = useToast({ compact: true });
   const [input, bindInput] = React.useState<HTMLTextAreaElement | null>(null);
   const [restore, returnFocus] = React.useState<HTMLElement | null>(null);
   const solo =
@@ -263,7 +263,7 @@ export function CustomerSupport({ view, mark }: { view: View; mark?: React.React
   const row = rows.find((c) => c.id === active)!;
   const hasMatch = inView(row, queue) && (stage === "all" || stage === row.stage);
   const writable = hasMatch && row.owner === me && row.stage !== "closed";
-  const notify = (title: string) => setNotice((prev) => ({ title, key: prev.key + 1 }));
+  const notify = (title: string) => notice.show({ title, status: "success", duration: 1200 });
   const update = (apply: (c: Thread) => Thread) =>
     setRows((prev) => prev.map((c) => (c.id === active ? apply(c) : c)));
   const edit = (change: Partial<Thread>) => update((c) => ({ ...c, ...change }));
@@ -295,7 +295,7 @@ export function CustomerSupport({ view, mark }: { view: View; mark?: React.React
     pick(id);
   }
   function launch(next: Modal) {
-    setNotice((n) => ({ ...n, title: "" }));
+    notice.dismiss();
     returnFocus(document.activeElement as HTMLElement);
     show(next);
   }
@@ -344,21 +344,7 @@ export function CustomerSupport({ view, mark }: { view: View; mark?: React.React
   const labels = { details: t("会话资料", "Details"), issues: t("问题跟进", "Issues") };
   const selectedPanel = solo === "inspector" ? "details" : panel;
   const name = solo ? view.item : t("客服工作台", "Support desk");
-  const feedback = (
-    <ToastProvider anchored>
-      {notice.title && (
-        <Toast
-          compact
-          key={notice.key}
-          title={notice.title}
-          duration={1200}
-          onOpenChange={(v) => {
-            if (!v) setNotice((n) => (n.key === notice.key ? { ...n, title: "" } : n));
-          }}
-        />
-      )}
-    </ToastProvider>
-  );
+  const feedback = <ToastProvider anchored>{notice.toast}</ToastProvider>;
   const inbox = queuePattern(rows, t, queue, stage, active, pick, filter);
   const thread = replyPattern({
     row,
@@ -404,9 +390,10 @@ export function CustomerSupport({ view, mark }: { view: View; mark?: React.React
   };
   return (
     <CopyFeedback.Provider
-      value={(ok) =>
-        notify(ok ? t("已复制", "Copied") : t("复制失败，请检查剪贴板权限", "Clipboard access denied"))
-      }
+      value={(ok) => {
+        if (ok) notify(t("已复制", "Copied"));
+        else notice.show({ status: "danger", title: t("复制失败，请检查剪贴板权限", "Copy failed. Check clipboard permissions") });
+      }}
     >
       <AppLayout
         workbar={{
@@ -567,7 +554,7 @@ export function CustomerSupport({ view, mark }: { view: View; mark?: React.React
         onOpenChange={(v) => {
           if (!v) {
             show(undefined);
-            setNotice((n) => ({ ...n, title: "" }));
+            notice.dismiss();
           }
         }}
       >
