@@ -62,7 +62,17 @@ async (current) => {
     await button(main, "Design references").click();
     await main.getByText("Local document", { exact: true }).waitFor();
     const link = main.getByRole("link", { name: "Type scale", exact: true });
+    // During expansion the link has a layout box before the accordion reveals it.
+    // Hovering then can scroll the clipped region and move the link off the pointer.
+    await p.waitForFunction((anchor) => {
+      const region = anchor.closest('[role="region"]');
+      if (!region || region.getAttribute("data-state") !== "open" || region.getAnimations().length) return false;
+      const box = region.getBoundingClientRect();
+      const target = anchor.getBoundingClientRect();
+      return target.top >= box.top && target.bottom <= box.bottom;
+    }, await link.elementHandle());
     await link.hover();
+    check(await link.evaluate(el => el.matches(":hover")), "Pointer missed the citation link");
     const preview = p.locator("[data-slot=hover-card]").filter({ hasText: "Headings and body text" });
     await preview.waitFor();
     await preview.locator("svg").first().waitFor();
