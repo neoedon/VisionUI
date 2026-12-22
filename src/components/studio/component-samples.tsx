@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Calendar, Download, Info, LayoutGrid, List, Lock, Mail, Plus, Settings, Share2, Trash2, User } from "lucide-react";
+import { Bell, Calendar, Download, Info, LayoutGrid, List, Lock, Mail, Minus, Plus, Settings, Share2, Trash2, User } from "lucide-react";
 import { Surface, Typography } from "@/components/ui/surface";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -71,6 +71,37 @@ function ButtonModes({ flat = false }: { flat?: boolean }) {
 function ButtonDemo() {
   const [saved, setSaved] = React.useState(false);
   return <Button onClick={() => setSaved(!saved)}>{saved ? "Undo changes" : "Save changes"}</Button>;
+}
+
+function NotificationDemo({ dot = false, initial = 8 }: { dot?: boolean; initial?: number }) {
+  const [unread, change] = React.useState(initial);
+  return (
+    <Surface flow="row" role="group" aria-label="Notification preview">
+      <Button
+        type="button" variant="neutral" mode="ghost" size="small" iconOnly
+        aria-label="Read one notification" tooltip="Read one" disabled={!unread}
+        onClick={() => change((n) => Math.max(0, n - 1))}
+      >
+        <Minus />
+      </Button>
+      <Badge count={unread} dot={dot} ring status="primary" variant="solid">
+        <Button
+          type="button" variant="neutral" mode="outline" iconOnly
+          aria-label={unread ? `Mark all as read, ${unread} unread` : "No unread notifications"}
+          aria-disabled={!unread} tooltip={unread ? "Mark all as read" : "All caught up"}
+          onClick={() => change(0)}
+        >
+          <Bell />
+        </Button>
+      </Badge>
+      <Button
+        type="button" variant="neutral" mode="ghost" size="small" iconOnly
+        aria-label="Add notification" tooltip="Add notification" onClick={() => change((n) => n + 1)}
+      >
+        <Plus />
+      </Button>
+    </Surface>
+  );
 }
 
 function RoleSelect({ small = false }: { small?: boolean }) {
@@ -329,12 +360,16 @@ export const componentSamples: Record<ComponentName, Samples> = {
     examples: [{ label: "Vertical", content: <Surface flow="row">Draft<Separator orientation="vertical" />Published</Surface> }],
   },
   Badge: {
-    usage: <Badge status="success" variant="tint">Published</Badge>,
-    examples: (["tint", "soft", "solid", "outline"] as const).map((variant) => ({
-      label: variant[0].toUpperCase() + variant.slice(1),
-      content: <Row>{(["neutral", "primary", "success", "warning", "danger", "info", "highlight", "caution"] as const).map((status) =>
-        <Badge key={status} variant={variant} status={status}>{status[0].toUpperCase() + status.slice(1)}</Badge>)}</Row>,
-    })),
+    usage: <NotificationDemo />,
+    examples: [
+      { label: "Unread dot", content: <NotificationDemo dot initial={1} /> },
+      { label: "Count above 99", content: <NotificationDemo initial={100} /> },
+      ...(["tint", "soft", "solid", "outline"] as const).map((variant) => ({
+        label: variant[0].toUpperCase() + variant.slice(1),
+        content: <Row>{(["neutral", "primary", "success", "warning", "danger", "info", "highlight", "caution"] as const).map((status) =>
+          <Badge key={status} variant={variant} status={status}>{status[0].toUpperCase() + status.slice(1)}</Badge>)}</Row>,
+      })),
+    ],
   },
   "Status badge": {
     usage: <StatusBadge status="success">Active</StatusBadge>,

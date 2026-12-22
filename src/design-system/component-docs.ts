@@ -283,15 +283,22 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
     related: ["Divider", "Card"],
   },
   Badge: {
-    description: "Attach a compact category, count or state to nearby content.",
+    description: "Show a status or an unread count. Try + to add a notification, − to read one, or the bell to clear all.",
     source: "badge", parts: ["Badge"],
-    anatomy: "Filled badges grow with their text or icon and keep one spacing step above and below the content. Turn on dot to add a leading status marker.",
-    code: '<Badge status="success" variant="tint">Published</Badge>',
-    customize: "Choose status for meaning and variant for emphasis. Include the meaning in the text so the label works without color.",
-    foundations: ["Color", "Typography", "Elevation"],
-    api: [["status", statusTypes, "neutral"], ["variant", "solid | tint | soft | outline", "tint"],
-      ["size", "small | medium", "medium"], ["dot", "boolean", "false"], ["asChild", "boolean", "false"]],
-    related: ["Status badge", "Alert", "Avatar"],
+    anatomy: "Wrap a trigger in Badge and pass its unread count. The indicator sits at the top corner and disappears at zero. The trigger stays in place as digits change.",
+    code: `<Badge count={unread} status="primary" variant="solid" ring>
+      <Button type="button" iconOnly variant="neutral" mode="outline"
+        aria-label={\`Mark all as read, \${unread} unread\`}
+        aria-disabled={!unread} onClick={() => setUnread(0)}>
+        <Bell />
+      </Button>
+    </Badge>`,
+    customize: "Omit count for a text badge. With count, dot hides the digits and ring gives the icon one cue per burst. Keep the full count in the trigger’s accessible name, even above the display limit.",
+    foundations: ["Color", "Typography", "Elevation", "Motion"],
+    api: [["status", statusTypes, "neutral"], ["variant", "solid | tint | soft | outline", "tint, solid for counts"],
+      ["size", "small | medium", "medium, small for counts"], ["count", "number", "—"], ["max", "number", "99"],
+      ["ring", "boolean", "false"], ["dot", "boolean", "false"], ["asChild", "boolean (text badges)", "false"]],
+    related: ["Status badge", "Number value", "Button", "Avatar"],
   },
   "Status badge": {
     description: "Show a named state with a colored dot and a neutral label.",
@@ -435,6 +442,13 @@ export function componentAnatomy(name: ComponentName) {
   }
   const imports = Array.from(files, ([ownerPath, names]) =>
     'import { ' + [...names].join(", ") + ' } from "@/components/' + ownerPath + '"').join("\n");
+  if (name === "Badge") {
+    return [
+      '"use client"', 'import { useState } from "react"', 'import { Bell } from "lucide-react"', imports, "",
+      "export function Example() {", "  const [unread, setUnread] = useState(8)",
+      "  return (", "    " + code, "  )", "}",
+    ].join("\n");
+  }
   if (name === "Color field" || name === "Color picker") {
     return [
       '"use client"', 'import { useState } from "react"', imports, "",

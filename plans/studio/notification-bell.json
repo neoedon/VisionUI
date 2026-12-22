@@ -1,0 +1,26 @@
+{
+  "kind": "component",
+  "tokens": {
+    "duration": "--ds-duration-fast",
+    "pressScale": "--ds-icon-press-scale",
+    "padding": "--ds-space-1",
+    "gap": "--ds-space-2",
+    "iconSize": "--ds-icon-size",
+    "fontSize": "--ds-text-overline-2xs",
+    "backgroundColor": "--primary-action",
+    "color": "--primary-foreground"
+  },
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        { "component": "Button", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } },
+        { "component": "Badge", "props": { "variant": "solid", "status": "primary" }, "children": [
+          { "component": "Button", "props": { "variant": "neutral", "mode": "outline" } },
+          { "component": "NumberValue" }
+        ] },
+        { "component": "Button", "props": { "variant": "neutral", "mode": "ghost", "size": "small" } }
+      ]
+    }
+  ]
+}

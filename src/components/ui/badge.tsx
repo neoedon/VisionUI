@@ -5,6 +5,7 @@ import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
+import { RollingNumber } from "./rolling-number";
 
 type Status = "neutral" | "primary" | "success" | "warning" | "danger" | "info" | "highlight" | "caution";
 
@@ -72,17 +73,103 @@ function badgeVariants({ size, variant, status, className }: BadgeVariantOptions
   );
 }
 
+type CountOptions = {
+  count?: number;
+  max?: number;
+  ring?: boolean;
+};
+
+const integers = new Intl.NumberFormat("en-US", { useGrouping: false });
+
+function CountBadge({
+  count, max = 99, ring, dot, children, className, ...props
+}: React.ComponentProps<"span"> & CountOptions & { count: number; dot?: boolean }) {
+  const total = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  const limit = Number.isFinite(max) && max >= 1 ? Math.floor(max) : 99;
+  const anchor = React.useRef<HTMLSpanElement>(null);
+  const [frame, setFrame] = React.useState({ total, last: total, phase: "idle" });
+  if (frame.total !== total) {
+    // Keep the last positive reading through the exit. A burst shares one cue.
+    const arrival = ring && total > frame.total;
+    setFrame({ total, last: total || frame.last, phase: arrival ? (frame.phase === "idle" ? "ring" : frame.phase) : "idle" });
+  }
+  React.useLayoutEffect(() => {
+    if (frame.phase === "idle" || !anchor.current) return;
+    let current = true;
+    const motion = anchor.current.getAnimations({ subtree: true })
+      .filter((a) => "transitionProperty" in a && a.transitionProperty === "translate");
+    Promise.allSettled(motion.map((a) => a.finished)).then(() => {
+      if (current) setFrame((prev) => ({ ...prev, phase: motion.length && prev.phase === "ring" ? "return" : "idle" }));
+    });
+    return () => { current = false; };
+  }, [frame.phase]);
+
+  const value = Math.min(frame.last, limit);
+  const parts = integers.formatToParts(value);
+  if (frame.last > limit) parts.push({ type: "literal", value: "+" });
+  const corner = cn(
+    "pointer-events-none col-start-3 row-start-1 self-start justify-self-start",
+    dot ? "-ms-1 mt-2" : "-ms-2",
+  );
+  return (
+    <span {...props} data-slot="count-badge" className="isolate inline-grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
+      <span
+        ref={anchor}
+        className={cn(
+          "col-start-2 row-start-1 inline-flex py-(--ds-space-3)",
+          ring && "motion-safe:[&_svg]:transition-transform motion-safe:[&_svg]:duration-(--ds-duration-fast) motion-safe:[&_svg]:ease-in-out",
+          ring && frame.phase === "ring" && "motion-safe:[&_svg]:-translate-x-1 motion-safe:[&_svg]:scale-(--ds-icon-press-scale)",
+        )}
+      >
+        {children}
+      </span>
+      {/* Measure the widest reading in the actual badge font, padding and density. */}
+      <span aria-hidden className={cn(corner, className, "invisible")}>{!dot && integers.format(limit) + "+"}</span>
+      <span aria-hidden className={cn(corner, "z-1 grid")}>
+        {!dot && (
+          <span className={cn(className, "invisible col-start-1 row-start-1 aspect-square justify-self-start p-(--ds-space-1)")}>0</span>
+        )}
+        <span
+          data-slot="badge"
+          className={cn(
+            className, "col-start-1 row-start-1", dot && "p-(--ds-space-1)",
+            "transition-[opacity,scale,visibility] ease-tactile motion-reduce:transition-none",
+            total ? "duration-(--ds-duration-enter)" : "invisible scale-(--ds-icon-press-scale) opacity-0 duration-(--ds-duration-exit)",
+          )}
+        >
+          {!dot && <RollingNumber key={total ? "visible" : "hidden"} value={value} parts={parts} />}
+        </span>
+      </span>
+      <span role="status" aria-atomic="true" className="sr-only">{total}</span>
+    </span>
+  );
+}
+
 function Badge({
   className,
   size,
   variant,
   status,
   dot,
+  count,
+  max,
+  ring,
   asChild,
   children,
   ...props
-}: React.ComponentProps<"span"> & Omit<BadgeVariantOptions, "className"> & { dot?: boolean; asChild?: boolean }) {
+}: React.ComponentProps<"span"> & Omit<BadgeVariantOptions, "className"> & CountOptions & { dot?: boolean; asChild?: boolean }) {
   const defaults = useComponentClass("Badge");
+  if (count !== undefined) {
+    const indicator = badgeVariants({
+      size: size ?? "small", variant: variant ?? "solid", status,
+      className: cn("h-auto min-w-max p-(--ds-space-1)", className, defaults),
+    });
+    return (
+      <CountBadge {...props} count={count} max={max} ring={ring} dot={dot} className={indicator}>
+        {children}
+      </CountBadge>
+    );
+  }
   const Comp = asChild ? Slot.Root : "span";
   return (
     <Comp data-slot="badge" data-variant={variant} className={badgeVariants({ size, variant, status, className: cn(className, defaults) })} {...props}>

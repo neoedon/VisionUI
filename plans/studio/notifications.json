@@ -4,8 +4,26 @@
     { "component": "Card", "children": [
       { "component": "CardHeader", "children": [
         { "component": "CardTitle", "text": "Activity" },
-        { "component": "CardDescription", "text": "Choose when you want to hear from your team." }
+        { "component": "CardDescription", "text": "Add a sample notification, then open the bell to read it." },
+        { "component": "Popover", "children": [
+          { "component": "Badge", "props": { "status": "primary", "variant": "solid" }, "children": [
+            { "component": "PopoverTrigger", "children": [
+              { "component": "Button", "props": { "variant": "neutral", "mode": "outline" } }
+            ] }
+          ] },
+          { "component": "PopoverContent", "children": [
+            { "component": "Typography", "text": "Notifications" },
+            { "component": "Typography" },
+            { "component": "PopoverClose", "children": [
+              { "component": "Button", "props": { "variant": "neutral", "mode": "outline", "size": "small" } }
+            ] }
+          ] }
+        ] }
       ] },
+      { "component": "CardFooter", "children": [
+        { "component": "Button", "text": "Add notification", "props": { "variant": "neutral", "mode": "outline", "size": "small" } }
+      ] },
+      { "component": "CardDivider" },
       { "component": "CardFooter", "children": [{ "component": "Switch" },{ "component": "Label", "text": "Mentions and replies" }] },
       { "component": "CardDivider" },
       { "component": "CardFooter", "children": [{ "component": "Switch" },{ "component": "Label", "text": "New team members" }] },

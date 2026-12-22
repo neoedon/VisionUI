@@ -8,6 +8,7 @@ const groups: { title: string; items: { name: string; href: string; note: string
     items: [
       { name: "shadcn/ui", href: "https://ui.shadcn.com", note: "Component conventions and composition" },
       { name: "tactile-design", href: "https://github.com/kosta4a/tactile-design", note: "Button, badge and dropdown rules" },
+      { name: "Rare UI", href: "https://www.rareui.com", note: "Interaction references for notifications, counters, voice notes and chat" },
     ],
   },
   {

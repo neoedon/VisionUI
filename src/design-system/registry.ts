@@ -15,7 +15,7 @@ const uiFiles = [
   "collections", "layout",
   "charts",
   "overlays", "table", "cells",
-  "navigation", "surface", "metrics", "loading", "tags",
+  "navigation", "surface", "metrics", "rolling-number", "loading", "tags",
   "action-menu", "native-select", "list-box", "suggestions",
   "color-picker", "color-swatch",
   "form", "field-controls", "choice-group", "number-field", "button-group",
