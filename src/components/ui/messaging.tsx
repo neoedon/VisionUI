@@ -3,7 +3,7 @@
 import * as React from "react";
 import {
   ArrowDown, ChartNoAxesColumn, CircleAlert, CircleCheck, CircleStop, Clock3, FileText,
-  Headset, PenLine, Reply, RotateCcw, Search, Sparkles, Square, UserRound,
+  Headset, PenLine, Reply, RotateCcw, Search, Sparkles, Square, ThumbsDown, ThumbsUp, UserRound,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 import { Avatar, AvatarGroup } from "./avatar";
@@ -13,7 +13,7 @@ import { useControlState } from "@/lib/control-state";
 import { cn } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
 import { Button } from "./button";
-import { ButtonGroup } from "./button-group";
+import { ButtonGroup, ToggleButton } from "./button-group";
 import { Card, CardHeader, CardContent } from "./card";
 import { CopyButton } from "./copy-button";
 import { type Attachment, ChatAttachment, EmojiReactionButton } from "./composer";
@@ -258,10 +258,17 @@ function ChatSource(props: Citation | SourceGroup) {
 }
 
 type ReplyLabels = { copy: string; quote: string };
+const ratings = [
+  { value: "up", label: "Good response", Icon: ThumbsUp },
+  { value: "down", label: "Bad response", Icon: ThumbsDown },
+] as const;
+type ResponseFeedback = (typeof ratings)[number]["value"] | null;
 function ChatMessageActions({
   text,
   onRetry,
   onReply,
+  feedback,
+  onFeedback,
   labels,
   minimal,
   reaction,
@@ -275,11 +282,14 @@ function ChatMessageActions({
   replyIcon?: React.ReactNode;
   children?: React.ReactNode;
   text: string;
+  feedback?: ResponseFeedback;
+  onFeedback?: (value: ResponseFeedback) => void;
   onRetry?: () => void;
   onReply?: () => void;
   labels?: ReplyLabels;
 }) {
   const defaults = useComponentClass("Chat message actions");
+  const [rating, rate] = useControlState(feedback, null, onFeedback);
   if (labels)
     return (
       <div
@@ -315,9 +325,25 @@ function ChatMessageActions({
       </div>
     );
   return (
-    <ButtonGroup aria-label="Message actions" className={defaults}>
-      <CopyButton text={text} variant="neutral" mode="ghost" size="small" />
-      {!minimal && <EmojiReactionButton emoji={reaction ?? "👍"} />}
+    <ButtonGroup
+      aria-label="Message actions"
+      className={cn(onFeedback && "motion-safe:animate-[ds-fade_var(--ds-duration-enter)_ease-out]", defaults)}
+    >
+      <CopyButton
+        text={text} variant="neutral" mode="ghost" size="small" iconOnly={!!onFeedback} tooltip={onFeedback && "Copy"}
+      />
+      {onFeedback ? ratings.map(({ value, label, Icon }) => (
+        <ToggleButton
+          key={value}
+          iconOnly
+          aria-label={label}
+          title={label}
+          pressed={rating === value}
+          onPressedChange={(pressed) => rate(pressed ? value : null)}
+        >
+          <Icon className={rating === value ? "fill-current" : undefined} />
+        </ToggleButton>
+      )) : !minimal && <EmojiReactionButton emoji={reaction ?? "👍"} />}
       {onReply && (
         <Button type="button" size="small" variant="neutral" mode="ghost" onClick={onReply}>
           {replyIcon} Reply
@@ -397,9 +423,10 @@ type Message = {
   source?: React.ComponentProps<typeof ChatSource>;
   sources?: readonly React.ComponentProps<typeof ChatSource>[];
   loading?: boolean;
+  streaming?: boolean;
   progress?: Omit<AgentProgressProps, "inline">;
 };
-function ChatMessage({ author, text, outgoing, files, time, actions, source, sources, loading, progress, reply }: Message) {
+function ChatMessage({ author, text, outgoing, files, time, actions, source, sources, loading, streaming, progress, reply }: Message) {
   const defaults = useComponentClass("Chat message");
   if (reply)
     return (
@@ -471,20 +498,21 @@ function ChatMessage({ author, text, outgoing, files, time, actions, source, sou
         className={cn(
           "max-w-full grid-cols-1", outgoing ? "justify-self-end" : "justify-self-start",
           progress && "w-full gap-(--ds-space-2) p-(--ds-space-2)",
-          progress && "[&>[data-slot=markdown]]:p-(--ds-space-2) motion-safe:[&>[data-slot=markdown]]:animate-[ds-fade_var(--ds-duration-enter)_ease-out]",
+          progress && "[&>[data-slot=markdown]]:p-(--ds-space-2)",
+          progress && streaming === undefined && "motion-safe:[&>[data-slot=markdown]]:animate-[ds-fade_var(--ds-duration-enter)_ease-out]",
         )}
       >
         {progress && <AgentProgress {...progress} inline />}
-        {text && (outgoing ? <Typography>{text}</Typography> : <Markdown>{text}</Markdown>)}
+        {text && (outgoing ? <Typography>{text}</Typography> : <Markdown streaming={streaming}>{text}</Markdown>)}
         {files?.map((file, i) => (
           <ChatAttachment key={i} {...file} />
         ))}
         {loading && !progress && <ChatLoader />}
-        {sources?.map((item, i) => (
+        {!streaming && sources?.map((item, i) => (
           <ChatSource key={i} {...item} />
         ))}
-        {source && <ChatSource {...source} />}
-        {actions}
+        {!streaming && source && <ChatSource {...source} />}
+        {!streaming && actions}
       </Surface>
     </article>
   );
@@ -936,4 +964,4 @@ export {
   ApprovalCard,
   AgentProgress,
 };
-export type { Activity, ChatPhase, Message };
+export type { Activity, ChatPhase, Message, ResponseFeedback };

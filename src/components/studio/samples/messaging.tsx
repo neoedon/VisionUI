@@ -30,6 +30,7 @@ import {
   Reasoning,
   TextShimmer,
   type Activity,
+  type ResponseFeedback,
 } from "@/components/ui/messaging";
 import { Typography, Surface } from "@/components/ui/surface";
 
@@ -204,16 +205,48 @@ const recapSteps = [
   { id: "reply", phase: "writing", title: "Writing the recap" },
 ] as const;
 
+const replySteps = [recapSteps[0], recapSteps[3]];
+const review = [
+  "We’ll test **live captions** on Friday. The team agreed on two checks.",
+  "- **Maya** will compare speaker names with the recording.\n- **Leo** will switch from `en-US` to `zh-CN` during the call.",
+  "I’ve added both checks to the [review agenda](#pages/schedule).",
+].join("\n\n");
+
+function useSampleReply(source: string, steps: typeof recapSteps | typeof replySteps, failed = false) {
+  const preview = useReplyPreview(steps, source, failed);
+  const { text, streaming, progress, feedback, onFeedback } = preview.response("sample", source)!;
+  return {
+    text, streaming, progress,
+    actions: text && <ChatMessageActions text={text} feedback={feedback} onFeedback={onFeedback} />,
+  };
+}
+
 function RecapPreview({ failed = false, defaultOpen = false }: { failed?: boolean; defaultOpen?: boolean }) {
-  const preview = useReplyPreview(recapSteps, failed ? "failed" : "auto");
-  const progress = preview.progress("sample");
-  return (
-    <ChatMessage
-      author="Meeting recap"
-      progress={progress && { ...progress, defaultOpen }}
-      text={preview.ready("sample") ? "**Maya** will share the prototype today. **Leo** will test it on Friday." : ""}
-    />
+  const reply = useSampleReply("**Maya** will share the prototype today. **Leo** will test it on Friday.", recapSteps, failed);
+  return <ChatMessage author="Meeting recap" {...reply} progress={{ ...reply.progress, defaultOpen }} />;
+}
+
+function StreamingReply() {
+  const reply = useSampleReply(review, replySteps);
+  return <ChatMessage author="Meeting assistant" {...reply} />;
+}
+
+function StreamingConversation() {
+  const reply = useSampleReply(
+    "周五评审时，我们会一起测试**实时字幕**。\n\n- **小林**负责核对发言人姓名。\n- **小陈**会在通话中切换中英文，检查字幕能否跟上。\n\n测试结束后，请把有偏差的时间点记在[评审日程](#pages/schedule)里。",
+    replySteps,
   );
+  return (
+    <ChatConversation label="字幕评审" jumpToLatest messages={[
+      { id: "question", author: "You", outgoing: true, text: "周五评审要准备什么？" },
+      { id: "answer", author: "Meeting assistant", ...reply },
+    ]} />
+  );
+}
+
+function FeedbackPreview() {
+  const [feedback, rate] = React.useState<ResponseFeedback>(null);
+  return <ChatMessageActions text="Ready for review." feedback={feedback} onFeedback={rate} />;
 }
 
 function StreamingDocument() {
@@ -347,6 +380,7 @@ export const messagingSamples = {
     wide: true,
     usage: <ChatMessageActions text="Review the draft" />,
     examples: [
+      { label: "Response feedback", content: <FeedbackPreview /> },
       {
         label: "With a response",
         content: <ChatMessage {...message} actions={<ChatMessageActions text={message.text} />} />,
@@ -355,8 +389,9 @@ export const messagingSamples = {
   },
   "Chat message": {
     wide: true,
-    usage: <ChatMessage {...message} />,
+    usage: <StreamingReply />,
     examples: [
+      { label: "Incoming", content: <ChatMessage {...message} /> },
       {
         label: "Reply with receipt",
         content: (
@@ -410,7 +445,7 @@ export const messagingSamples = {
   },
   "Chat conversation": {
     wide: true,
-    usage: <ChatConversation messages={messages} />,
+    usage: <StreamingConversation />,
     examples: [
       {
         label: "Scroll up to read earlier messages",

@@ -39,9 +39,9 @@ export const messagingDocs = {
     description: "Render structured responses with tasks, tables, links and highlighted code.",
     anatomy: "Each supported block maps to a React element. HTML is rendered as text.",
     code: '<Markdown>{"## Schedule\\n- **Friday**\\n- _Monday_"}</Markdown>',
-    customize: "Use streaming while appending text. Unchanged blocks keep their state. Override individual elements with components or supply a complete renderer.",
-    foundations: ["Spacing", "Radius", "Typography"],
-    related: ["Code block", "Rich text editor", "Typography"],
+    customize: "Append complete phrases to the source and set streaming to false when finished. New text fades in at the cursor. Earlier blocks keep their state. A custom render function controls its own motion.",
+    foundations: ["Spacing", "Radius", "Typography", "Motion"],
+    related: ["Chat message", "Code block", "Rich text editor", "Typography"],
     api: [
       ["children", "string", "—"],
       ["streaming", "boolean", "—"],
@@ -235,15 +235,22 @@ export const messagingDocs = {
   "Chat message actions": {
     source: "messaging",
     parts: ["ChatMessageActions"],
-    description: "Offer contextual copy, reaction and retry actions.",
-    anatomy: "ButtonGroup hosts a CopyButton and reaction control.",
-    code: '<ChatMessageActions text="Review the draft"/>',
-    customize: "Only provide retry for recoverable operations.",
+    description: "Copy, reply to or rate a message.",
+    anatomy: "Pass onFeedback to show two rating buttons. Select a rating again to clear it.",
+    code: `export function ResponseActions({ text, rate }: {
+  text: string
+  rate: (value: "up" | "down" | null) => void
+}) {
+  return <ChatMessageActions text={text} onFeedback={rate} />
+}`,
+    customize: "Copy the text received so far. If the progress row already offers retry, keep a single retry control there.",
     foundations: ["Spacing", "Radius", "Typography"],
-    related: ["Copy button", "Emoji reaction button"],
+    related: ["Copy button", "Toggle button", "Emoji reaction button"],
     api: [
       ["minimal", "boolean", "false"],
       ["reaction", "string", "👍"],
+      ["feedback", '"up" | "down" | null', "uncontrolled"],
+      ["onFeedback", '(value: "up" | "down" | null) => void', "—"],
       ["retryIcon / replyIcon / children", "ReactNode", "—"],
       ["text", "string", "—"],
       ["onReply", "() => void", "—"],
@@ -254,14 +261,28 @@ export const messagingDocs = {
   "Chat message": {
     source: "messaging",
     parts: ["ChatMessage"],
-    description: "Show one authored message.",
-    anatomy: "The author, time, text, files and actions remain part of one article.",
-    code: '<ChatMessage author="Jo" text="Ready for review."/>',
-    customize: "Use outgoing for the local participant. For a task reply, pass progress and keep the message ID when its text arrives.",
+    description: "Read a streaming response, stop it mid-sentence or replay it in place.",
+    anatomy: "The progress row, Markdown and actions share one article. Stop keeps the words already received. Retry starts a fresh answer in the same message.",
+    code: `type Reply = Pick<React.ComponentProps<typeof ChatMessage>,
+  "text" | "streaming" | "progress">
+
+export function Response({ text, streaming, progress }: Reply) {
+  return (
+    <ChatMessage
+      author="Meeting assistant"
+      text={text}
+      streaming={streaming}
+      progress={progress}
+      actions={text && <ChatMessageActions text={text} />}
+    />
+  )
+}`,
+    customize: "Pass the accumulated Markdown as text. Send formatting delimiters with their content. On stop, cancel the stream and set streaming to false. This demo plays a preset reply locally.",
     foundations: ["Spacing", "Radius", "Typography", "Motion"],
-    related: ["Chat conversation", "Agent progress", "Chat attachment", "Markdown"],
+    related: ["Chat conversation", "Chat message actions", "Agent progress", "Markdown"],
     api: [
       ["progress", "Inline AgentProgress options", "—"],
+      ["streaming", "boolean · defer actions and sources", "—"],
       ["loading", "boolean", "false"],
       ["sources", "Source[]", "—"],
       ["reply", "{labels,quote?,receipt?,onQuote?} · aligned transcript", "—"],
@@ -300,7 +321,7 @@ export const messagingDocs = {
     description: "Browse a scrollable message log.",
     anatomy: "New messages stay in view when reading at the bottom. Older content keeps its scroll position.",
     code: '<ChatConversation messages={[{id:"1",author:"Jo",text:"Ready"}]}/>',
-    customize: "Use stable IDs and name the conversation.",
+    customize: "Keep a stable ID while a reply grows. Set streaming on the message and use jumpToLatest so readers can return to the end after scrolling up.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Chat message", "Chat loader", "Prompt input"],
     api: [

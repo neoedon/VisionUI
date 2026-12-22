@@ -1,0 +1,123 @@
+async current => {
+  const ctx = await current.context().browser().newContext({ viewport: { width: 1440, height: 960 } });
+  const page = await ctx.newPage();
+  const main = page.locator("main");
+  const usage = main.locator("[data-topic=usage]");
+  const button = (root, name) => root.getByRole("button", { name, exact: true });
+  const phase = (root, name) => root.locator('[data-slot=chat-loader][data-phase="' + name + '"]').waitFor();
+  const body = root => root.locator("[data-slot=markdown]");
+  const cursor = root => root.locator("[data-slot=stream-cursor]");
+  const actions = root => root.getByRole("group", { name: "Message actions" });
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const open = path => page.goto(new URL("/#" + path, current.url()).href, { waitUntil: "domcontentloaded", timeout: 45000 });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(12000);
+  // Exercise CopyButton without changing the user's clipboard.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.copied = text; } } });
+  });
+  try {
+    await open("components/chat-message");
+    const message = usage.getByRole("article");
+    await message.waitFor({ timeout: 30000 });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    if (await button(message, "Replay").isVisible()) await button(message, "Replay").click();
+    const article = await message.elementHandle();
+    const markdown = body(message);
+    await markdown.locator("strong").first().waitFor();
+    const first = await markdown.locator("p").first().elementHandle();
+    check(await markdown.getAttribute("aria-busy") === "true", "No busy state");
+    check(!await actions(message).count() && await cursor(markdown).count() === 1, "Premature actions or duplicate cursor");
+    await markdown.locator("li").first().waitFor();
+    check(await first.evaluate(p => p.isConnected && !p.getAnimations({subtree:true}).length), "Earlier paragraph replayed");
+    await button(message, "Stop").press("Space");
+    await phase(message, "stopped");
+    const partial = await markdown.textContent();
+    check(partial.includes("Maya") && !partial.includes("Leo") && !partial.includes("**"), "Incorrect partial reply");
+    check(await markdown.getAttribute("aria-busy") === "false" && !await cursor(markdown).count(), "Cursor after stop");
+    check(await button(message, "Retry").evaluate(e => e === document.activeElement), "Stop lost focus");
+    await button(actions(message), "Copy").click();
+    const copied = await page.evaluate(() => window.copied);
+    check(copied.includes("**live captions**") && copied.replaceAll("**","").replace("\n\n- ","") === partial, "Copy exposed unsent text");
+    const good = button(message, "Good response"), bad = button(message, "Bad response");
+    const selected = async target => await target.getAttribute("aria-pressed") === "true";
+    await good.press("Space");
+    check(await selected(good), "Keyboard rating");
+    await bad.click();
+    check(!await selected(good) && await selected(bad), "Conflicting ratings");
+    await bad.click();
+    check(!await selected(bad), "Rating stuck");
+    await good.click();
+    await page.waitForTimeout(480);
+    check(await markdown.textContent() === partial, "Received text after stop");
+    await button(message, "Retry").click();
+    await phase(message, "thinking");
+    check(!await markdown.count() && !await actions(message).count(), "Previous reply survived retry");
+    await phase(message, "writing");
+    const motion = await markdown.evaluate(async el => {
+      let moving = false, count = 0;
+      while (el.getAttribute("aria-busy") === "true" && count++ < 1000) {
+        if (el.scrollWidth > el.clientWidth + 1) throw Error("Cursor overflow");
+        if (/\*\*|`|\[review/.test(el.textContent)) throw Error("Exposed Markdown syntax");
+        moving ||= el.getAnimations({subtree:true}).some(a => a.animationName === "ds-fade");
+        await new Promise(r => requestAnimationFrame(r));
+      }
+      return moving;
+    });
+    await phase(message, "done");
+    check(motion && await article.evaluate(e => e.isConnected), "Missing motion or replaced message");
+    check(await markdown.locator("code").count() === 2 && await markdown.locator("li").count() === 2, "Code or lists");
+    check(await markdown.getByRole("link").getAttribute("href") === "#pages/schedule", "Link");
+    check(!await selected(good) && !await selected(bad), "Rating leaked across retry");
+
+    await button(page, "Dark").click();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open("components/chat-conversation");
+    const log = usage.getByRole("log");
+    const reply = log.getByRole("article").last();
+    const chinese = body(reply);
+    await chinese.locator("li").first().waitFor();
+    check(!await cursor(chinese).isVisible() && !await chinese.evaluate(e => e.getAnimations({subtree:true}).length), "Reduced motion");
+    await page.waitForFunction(el => el.scrollTop > 0, await log.elementHandle());
+    await log.evaluate(e => { e.scrollTop = 0; });
+    const jump = button(usage, "Jump to latest");
+    await jump.waitFor();
+    await phase(reply, "done");
+    check(await log.evaluate(e => e.scrollTop === 0 && e.scrollWidth <= e.clientWidth + 1), "History moved or overflowed");
+    await jump.click();
+    check(await log.evaluate(e => e.scrollHeight - e.scrollTop - e.clientHeight <= 1), "Jump to latest");
+    check((await chinese.textContent()).endsWith("评审日程里。"), "Incomplete Chinese reply");
+    check(await actions(reply).evaluate(e => [...e.querySelectorAll("button")].every(b => {
+      const box = b.getBoundingClientRect(), icon = b.querySelector("svg").getBoundingClientRect();
+      return Math.abs(box.width - box.height) < 1 &&
+        Math.min(icon.left - box.left, box.right - icon.right, icon.top - box.top, box.bottom - icon.bottom) >= 2;
+    })), "Narrow action targets");
+
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await open("pages/chat");
+    await button(main, "New conversation").click();
+    const entry = main.getByRole("textbox", { name: "Message", exact: true });
+    await entry.fill("Schedule a visit");
+    await entry.press("Enter");
+    const answer = main.getByRole("log").getByRole("article").last();
+    await body(answer).waitFor();
+    check(!await actions(answer).count() && !await answer.locator("[data-slot=chat-source]").count(), "Unfinished reply actions");
+    await button(answer, "Stop").click();
+    const visible = await body(answer).textContent();
+    const thread = main.getByRole("option").first();
+    check(visible.length > 0 && !visible.includes("scheduling preview") && (await thread.textContent()).includes(visible), "Preview mismatch");
+    await main.getByRole("option", { name: /Palette review/ }).click();
+    await thread.click();
+    check(await body(answer).textContent() === visible && !await answer.locator("[data-slot=chat-source]").count(), "Leaked content");
+    await button(answer, "Retry").click();
+    await phase(answer, "done");
+    await answer.locator("[data-slot=chat-source]").waitFor();
+    check(await main.getByRole("log").getByRole("article").count() === 2, "Duplicated reply");
+    check(!errors.length, errors.join("\n"));
+    return { partial, visible, motion, history: "preserved", feedback: "reset" };
+  } finally {
+    await ctx.close();
+  }
+}

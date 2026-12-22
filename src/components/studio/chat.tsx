@@ -82,7 +82,7 @@ export function ChatPage() {
               ? "\n- Compare the date and time fields.\n- Toggle the agenda to see visits."
               : "\n- Select a color role.\n- Compare both themes.\n- Copy the token name."),
     };
-    preview.start(answer.id);
+    preview.start(answer.id, answer.text);
     set((all) =>
       all.map((t) =>
         t.id === id
@@ -123,7 +123,7 @@ export function ChatPage() {
                 return {
                   id: t.id,
                   title: t.title,
-                  preview: last && preview.ready(last.id) ? last.text.replace(/^([\s\S]{40})[\s\S]+$/, "$1…") : undefined,
+                  preview: last && preview.visible(last.id, last.text).replace(/^([\s\S]{40})[\s\S]+$/, "$1…"),
                 };
               })}
               value={id}
@@ -139,14 +139,19 @@ export function ChatPage() {
                 label={thread.title}
                 jumpToLatest
                 messages={thread.messages.map((msg) => {
-                  const progress = preview.progress(msg.id);
-                  if (!preview.ready(msg.id)) return { id: msg.id, author: msg.author, text: "", progress };
+                  const reply = preview.response(msg.id, msg.text);
+                  const text = reply?.text ?? msg.text;
                   return {
                     ...msg,
-                    progress,
-                    actions: msg.text ? (
+                    text,
+                    progress: reply?.progress,
+                    streaming: reply?.streaming,
+                    source: reply && !reply.complete ? undefined : msg.source,
+                    actions: text ? (
                       <ChatMessageActions
-                        text={msg.text}
+                        text={text}
+                        feedback={reply?.feedback}
+                        onFeedback={reply?.onFeedback}
                         onReply={() => update({ ...drafts, [id]: msg.author + ", " })}
                       />
                     ) : undefined,

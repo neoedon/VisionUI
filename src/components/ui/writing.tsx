@@ -5,7 +5,7 @@ import { marked, type MarkedToken, type Token, type Tokens } from "marked";
 import { Checkbox } from "./checkbox";
 import { Separator } from "./separator";
 import { Table } from "./table";
-import { Bold, Code, Italic, List, Quote } from "lucide-react";
+import { Bold, CircleSmall, Code, Italic, List, Quote } from "lucide-react";
 import { useControlState } from "@/lib/control-state";
 import { cn } from "@/lib/utils";
 import { useComponentClass, useComponentSettings } from "./component-defaults";
@@ -79,10 +79,45 @@ type MarkdownProps = {
   render?: (source: string) => React.ReactNode;
 };
 
+// Keep earlier text nodes in place. An update can contain part of a word or
+// several sentences. Only the newly received suffix gets an entrance.
+const StreamText = React.memo(function StreamText({ text, active, tail }: { text: string; active: boolean; tail: boolean }) {
+  const [seen, setSeen] = React.useState({ text, runs: [text] });
+  if (seen.text !== text) {
+    const runs = text.startsWith(seen.text) ? [...seen.runs, text.slice(seen.text.length)] : [text];
+    setSeen({ text, runs });
+  }
+  return (
+    <>
+      {seen.runs.map((run, index) => (
+        <span key={index} className={active ? "relative motion-safe:animate-[ds-fade_var(--ds-duration-enter)_ease-out]" : undefined}>
+          {run}
+          {active && tail && index === seen.runs.length - 1 && (
+            <span
+              aria-hidden
+              data-slot="stream-cursor"
+              className="pointer-events-none absolute bottom-0 inline-block max-w-max select-none motion-reduce:hidden motion-safe:transition-transform motion-safe:duration-(--ds-duration-enter) motion-safe:ease-out motion-safe:starting:-translate-x-full rtl:motion-safe:starting:translate-x-full"
+            >
+              <CircleSmall className="size-(--ds-icon-size) fill-current text-fg-muted [stroke-width:var(--ds-icon-stroke)]" />
+            </span>
+          )}
+        </span>
+      ))}
+    </>
+  );
+});
+
 // The lexer supplies data only. Raw HTML is displayed as text and remote images are opt-in links.
-function renderToken(token: MarkedToken, components?: MarkdownParts): React.ReactNode {
-  const nodes = (tokens: Token[]) =>
-    tokens.map((item, i) => <React.Fragment key={i}>{renderToken(item as MarkedToken, components)}</React.Fragment>);
+function renderToken(token: MarkedToken, components?: MarkdownParts, streaming?: boolean, tail = !!streaming): React.ReactNode {
+  const nodes = (tokens: Token[], atEnd = tail) =>
+    tokens.map((item, i) => (
+      <React.Fragment key={i}>
+        {renderToken(item as MarkedToken, components, streaming, atEnd && i === tokens.length - 1)}
+      </React.Fragment>
+    ));
+  const text = (value: string) => streaming === undefined ? value : (
+    <StreamText text={value} active={streaming} tail={tail} />
+  );
   switch (token.type) {
     case "heading": {
       const Heading = components?.heading;
@@ -99,15 +134,15 @@ function renderToken(token: MarkedToken, components?: MarkdownParts): React.Reac
     case "html":
       return token.raw;
     case "text":
-      return token.tokens ? nodes(token.tokens) : token.text;
+      return token.tokens ? nodes(token.tokens) : text(token.text);
     case "escape":
-      return token.text;
+      return text(token.text);
     case "br":
       return <br />;
     case "hr":
       return <Separator decorative={false} />;
     case "codespan":
-      return <Typography variant="code">{token.text}</Typography>;
+      return <Typography variant="code">{text(token.text)}</Typography>;
     case "paragraph":
       return <Typography>{nodes(token.tokens)}</Typography>;
     case "em":
@@ -148,7 +183,7 @@ function renderToken(token: MarkedToken, components?: MarkdownParts): React.Reac
           columns={token.header.map((h, i) => ({
             key: String(i),
             header: h.text,
-            cell: ({ cells }: { cells: Tokens.TableCell[] }) => nodes(cells[i]?.tokens ?? []),
+            cell: ({ cells }: { cells: Tokens.TableCell[] }) => nodes(cells[i]?.tokens ?? [], false),
           }))}
           rows={token.rows.map((cells, i) => ({ cells, id: String(i) }))}
           rowKey={(row) => row.id}
@@ -174,16 +209,19 @@ const MarkdownBlock = React.memo(
   function MarkdownBlock({
     token,
     components,
+    streaming,
   }: {
     token: MarkedToken;
     components?: MarkdownParts;
+    streaming?: boolean;
     references: string;
   }) {
-    return renderToken(token, components);
+    return renderToken(token, components, streaming);
   },
   (a, b) =>
     a.token.type === b.token.type &&
     a.token.raw === b.token.raw &&
+    a.streaming === b.streaming &&
     a.references === b.references &&
     a.components === b.components,
 );
@@ -197,12 +235,23 @@ function Markdown({ children, id, streaming, components, render }: MarkdownProps
       id={id}
       aria-busy={streaming}
       data-slot="markdown"
-      className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-2) text-body-sm wrap-anywhere", defaults)}
+      className={cn(
+        "grid min-w-0 grid-cols-1 gap-(--ds-space-2) text-body-sm wrap-anywhere",
+        // Reserve the cursor's lane even at rest so the last line stays put.
+        streaming !== undefined && !render && "[&>:is(p,h3,h4,ol,ul,blockquote)]:pe-(--ds-space-5)",
+        defaults,
+      )}
     >
       {render
         ? render(children)
         : tokens?.map((t, i) => (
-            <MarkdownBlock key={i} token={t as MarkedToken} references={references} components={components} />
+            <MarkdownBlock
+              key={i}
+              token={t as MarkedToken}
+              references={references}
+              components={components}
+              streaming={streaming && i === tokens.length - 1}
+            />
           ))}
     </div>
   );

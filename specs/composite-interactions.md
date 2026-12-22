@@ -122,7 +122,9 @@ Validate uploads, copy text, append blocks, inspect a table, override code color
 
 Retain drafts, remove attachments, browse history, inspect grouped sources, preview a citation and recover from clipboard errors.
 
-[messaging](../scripts/check-messaging.pw), [compound-writing](../scripts/check-compound-writing.pw), [pro-composition](../scripts/check-pro-composition.pw), [support](../scripts/check-support.pw)
+In Chat message, replay the response and stop halfway through a list. Check that Copy includes only the Markdown received so far. Switch ratings, clear one, then retry. In Chat conversation, scroll up during the Chinese reply and return with Jump to latest. Studio supplies preset phrases with punctuation pauses. Applications supply the accumulated text and cancel their own stream.
+
+[streaming-response](../scripts/check-streaming-response.pw), [messaging](../scripts/check-messaging.pw), [compound-writing](../scripts/check-compound-writing.pw), [pro-composition](../scripts/check-pro-composition.pw), [support](../scripts/check-support.pw)
 
 ### Prompts and activity
 

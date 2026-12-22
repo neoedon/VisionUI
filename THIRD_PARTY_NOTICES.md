@@ -12,6 +12,7 @@ Cards's own code is MIT-licensed (see [LICENSE](LICENSE)). It builds on the foll
 | [Rare UI Toast](https://www.rareui.com/components/toast) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for in-place task updates and recovery actions. VisionUI uses its own implementation with Radix. No Rare UI source or assets are included. |
 | [Rare UI Voice note](https://www.rareui.com/components/voicenote) | MIT with Commons Clause and attribution, as described on the component page | Reference for scrubbing and speed changes. VisionUI uses its own audio controls, waveform and synthesized demo sound. No Rare UI source or media is included. |
 | [Rare UI Inline AI Status](https://www.rareui.com/components/aistatus) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for stage changes, elapsed time and replay. VisionUI uses its own chat, disclosure and task components. No Rare UI code or assets are included. |
+| [Rare UI Streaming Response](https://www.rareui.com/components/streamingresponse) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for reading a partial reply, stopping and rating it. VisionUI uses its own Markdown renderer, progress row and message actions. No Rare UI code or assets are included. |
 
 ## Runtime dependencies
 
