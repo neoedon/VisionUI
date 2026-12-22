@@ -161,12 +161,14 @@ function NumberStepper({
   defaultValue,
   onValueChange,
   reversed,
+  animated = true,
   format,
   locale,
   renderValue,
   ...options
 }: Numeric & {
   reversed?: boolean;
+  animated?: boolean;
   format?: Intl.NumberFormatOptions;
   locale?: string;
   renderValue?: (v: number) => React.ReactNode;
@@ -191,7 +193,7 @@ function NumberStepper({
         aria-label={options.label}
         className={cn("text-ui-sm text-fg tabular-nums", defaults)}
       >
-        {renderValue ? renderValue(number) : <NumberValue value={number} format={format} locale={locale} />}
+        {renderValue ? renderValue(number) : <NumberValue animated={animated} value={number} format={format} locale={locale} />}
       </output>
       {reversed ? less : more}
     </ButtonGroup>

@@ -133,11 +133,30 @@ async current => {
     await main.getByRole("switch",{name:"Hide values"}).click();
     check(await main.getByText("Balance hidden").isVisible()&&!await main.locator('[data-bar],[data-slot=number-value]').count(),"Conceal");
     await open("pages/finances");
+    const budget=await main.getByRole("group",{name:"Budget",exact:true}).elementHandle();
+    const settled=async amounts=>p.waitForFunction(([root,expected])=>{
+      const rolls=root.querySelectorAll('[data-slot="number-roll"]');
+      return rolls.length===expected.length && expected.every((amount,i)=>
+        rolls[i].textContent===amount && !rolls[i].getAnimations({subtree:true}).length);
+    },[budget,amounts]);
     await main.getByRole("textbox",{name:"Expense name"}).fill("Conference");
     await main.getByRole("spinbutton").fill("42.80");
     await button(main,"Add expense").click();
     await main.getByText("$42.80",{exact:true}).waitFor();
+    await settled(["$1,124.80","$375.20"]);
+    const rolling=await budget.evaluateHandle(root=>{
+      const amounts=new Set();
+      root.addEventListener("transitionrun",e=>{
+        const roll=e.target.closest('[data-slot="number-roll"]');
+        if(roll && e.propertyName==="translate") amounts.add(roll);
+      });
+      return amounts;
+    });
     await choose(main,"Month","February");
+    await settled(["$1,200.00","$300.00"]);
+    check(await rolling.evaluate(amounts=>amounts.size===2),
+      "Both budget amounts should roll when the month changes");
+    await rolling.dispose();
     check(!await main.getByText("Conference").count(),"Month filter");
     await choose(main,"Month","March");
     await button(main,"Delete Conference").click();

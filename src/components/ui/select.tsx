@@ -32,8 +32,11 @@ function SelectTrigger({ className, children, indicator: Indicator = ChevronDown
         menuTriggerStyles,
         "group flex min-h-min w-full items-center gap-2 py-(--ds-space-1) text-left text-body-sm text-fg",
         focus,
-        "transition-[color,background-color,box-shadow,scale] duration-(--ds-duration-fast) ease-tactile [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
-        "active:scale-(--ds-press-scale) disabled:pointer-events-none disabled:active:scale-100",
+        // Radix opens on mouse down and measures this trigger for the menu.
+        // Stop scaling before it measures, even while the pointer is held.
+        "transition-[color,background-color,box-shadow] duration-(--ds-duration-fast) ease-tactile [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
+        "motion-safe:data-[state=closed]:transition-[color,background-color,box-shadow,scale] motion-safe:data-[state=closed]:active:scale-(--ds-press-scale)",
+        "disabled:pointer-events-none disabled:active:scale-100",
         "data-placeholder:text-fg-subtle [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate aria-invalid:ring-danger",
         size === "medium" && "h-(--ds-size-control) rounded-lg pr-3 pl-3 max-md:h-(--ds-size-touch)",
         size === "small" && "h-(--ds-size-sm) rounded-md pr-3 pl-3",

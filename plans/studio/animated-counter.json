@@ -1,0 +1,39 @@
+{
+  "kind": "component",
+  "tokens": {
+    "duration": "--ds-duration-normal",
+    "borderColor": "--line",
+    "borderWidth": "--ds-stroke",
+    "color": "--fg",
+    "fontSize": "--ds-text-heading-4",
+    "gap": "--ds-space-3"
+  },
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Surface",
+          "children": [
+            { "component": "Typography", "children": [{ "component": "NumberValue" }] }
+          ]
+        },
+        { "component": "Slider" }
+      ]
+    },
+    {
+      "component": "KPIGroup",
+      "children": [
+        {
+          "component": "KPI",
+          "children": [
+            { "component": "NumberValue" },
+            { "component": "TrendChip" },
+            { "component": "Button", "props": { "size": "small", "mode": "ghost", "variant": "neutral" } }
+          ]
+        }
+      ]
+    },
+    { "component": "NumberStepper", "children": [{ "component": "NumberValue" }] }
+  ]
+}

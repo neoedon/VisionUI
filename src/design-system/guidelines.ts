@@ -173,7 +173,8 @@ message: flex items-center gap-(--ds-space-2) text-body-xs text-fg-muted [&_svg]
     notes: "Radix Select. The trigger shares its inset stroke with ColorField. Hover strengthens the stroke without changing the background.",
     code: `trigger: flex h-(--ds-size-control) max-md:h-(--ds-size-touch) w-full items-center gap-2 rounded-lg bg-control px-3 text-body-sm text-fg shadow-control
          ring-(length:--ds-stroke) ring-inset ring-line hover:ring-line-strong
-         focus-visible:ring-line-focus data-[state=open]:ring-line-focus active:scale-(--ds-press-scale)
+         focus-visible:ring-line-focus data-[state=open]:ring-line-focus motion-safe:data-[state=closed]:active:scale-(--ds-press-scale)
+         Keep the trigger at full size while open so the menu has a stable anchor.
          focus-visible:outline-(length:--ds-focus-width) focus-visible:outline-solid focus-visible:outline-offset-(--ds-focus-offset) focus-visible:outline-line-focus
          chevron: size-(--ds-icon-size) text-fg-muted, turns over while open: group-data-[state=open]:rotate-180 duration-(--ds-duration-fast) ease-tactile
 menu (select, dropdown): shared MenuSurface with bg-floating shadow-menu. Start at rounded-parent-2xl and use a smaller parent radius step when two option corners cannot fit the row.

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { RefreshCw } from "lucide-react";
 import type { Samples } from "../component-samples";
 import { TeamGrid } from "./data";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Loader, Skeleton, SkeletonGroup, Spinner } from "@/components/ui/loadin
 import { TagGroup, Chip, Rating, Stepper } from "@/components/ui/tags";
 import { NumberValue, KPI, KPIGroup, TrendChip, Meter, ProgressCircle } from "@/components/ui/metrics";
 import { Slider } from "@/components/ui/slider";
+import { NumberStepper } from "@/components/ui/number-field";
 
 const crumbs = [
   { label: "Components", href: "#components/all-components" },
@@ -67,6 +69,42 @@ function TagsDemo({ actions = false }: { actions?: boolean }) {
         </Button>
       )}
     </Fieldset>
+  );
+}
+
+function CounterDemo() {
+  const [amount, change] = React.useState([12480]);
+  return (
+    <Surface flow="section">
+      <Surface flow="summary">
+        <Typography as="span" variant="display">
+          <NumberValue animated value={amount[0]} format={{ style: "currency", currency: "USD" }} />
+        </Typography>
+      </Surface>
+      <Slider aria-label="Amount in dollars" value={amount} onValueChange={change} max={25000} />
+    </Surface>
+  );
+}
+
+function OrdersDemo() {
+  const orders = [247, 253, 239, 268];
+  const [index, update] = React.useState(0);
+  return (
+    <KPI
+      label="Orders"
+      value={orders[index]}
+      change={orders[index] / 227 - 1}
+      note="Compared with last month"
+      action={
+        <Button
+          size="small" mode="ghost" variant="neutral" iconOnly
+          aria-label="Refresh orders" tooltip="Refresh orders"
+          onClick={() => update((i) => (i + 1) % orders.length)}
+        >
+          <RefreshCw />
+        </Button>
+      }
+    />
   );
 }
 
@@ -379,10 +417,15 @@ export const displaySamples = {
     ],
   },
   "Number value": {
-    usage: <NumberValue value={12750.95} format={{ style: "currency", currency: "USD" }} />,
+    wide: true,
+    usage: <CounterDemo />,
     examples: [
+      { label: "Crossing a thousand", content: <NumberStepper label="Count" defaultValue={999} /> },
       { label: "With units", content: <NumberValue prefix="≈ " value={72} suffix=" kg" /> },
-      { label: "French decimal", content: <NumberValue value={1342.8} locale="fr-FR" /> },
+      {
+        label: "French decimal",
+        content: <NumberStepper label="Reading" defaultValue={1342.8} locale="fr-FR" step={0.1} format={{ minimumFractionDigits: 1 }} />,
+      },
       { label: "Compact", content: <NumberValue value={9400000} format={{ notation: "compact" }} /> },
     ],
   },
@@ -396,7 +439,7 @@ export const displaySamples = {
   },
   KPI: {
     wide: true,
-    usage: <KPI {...metrics[0]} note="Compared with last month" />,
+    usage: <OrdersDemo />,
     examples: [
       {
         label: "With detail",

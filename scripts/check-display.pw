@@ -90,7 +90,64 @@ async current => {
     await examples.getByRole("slider").press("Home");
     await examples.locator('[role="progressbar"][aria-valuenow="0"]').waitFor();
     check(await examples.getByRole("progressbar",{name:"Loading"}).getAttribute("aria-valuenow")===null,"Indeterminate progress");
+    await open("components/number-value");
+    const amount=usage.getByRole("slider",{name:"Amount in dollars"});
+    const roll=usage.locator('[data-slot="number-roll"]');
+    const settled=async (root,text)=>{
+      await p.waitForFunction(([el,value])=>
+        el.textContent===value && !el.getAnimations({subtree:true}).length,
+        [await root.elementHandle(),text]);
+    };
+    await settled(roll,"$12,480.00");
+    const changes=await roll.evaluateHandle(el=>{
+      const parts=new Set();
+      el.addEventListener("transitionrun",e=>{
+        if(e.propertyName==="translate") parts.add(e.target.closest("[data-number-part]"));
+      });
+      return parts;
+    });
+    await amount.press("ArrowRight");
+    await settled(roll,"$12,481.00");
+    check(await changes.evaluate(parts=>parts.size===1 && [...parts][0].textContent==="1"),"Only the units digit should roll");
+    await changes.dispose();
+    await amount.press("End");
+    await amount.press("Home");
+    await amount.press("ArrowRight");
+    await settled(roll,"$1.00");
+    check(await roll.evaluate(el=>{
+      const range=document.createRange(), selection=getSelection();
+      range.selectNodeContents(el.parentElement);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const copied=selection.toString();
+      selection.removeAllRanges();
+      return copied==="$1.00" && el.getAttribute("aria-hidden")==="true";
+    }),"Copy one formatted value");
+    const count=examples.getByRole("status",{name:"Count"}).locator('[data-slot="number-roll"]');
+    await button(examples,"Increase Count").click();
+    await settled(count,"1,000");
+    await button(examples,"Decrease Count").click();
+    await settled(count,"999");
+    await button(examples,"Increase Reading").click();
+    await settled(examples.getByRole("status",{name:"Reading"}).locator('[data-slot="number-roll"]'),
+      new Intl.NumberFormat("fr-FR").format(1342.9));
+    await open("components/kpi");
+    await button(usage,"Refresh orders").click();
+    await settled(roll,"253");
     await button(p,"Dark").click();
+    await p.emulateMedia({reducedMotion:"reduce"});
+    await open("components/number-value/native");
+    await amount.press("ArrowLeft");
+    check(await roll.evaluate(el=>!el.getAnimations({subtree:true}).length),"Unexpected motion on reduced setting");
+    await settled(roll,"$12,479.00");
+    await p.emulateMedia({forcedColors:"active"});
+    check(await roll.evaluate(el=>{
+      const track=getComputedStyle(el.closest("[data-topic=usage]").querySelector("[data-slot=slider-track]"));
+      const reading=getComputedStyle(el.nextElementSibling);
+      return track.borderTopStyle==="solid" && parseFloat(track.borderTopWidth)>0 &&
+        getComputedStyle(el).visibility==="hidden" && reading.visibility==="visible" && reading.color!=="rgba(0, 0, 0, 0)";
+    }),"Forced colors need a visible reading and track");
+    await p.emulateMedia({reducedMotion:"no-preference",forcedColors:"none"});
     await open("components/tag-group/native");
     await button(usage,"Product").click();
     check(await button(usage,"Product").getAttribute("aria-pressed")==="true","Chip toggle");

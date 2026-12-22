@@ -42,7 +42,7 @@ export function Finances() {
       <KPIGroup
         label="Budget"
         items={[
-          { label: month + " spending", value: spent, format: money },
+          { id: "spending", label: month + " spending", value: spent, format: money },
           { label: "Budget left", value: 1500 - spent, format: money },
         ]}
       />
@@ -140,7 +140,7 @@ export function Portfolio() {
         }
       >
         <Typography variant="heading">
-          {hidden ? "Balance hidden" : <NumberValue value={total} format={money} />}
+          {hidden ? "Balance hidden" : <NumberValue animated value={total} format={money} />}
         </Typography>
         <Typography variant="label">Hide values</Typography>
         <Switch aria-label="Hide values" checked={hidden} onCheckedChange={conceal} />

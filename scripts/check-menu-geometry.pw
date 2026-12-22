@@ -82,6 +82,26 @@ async current => {
       await p.waitForFunction(()=>document.activeElement?.role==="combobox" || document.activeElement?.getAttribute("role")==="combobox").catch(async()=>{throw Error("Restore focus "+label+" "+await p.evaluate(()=>document.activeElement.outerHTML.slice(0,140)))});
       check(await focused(tr),"Focus did not return to "+label);
     };
+    // A click releases the button too soon to catch a moving popper anchor.
+    // Hold through positioning on both the first and the repeat open.
+    await open("components/kpi");
+    const gap=trigger(side,"Gap");
+    await gap.hover();
+    const anchor=await gap.elementHandle();
+    const start=await anchor.boundingBox();
+    for(const pass of ["first","repeat"]){
+      await p.mouse.down();
+      try {
+        await view.waitFor();
+        await menu.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+        const held=await anchor.boundingBox();
+        check(["x","y","width","height"].every(key=>Math.abs(held[key]-start[key])<.5),
+          pass+" open moved the select trigger "+JSON.stringify({start,held}));
+      } finally { await p.mouse.up(); }
+      await p.keyboard.press("Escape");
+      await menu.waitFor({state:"hidden"});
+      check(await focused(gap),"Gap trigger lost focus");
+    }
     await open("components/all-components");
     for (const section of ["Spacing","Stroke","Radius","Typography"]) {
       const head=side.locator('[data-section="'+section+'"] button[aria-expanded]').first();

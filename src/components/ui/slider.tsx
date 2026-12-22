@@ -19,7 +19,14 @@ function Slider({ className, defaultValue, value, "aria-label": label, trackImag
       className={cn("relative flex h-4 w-full touch-none items-center select-none data-disabled:cursor-not-allowed", className, !props.disabled && defaults)}
       {...props}
     >
-      <SliderPrimitive.Track data-slot="slider-track" style={trackImage ? { backgroundImage: trackImage } : undefined} className="relative h-2 w-full overflow-hidden rounded-full bg-track dark:data-disabled:bg-floating">
+      <SliderPrimitive.Track
+        data-slot="slider-track"
+        style={trackImage ? { backgroundImage: trackImage } : undefined}
+        className={cn(
+          "relative h-2 w-full overflow-hidden rounded-full bg-track dark:data-disabled:bg-floating",
+          clippedBorder, "border-none forced-colors:border-solid forced-colors:border-line",
+        )}
+      >
         {!trackImage && <SliderPrimitive.Range data-slot="slider-fill" className="absolute h-full bg-primary data-disabled:bg-track-strong" />}
       </SliderPrimitive.Track>
       {Array.from({ length: thumbs }, (_, i) => (
