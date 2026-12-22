@@ -1,0 +1,15 @@
+{
+  "kind": "pattern",
+  "children": [
+    { "component": "Surface", "children": [
+      { "component": "Card", "children": [
+        { "component": "CardContent", "children": [
+          { "component": "Surface", "children": [
+            { "component": "Typography" }, { "component": "Badge" },
+            { "component": "Progress" }, { "component": "Button" }
+          ] }
+        ] }
+      ] }
+    ] }
+  ]
+}

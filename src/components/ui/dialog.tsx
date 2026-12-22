@@ -16,7 +16,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn("fixed inset-0 z-50 bg-overlay backdrop-blur-(--ds-material-blur) data-[state=open]:animate-[ds-fade_var(--ds-duration-normal)_ease-out]", className)}
+      className={cn("fixed inset-0 z-50 bg-overlay backdrop-blur-(--ds-material-blur) data-[state=open]:animate-menu-fade-in", className)}
       {...props}
     />
   );

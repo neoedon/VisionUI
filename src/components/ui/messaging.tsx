@@ -16,7 +16,7 @@ import { Button } from "./button";
 import { ButtonGroup, ToggleButton } from "./button-group";
 import { Card, CardHeader, CardContent } from "./card";
 import { CopyButton } from "./copy-button";
-import { type Attachment, ChatAttachment, EmojiReactionButton } from "./composer";
+import { type Attachment, ChatAttachment } from "./composer";
 import { ListView } from "./collections";
 import { Spinner } from "./loading";
 import { Meter } from "./metrics";
@@ -34,11 +34,12 @@ function TextShimmer({ children, active = true }: { children: string; active?: b
     let animation: Animation | undefined;
     const update = () => {
       animation?.cancel();
-      const time = getComputedStyle(el).transitionDuration;
+      // Reuse the loading animation's full cycle. Only the trajectory differs.
+      const time = getComputedStyle(el).animationDuration;
       const duration = parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
       if (!motion.matches && duration > 0) {
         animation = el.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(300%)" }], {
-          duration: duration * 8,
+          duration,
           iterations: Infinity,
         });
       }
@@ -57,7 +58,7 @@ function TextShimmer({ children, active = true }: { children: string; active?: b
         <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
           <span
             ref={band}
-            className="block h-full w-1/3 bg-linear-to-r from-transparent via-surface to-transparent opacity-60 duration-(--ds-duration-normal)"
+            className="block h-full w-1/3 bg-linear-to-r from-transparent via-surface to-transparent opacity-60 motion-safe:animate-pulse"
           />
         </span>
       )}
@@ -271,12 +272,12 @@ function ChatMessageActions({
   onFeedback,
   labels,
   minimal,
-  reaction,
-  retryIcon,
-  replyIcon,
+  retryIcon = <RotateCcw aria-hidden />,
+  replyIcon = <Reply aria-hidden />,
   children,
 }: {
   minimal?: boolean;
+  /** @deprecated Message actions use the standard Like icon. */
   reaction?: string;
   retryIcon?: React.ReactNode;
   replyIcon?: React.ReactNode;
@@ -327,31 +328,43 @@ function ChatMessageActions({
   return (
     <ButtonGroup
       aria-label="Message actions"
-      className={cn(onFeedback && "motion-safe:animate-[ds-fade_var(--ds-duration-enter)_ease-out]", defaults)}
+      className={cn(
+        "w-fit max-w-full gap-(--ds-space-1)",
+        onFeedback && "motion-safe:animate-menu-fade-in",
+        defaults,
+      )}
     >
-      <CopyButton
-        text={text} variant="neutral" mode="ghost" size="small" iconOnly={!!onFeedback} tooltip={onFeedback && "Copy"}
-      />
+      <CopyButton text={text} variant="neutral" mode="ghost" size="small" iconOnly tooltip="Copy" />
       {onFeedback ? ratings.map(({ value, label, Icon }) => (
         <ToggleButton
           key={value}
           iconOnly
           aria-label={label}
-          title={label}
+          tooltip={label}
           pressed={rating === value}
           onPressedChange={(pressed) => rate(pressed ? value : null)}
         >
           <Icon className={rating === value ? "fill-current" : undefined} />
         </ToggleButton>
-      )) : !minimal && <EmojiReactionButton emoji={reaction ?? "👍"} />}
+      )) : !minimal && (
+        <ToggleButton
+          iconOnly
+          aria-label="Like"
+          tooltip={rating === "up" ? "Unlike (1)" : "Like"}
+          pressed={rating === "up"}
+          onPressedChange={(pressed) => rate(pressed ? "up" : null)}
+        >
+          <ThumbsUp aria-hidden className={rating === "up" ? "fill-current" : undefined} />
+        </ToggleButton>
+      )}
       {onReply && (
-        <Button type="button" size="small" variant="neutral" mode="ghost" onClick={onReply}>
-          {replyIcon} Reply
+        <Button type="button" size="small" variant="neutral" mode="ghost" iconOnly aria-label="Reply" tooltip="Reply" onClick={onReply}>
+          {replyIcon}
         </Button>
       )}
       {onRetry && (
-        <Button type="button" size="small" variant="neutral" mode="ghost" onClick={onRetry}>
-          {retryIcon} Retry
+        <Button type="button" size="small" variant="neutral" mode="ghost" iconOnly aria-label="Retry" tooltip="Retry" onClick={onRetry}>
+          {retryIcon}
         </Button>
       )}
       {children}
@@ -496,10 +509,11 @@ function ChatMessage({ author, text, outgoing, files, time, actions, source, sou
       <Surface
         tone={outgoing ? "subtle" : "surface"}
         className={cn(
-          "max-w-full grid-cols-1", outgoing ? "justify-self-end" : "justify-self-start",
+          "max-w-full grid-cols-1",
+          outgoing ? "justify-self-end" : "justify-self-start ring-(length:--ds-stroke) ring-inset ring-line",
           progress && "w-full gap-(--ds-space-2) p-(--ds-space-2)",
           progress && "[&>[data-slot=markdown]]:p-(--ds-space-2)",
-          progress && streaming === undefined && "motion-safe:[&>[data-slot=markdown]]:animate-[ds-fade_var(--ds-duration-enter)_ease-out]",
+          progress && streaming === undefined && "motion-safe:[&>[data-slot=markdown]]:animate-menu-fade-in",
         )}
       >
         {progress && <AgentProgress {...progress} inline />}
@@ -703,6 +717,14 @@ function ChatConversation({
       aria-label={label}
       data-slot="chat-conversation"
       tabIndex={0}
+      onKeyDown={(event) => {
+        // A browser's animated Home scroll can outlive a click on Jump to latest.
+        if (!jumpToLatest || event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== "Home" && event.key !== "End") return;
+        event.preventDefault();
+        const host = event.currentTarget;
+        host.scrollTo({ top: event.key === "Home" ? 0 : host.scrollHeight, behavior: "instant" });
+      }}
       onScroll={(e) => {
         const el = e.currentTarget;
         // Scroll anchoring can fire before ResizeObserver when a hidden pane reopens.
@@ -716,10 +738,12 @@ function ChatConversation({
         }
       }}
       className={cn(
-        "grid max-h-96 min-w-0 grid-cols-1 gap-(--ds-space-4) overflow-y-auto overscroll-contain p-(--ds-space-2)",
+        "grid max-h-96 min-w-0 grid-cols-1 gap-(--ds-space-4) overflow-y-auto overscroll-contain scrollbar-gutter-stable p-(--ds-space-2)",
         threadId &&
           "@container/log min-h-0 max-h-none flex-1 content-start gap-(--ds-space-7) bg-subtle p-(--ds-space-4)",
         defaults,
+        // Overlay scrollbars ignore scrollbar-gutter, even with compact padding.
+        "pe-(--ds-space-5)",
       )}
     >
       {messages.length > 0 && introduction}

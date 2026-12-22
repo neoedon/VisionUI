@@ -230,6 +230,19 @@ async (current) => {
       "Scroll and focus latest",
     );
 
+    await log.evaluate(async el => {
+      for (let frame = 0; frame < 12; frame++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        if (el.scrollHeight - el.scrollTop - el.clientHeight > 1 || document.activeElement !== el)
+          throw Error("Jump to latest lost focus or drifted during the next frames");
+      }
+    });
+    await log.press("Home");
+    await latest.waitFor();
+    await log.press("End");
+    await latest.waitFor({state:"hidden"});
+    check(await focused(log), "End lost focus");
+
     await open("components/split-view");
     await choose(side, "Gap", "--ds-space-4");
     for (const handle of ["Resize list", "Resize stacked panes"]) {

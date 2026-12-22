@@ -1,0 +1,18 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-3",
+    "padding": "--ds-space-4",
+    "borderRadius": "--ds-radius-lg",
+    "fontSize": "--ds-text-body-sm",
+    "color": "--fg-muted",
+    "iconSize": "--ds-icon-field",
+    "duration": "--ds-duration-enter"
+  },
+  "children": [
+    { "component": "Surface", "children": [
+      { "component": "Typography" }, { "component": "Label" },
+      { "component": "Progress" }
+    ] }
+  ]
+}

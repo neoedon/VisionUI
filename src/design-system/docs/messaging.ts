@@ -236,7 +236,7 @@ export const messagingDocs = {
     source: "messaging",
     parts: ["ChatMessageActions"],
     description: "Copy, reply to or rate a message.",
-    anatomy: "Pass onFeedback to show two rating buttons. Select a rating again to clear it.",
+    anatomy: "Hover or focus an icon to see its label. The Like count appears in the tooltip when selected. Pass onFeedback for positive and negative ratings. Select a rating again to clear it.",
     code: `export function ResponseActions({ text, rate }: {
   text: string
   rate: (value: "up" | "down" | null) => void
@@ -245,13 +245,13 @@ export const messagingDocs = {
 }`,
     customize: "Copy the text received so far. If the progress row already offers retry, keep a single retry control there.",
     foundations: ["Spacing", "Radius", "Typography"],
-    related: ["Copy button", "Toggle button", "Emoji reaction button"],
+    related: ["Copy button", "Toggle button", "Chat message"],
     api: [
-      ["minimal", "boolean", "false"],
-      ["reaction", "string", "👍"],
+      ["minimal", "boolean · hide Like", "false"],
       ["feedback", '"up" | "down" | null', "uncontrolled"],
       ["onFeedback", '(value: "up" | "down" | null) => void', "—"],
-      ["retryIcon / replyIcon / children", "ReactNode", "—"],
+      ["replyIcon / retryIcon", "ReactNode", "Reply / RotateCcw"],
+      ["children", "ReactNode", "—"],
       ["text", "string", "—"],
       ["onReply", "() => void", "—"],
       ["labels", "{copy,quote} · compact actions", "—"],

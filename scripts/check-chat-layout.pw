@@ -1,0 +1,58 @@
+async current => {
+  const browser = current.context().browser();
+  const results = [];
+  for (const platform of ["web", "native"]) {
+    const ctx = await browser.newContext({ viewport: { width: 1475, height: 1050 }, reducedMotion: "reduce" });
+    try {
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(15000);
+      const main = page.locator("main");
+      const log = main.getByRole("log");
+      const button = (root, name) => root.getByRole("button", { name, exact: true });
+      await page.goto(new URL("/#pages/chat" + (platform === "native" ? "/native" : ""), current.url()).href, {waitUntil:"domcontentloaded"});
+      if (platform === "web") await button(main,"New conversation").click();
+      const input = main.getByRole("textbox", {name:"Message",exact:true});
+      await input.fill("Schedule a visit " + "滚动条不能挡住右侧文字 ".repeat(50));
+      await input.press("Enter");
+      const outgoing = log.getByRole("article",{name:"You"});
+      const actions = outgoing.getByRole("group",{name:"Message actions"});
+      await button(actions,"Like").click();
+      if ((await button(actions,"Like").getAttribute("aria-pressed")) !== "true") throw Error("Missing pressed state");
+      await button(actions,"Reply").click();
+      if (!(await input.inputValue()).includes("You")) throw Error("Reply failed");
+      const reply = log.getByRole("article",{name:"Guide"}).last();
+      await reply.getByRole("group",{name:"Message actions"}).waitFor();
+      for (const mode of ["Light", "Dark"]) {
+        if (await button(page,mode).isVisible()) await button(page,mode).click();
+        await page.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark,mode === "Dark");
+        await log.evaluate(el => { el.scrollTop=0; });
+        await button(main,"Jump to latest").waitFor();
+        const metrics = await log.evaluate(el => {
+          const cs=getComputedStyle(el);
+          const boundary=el.getBoundingClientRect().left + el.clientLeft + el.clientWidth;
+          const measured=Array.from(el.querySelectorAll("article > *,[aria-label='Message actions']")).map(n=>boundary-n.getBoundingClientRect().right);
+          const bars = Array.from(el.querySelectorAll("[aria-label='Message actions']"));
+          const visibleText = b => {
+            const copy = b.cloneNode(true);
+            copy.querySelectorAll(".sr-only").forEach(node => node.remove());
+            return copy.textContent.trim();
+          };
+          for (const bar of bars) {
+            const controls=Array.from(bar.querySelectorAll("button"));
+            if (!controls.length || controls.some(b => !b.querySelector("svg") || visibleText(b) ||
+              Math.abs(b.offsetWidth-b.offsetHeight)>1 || !b.getAttribute("aria-label"))) throw Error("Message actions must be labeled square icons");
+            if (bar.offsetWidth > controls.reduce((sum,b)=>sum+b.offsetWidth,0)+(controls.length-1)*parseFloat(getComputedStyle(bar).columnGap)+1) throw Error("Action group stretches");
+          }
+          const bubble=el.querySelector("article[aria-label=Guide] > [data-slot=surface]");
+          if (!bubble || !getComputedStyle(bubble).boxShadow.includes("inset")) throw Error("Incoming message lost its boundary");
+          return {right:Math.min(...measured), reserved:parseFloat(cs.paddingInlineEnd), step:parseFloat(cs.getPropertyValue("--ds-space-5")), overflow:el.scrollHeight-el.clientHeight, horizontal:el.scrollWidth-el.clientWidth,bars:bars.length};
+        });
+        if (!(metrics.overflow>0 && metrics.horizontal<=1 && metrics.bars>=2 && metrics.right>=metrics.step-1 && metrics.reserved>=metrics.step)) throw Error("Scrollbar overlaps chat " + JSON.stringify(metrics));
+        await button(main,"Jump to latest").click();
+        await page.waitForFunction(()=>{const el=document.querySelector('[data-slot=chat-conversation]');return el.scrollHeight-el.clientHeight-el.scrollTop<=1});
+        results.push({mode,platform,...metrics});
+      }
+    } finally {await ctx.close();}
+  }
+  return results;
+}

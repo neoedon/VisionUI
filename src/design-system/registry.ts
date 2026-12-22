@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { componentFile, type ComponentSettings } from "@/lib/component-options";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -86,6 +87,10 @@ export function registryItem(config: ThemeConfig, files: { path: string; type: s
       content: JSON.stringify(componentFile(components), null, 2),
     }],
   };
+}
+
+export function registryDigest(files: {path: string; type: string; content: string}[]) {
+  return createHash("sha256").update(JSON.stringify(files)).digest("hex");
 }
 
 /** Source files only change on deploy, so read them once per server process. */

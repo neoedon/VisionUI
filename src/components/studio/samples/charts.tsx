@@ -52,7 +52,7 @@ function Guide({ kind, dual = false }: { kind: "tip" | "marker" | "cross"; dual?
   const [i, move] = React.useState(2);
   const x = 10 + i * 12;
   return (
-    <Surface tone="subtle" className="relative">
+    <Surface tone="subtle">
       <Button type="button" size="small" variant="neutral" mode="outline" onClick={() => move((i + 1) % 7)}>
         Inspect {days[i].label}
       </Button>

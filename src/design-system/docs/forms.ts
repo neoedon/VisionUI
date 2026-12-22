@@ -327,6 +327,7 @@ export const formsDocs = {
       ["value", "string", "—"],
       ["size", "Button size", "small"],
       ["iconOnly", "boolean", "false"],
+      ["tooltip", "string", "—"],
       ["disabled", "boolean", "false"],
     ],
   },

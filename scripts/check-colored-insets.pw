@@ -117,6 +117,18 @@ async (current) => {
                 for (const el of candidates) {
                   if (!(el instanceof HTMLElement) || !el.offsetWidth) continue;
                   const field = el.matches("textarea,input:not([type=hidden])");
+                  if (el.matches("select:not([hidden]),input[list]") && el.getClientRects().length &&
+                      el.getBoundingClientRect().width > 1 && getComputedStyle(el).visibility !== "hidden") {
+                    throw Error("Native dropdown in " + route);
+                  }
+                  if (el.matches("[data-slot=card],[data-slot=item-card],[data-slot=tile],[data-slot=chat-message]")) {
+                    const cs = getComputedStyle(el);
+                    const borders = sides.map(side => [cs["border"+side+"Style"],cs["border"+side+"Color"],cs["border"+side+"Width"]].join(" "));
+                    const width = parseFloat(cs.borderTopWidth);
+                    if (new Set(borders).size !== 1 || (width && (width < 0.5 || width > 1))) {
+                      throw Error("Uneven card on " + route + " " + borders.join(", "));
+                    }
+                  }
                   if (!field && !el.childNodes.length) continue;
                   const s = getComputedStyle(el);
                   const bg = s.backgroundColor;
@@ -128,11 +140,11 @@ async (current) => {
                   const tagged = el.matches(
                     "button,[role=option],[role=radio],[role=tab],[data-slot=badge],[data-slot=avatar],[data-slot=avatar-group-count],[data-slot=chip],[data-slot=trend-chip],[data-slot=status-badge],[data-slot=color-swatch],.bg-selected",
                   );
+                  const neutralPanel = !tagged && r === g && g === b;
                   if (
                     slot === "color-area" ||
                     s.opacity === "0" ||
                     !a ||
-                    (!tagged && r === g && g === b) ||
                     s.visibility === "hidden"
                   )
                     continue;
@@ -159,6 +171,12 @@ async (current) => {
                     if (!box.width || !box.height) return;
                     const y = box.top + (box.height - line) / 2;
                     const d = [y - rect.top, rect.right - box.right, rect.bottom - y - line, box.left - rect.left];
+                    // Compare a scroller's first and last content boxes with its
+                    // scroll extent, independent of which row is currently visible.
+                    if (neutralPanel && s.overflowY === "auto") {
+                      d[0] += el.scrollTop;
+                      d[2] += el.scrollHeight - el.clientHeight - el.scrollTop;
+                    }
                     for (let i = 0; i < 4; i++) space[i] = Math.min(space[i], d[i] - edge[i]);
                   };
                   function walk(node) {
@@ -198,6 +216,12 @@ async (current) => {
                       !node.getClientRects().length
                     )
                       return;
+                    // A meter fill and a map's drawing plane are graphics. Their
+                    // overlaid labels, markers and controls are inspected separately.
+                    if (neutralPanel && (
+                      (el.matches("[role=progressbar]") && !node.hasChildNodes()) ||
+                      (el.matches("[data-slot=map-viewport]") && node.matches("svg[aria-hidden]"))
+                    )) return;
                     const css = getComputedStyle(node);
                     if (node.matches("input:not([type=hidden]),textarea")) {
                       if (node.value || node.placeholder) {
@@ -241,7 +265,10 @@ async (current) => {
                       (css.overflowY === "auto" && node.scrollHeight > node.clientHeight) ||
                       (css.overflowX === "auto" && node.scrollWidth > node.clientWidth)
                     ) {
-                      record(node.getBoundingClientRect());
+                      // A neutral workspace may have full-bleed scrolling panes.
+                      // The pane owns its content clearance. A button or other
+                      // control still measures the entire nested viewport.
+                      if (!neutralPanel) record(node.getBoundingClientRect());
                       return;
                     }
                     for (const child of node.childNodes) walk(child);
@@ -256,6 +283,7 @@ async (current) => {
                     for (const child of el.childNodes) walk(child);
                   }
                   if (!Number.isFinite(space[0])) continue;
+                  if (neutralPanel) checked.neutralPanels = (checked.neutralPanels || 0) + 1;
                   checked[slot] = (checked[slot] || 0) + 1;
                   if (Math.min(...space) < 2) {
                     const key = slot + " " + [...el.classList].filter((c) => c.includes("bg-")).join(" ");
@@ -330,6 +358,7 @@ async (current) => {
       results.some((r) => r.count !== counts.reduce((sum, n) => sum + n, 1) || !r.checked.badge || !r.checked.checkbox)
     )
       throw Error("Incomplete checks for " + (profile || "all profiles"));
+    if (results.some(r => !r.checked.neutralPanels)) throw Error("Missing neutral panel coverage");
     const failures = results.filter((r) => Object.keys(r.problems).length);
     if (failures.length)
       throw Error(

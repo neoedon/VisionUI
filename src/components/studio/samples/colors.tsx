@@ -4,11 +4,10 @@ import * as React from "react";
 import { ColorArea, ColorSlider, type Hsv } from "@/components/ui/color-picker";
 import { ColorSwatch, ColorSwatchPicker } from "@/components/ui/color-swatch";
 import { Description, Fieldset } from "@/components/ui/form";
-import { stateColors } from "@/design-system/tokens";
+import { swatches as palette, initialSwatch } from "../sample-colors";
 import type { Samples } from "../component-samples";
 
 const initial: Hsv = { h: 213, s: 0.75, v: 0.8 };
-const palette = Object.values(stateColors).map((item) => item.base);
 
 function Channels() {
   const [color, set] = React.useState(initial);
@@ -53,13 +52,13 @@ export const colorsSamples = {
     ],
   },
   "Color swatch": {
-    usage: <ColorSwatch label="Information" value={stateColors.info.base} />,
+    usage: <ColorSwatch label="Information" value={initialSwatch("info")} />,
     examples: [
       {
         label: "Decorative preview alongside text",
         content: (
           <Description>
-            <ColorSwatch value={stateColors.success.base} />
+            <ColorSwatch value={initialSwatch("success")} />
             Available
           </Description>
         ),

@@ -23,7 +23,17 @@ function violations(text: string, file = "") {
   for (const [index, line] of text.split("\n").entries()) {
     for (const match of line.matchAll(/--([a-z][\w-]*)/g)) {
       const key = match[1];
-      if (key.startsWith("radix-")) continue;
+      if (key.startsWith("radix-")) {
+        const prefix = line.slice(0, match.index);
+        const geometry =
+          (/^radix-(?:popover|select)-trigger-width$/.test(key) && /(?:^|[\s":])(?:min-)?w-\($/.test(prefix)) ||
+          (/^radix-(?:popover|select)-content-transform-origin$/.test(key) && prefix.endsWith("origin-(")) ||
+          (/^radix-(?:context-menu|dropdown-menu|hover-card|popover|tooltip)-content-available-width$/.test(key) && prefix.endsWith("max-w-(")) ||
+          (/^radix-(?:context-menu|dropdown-menu|hover-card|popover)-content-available-height$/.test(key) && prefix.endsWith("max-h-(")) ||
+          (file === "select.tsx" && key === "radix-select-content-available-height" && prefix.endsWith("max-h-[min(var("));
+        if (!geometry) errors.push((index + 1) + ": unsupported Radix geometry --" + key);
+        continue;
+      }
       const before = line.slice(0, match.index);
       const css = /([\w-]+)\s*:\s*["'`]?\s*var\(\s*$/.exec(before);
       const utility = /([\w-]+?)-(?:\[|\()(?:length:)?(?:var\()?\s*$/.exec(before);
@@ -68,6 +78,9 @@ assert.equal(violations('max-h-[min(var(--radix-select-content-available-height)
 assert.equal(violations('max-h-[min(var(--radix-select-content-available-height),var(--ds-secondary-nav-max-width))]', "select.tsx").length, 1);
 assert.equal(violations('inset-x-(--ds-radius-md)', "dialog.tsx").length, 1);
 
+assert.equal(violations('className="rounded-(--radix-select-trigger-width)"').length, 1);
+assert.equal(violations('className="w-(--radix-unknown)"').length, 1);
+assert.equal(violations('className="w-(--radix-select-trigger-width)"').length, 0);
 const errors = [];
 for (const file of readdirSync("src/components/ui", { recursive: true }).filter((name) => /\.(?:tsx?|css)$/.test(name))) {
   for (const error of violations(readFileSync("src/components/ui/" + file, "utf8"), file)) errors.push(file + ":" + error);

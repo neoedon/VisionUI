@@ -2,10 +2,12 @@
   "kind": "component",
   "tokens": {
     "color": "--fg-muted",
+    "borderColor": "--line",
+    "borderWidth": "--ds-stroke",
     "iconSize": "--ds-icon-size",
     "iconStroke": "--ds-icon-stroke",
     "padding": "--ds-space-5",
-    "gap": "--ds-space-2",
+    "gap": "--ds-space-1",
     "duration": "--ds-duration-enter"
   },
   "children": [

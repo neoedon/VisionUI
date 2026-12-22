@@ -11,7 +11,7 @@ import { KPIGroup, Meter } from "@/components/ui/metrics";
 import { AlertDialog, Drawer, ToastProvider, useToast } from "@/components/ui/overlays";
 import { ActionBar, Timeline } from "@/components/ui/surface";
 import { DataGrid, Table, type Column } from "@/components/ui/table";
-import { stateColors } from "@/design-system/tokens";
+import { swatches as palette, initialSwatch } from "./sample-colors";
 
 export const phases = ["New", "Trial", "Customer"].map((label) => ({ value: label, label }));
 type Contact = { name: string; email: string; stage: string; score: number; active: boolean; color: string };
@@ -30,7 +30,7 @@ export const contacts: Contact[] = [
   stage: phases[i % 3].value,
   score: [67, 81, 92, 32, 64, 89, 48, 74][i],
   active: i !== 3,
-  color: Object.values(stateColors)[i % 6].base,
+  color: palette[i % palette.length],
 }));
 export const simpleColumns: Column<Contact>[] = [
   { key: "name", header: "Contact", cell: (r) => r.name, sortValue: (r) => r.name },
@@ -49,7 +49,7 @@ export function Contacts({ page = false }: { page?: boolean }) {
     const name = String(data.get("name")).trim(),
       email = String(data.get("email")).trim().toLowerCase();
     if (!name || !email || rows.some((row) => row.email === email)) return;
-    set([{ name, email, stage: "New", score: 0, active: true, color: stateColors.info.base }, ...rows]);
+    set([{ name, email, stage: "New", score: 0, active: true, color: initialSwatch("info") }, ...rows]);
     show(false);
     notice.show({ status: "success", title: "Added " + name });
   }

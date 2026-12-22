@@ -5,12 +5,12 @@ import { cn, surfaceClasses } from "@/lib/utils";
 import { Divider } from "./misc";
 import { useComponentClass } from "./component-defaults";
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+function Card({ className, media, ...props }: React.ComponentProps<"div"> & { media?: boolean }) {
   const defaults = useComponentClass("Card");
   return (
     <div
       data-slot="card"
-      className={surfaceClasses("rounded-2xl bg-surface shadow-sm", defaults, className)}
+      className={surfaceClasses("min-w-0 rounded-2xl bg-surface shadow-sm", defaults, cn(media && "overflow-hidden", className))}
       {...props}
     />
   );

@@ -397,7 +397,7 @@ function PanelLayout({
   const right = sidebarSide === "right";
   const fixed = sidebarCollapsible === "none";
   const compact = !fixed && !open && sidebarCollapsible === "compact";
-  const scroll = panels.scrollMode === "content" && "max-h-[60dvh] overflow-auto overscroll-contain";
+  const scroll = panels.scrollMode === "content" && "max-h-96 overflow-auto overscroll-contain";
   const nav = sidebar && (open || fixed || compact) && (
     <NavigationContext.Provider value={{ compact }}>
       {sidebarVariant === "floating" ? <Surface tone="floating">{sidebar}</Surface> : sidebar}
@@ -974,7 +974,7 @@ function WorkspacePanes({
                     {w.heading}
                   </div>
                   {w.actions && (
-                    <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-1) [&_button[aria-pressed=true]]:bg-selected @max-3xl/thread:[&_button>span]:sr-only">
+                    <div className="flex min-w-0 flex-wrap items-center gap-(--ds-space-1) @max-3xl/thread:[&_button>span]:sr-only">
                       {w.actions}
                     </div>
                   )}

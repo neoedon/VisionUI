@@ -7,9 +7,9 @@ import { RadioIndicator } from "./radio";
 import { useComponentClass } from "./component-defaults";
 
 /** A single-choice group of tiles. Selection stays visible even at zero field stroke. */
-function TileGroup({ className, ...props }: React.ComponentProps<typeof RadioPrimitive.Root>) {
+function TileGroup({ className, columns, ...props }: React.ComponentProps<typeof RadioPrimitive.Root> & { columns?: "pair" | "comparison" }) {
   const defaults = useComponentClass("Tile group");
-  return <RadioPrimitive.Root data-slot="tile-group" className={cn("grid gap-2", className, defaults)} {...props} />;
+  return <RadioPrimitive.Root data-slot="tile-group" className={cn("grid gap-2", columns === "pair" && "grid-cols-2", columns === "comparison" && "@md/stage:grid-cols-3", className, defaults)} {...props} />;
 }
 
 function Tile({ className, layout, children, ...props }: React.ComponentProps<typeof RadioPrimitive.Item> & {

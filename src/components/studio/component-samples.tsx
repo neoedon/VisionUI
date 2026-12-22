@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Calendar, Download, Info, LayoutGrid, List, Lock, Mail, Plus, Settings, Share2, Trash2, User } from "lucide-react";
+import { Surface, Typography } from "@/components/ui/surface";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
@@ -25,7 +26,7 @@ import { SegmentedList, SegmentedTrigger, TabList, TabTrigger, Tabs, TabsContent
 import { Tile, TileGroup } from "@/components/ui/tile-group";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { ComponentName } from "@/design-system/component-docs";
-import { primaryFor, semanticTokens } from "@/design-system/tokens";
+import { sampleColor } from "./sample-colors";
 import { formsSamples } from "./samples/forms";
 import { colorsSamples } from "./samples/colors";
 import { menusSamples } from "./samples/menus";
@@ -43,11 +44,11 @@ import { BrandAvatar } from "./brand-image";
 import { useTheme } from "./theme-provider";
 
 function Stack({ children }: { children: React.ReactNode }) {
-  return <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-3)">{children}</div>;
+  return <Surface flow="stack">{children}</Surface>;
 }
 
 function Row({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-(--ds-space-3)">{children}</div>;
+  return <Surface flow="row">{children}</Surface>;
 }
 
 function ButtonModes({ flat = false }: { flat?: boolean }) {
@@ -55,9 +56,9 @@ function ButtonModes({ flat = false }: { flat?: boolean }) {
     <Stack>
       {(["primary", "neutral", "danger"] as const).map((variant) => (
         <Row key={variant}>
-          <span className="text-ui-xs text-fg-muted capitalize">{variant}</span>
+          <Typography variant="overline" as="span">{variant[0].toUpperCase() + variant.slice(1)}</Typography>
           {(["solid", "outline", "soft", "ghost"] as const).map((mode) => (
-            <Button key={mode} variant={variant} mode={mode} size="small" flat={flat} className="capitalize">
+            <Button key={mode} variant={variant} mode={mode} size="small" flat={flat}>
               {variant === "danger" ? <Trash2 /> : <Plus />}{mode}
             </Button>
           ))}
@@ -76,13 +77,13 @@ function RoleSelect({ small = false }: { small?: boolean }) {
   const id = React.useId();
   const options = small ? ["Workspace administrator", "Project contributor", "Read-only guest"] : ["Owner", "Admin", "Editor", "Viewer"];
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-2)">
+    <Surface flow="field">
       <Label htmlFor={id}>{small ? "Workspace role" : "Role"}</Label>
       <Select defaultValue={small ? options[0] : "Editor"}>
         <SelectTrigger id={id} size={small ? "small" : "medium"}><User /><SelectValue /></SelectTrigger>
         <SelectContent>{options.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
       </Select>
-    </div>
+    </Surface>
   );
 }
 
@@ -92,11 +93,11 @@ function Toggle({ label, small, mixed, disabled, checked, toggle }: {
   const id = React.useId();
   const [state, setState] = React.useState<boolean | "indeterminate">(mixed ? "indeterminate" : !!checked);
   return (
-    <div className="flex items-center gap-(--ds-space-2)">
+    <Surface flow="inline">
       {toggle ? <Switch id={id} size={small ? "sm" : "default"} defaultChecked={checked} disabled={disabled} />
         : <Checkbox id={id} checked={state} onCheckedChange={setState} disabled={disabled} />}
-      <Label htmlFor={id} className={disabled ? "text-fg-disabled" : undefined}>{label}</Label>
-    </div>
+      <Label htmlFor={id} disabled={disabled}>{label}</Label>
+    </Surface>
   );
 }
 
@@ -106,10 +107,10 @@ function RadioOptions({ plans = false }: { plans?: boolean }) {
   return (
     <RadioGroup aria-label={plans ? "Plan" : "Billing"} defaultValue={options[0]}>
       {options.map((name, index) => (
-        <div key={name} className="flex items-center gap-(--ds-space-2)">
+        <Surface key={name} flow="inline">
           <RadioItem id={id + index} value={name} disabled={plans && index === 2} />
           <Label htmlFor={id + index}>{name}</Label>
-        </div>
+        </Surface>
       ))}
     </RadioGroup>
   );
@@ -119,7 +120,7 @@ function SliderDemo({ range = false }: { range?: boolean }) {
   const [values, setValues] = React.useState(range ? [20, 80] : [60]);
   const label = range ? "Price range" : "Volume";
   return <Stack>
-    <div className="flex justify-between gap-(--ds-space-2)"><Label asChild><span>{label}</span></Label><output className="tabular-nums text-fg-muted">{range ? "$" + values.join(" – $") : values[0] + "%"}</output></div>
+    <Surface flow="split"><Label textOnly>{label}</Label><Typography variant="muted" as="output">{range ? "$" + values.join(" – $") : values[0] + "%"}</Typography></Surface>
     <Slider aria-label={label} value={values} min={0} max={100} step={5} onValueChange={setValues} />
   </Stack>;
 }
@@ -130,11 +131,11 @@ function ProjectTabs({ manual = false }: { manual?: boolean }) {
     : [["Overview", "Project overview"], ["Members", "Avery Lee, Morgan Kim and three others"]];
   return (
     <Tabs defaultValue={panels[0][0]} activationMode={manual ? "manual" : "automatic"}>
-      <TabList aria-label={manual ? "Workspace" : "Project"} className="flex-wrap">
+      <TabList aria-label={manual ? "Workspace" : "Project"}>
         {panels.map(([name]) => <TabTrigger key={name} value={name} disabled={manual && name === "Trash"}>{name}</TabTrigger>)}
       </TabList>
       {panels.map(([name, content]) => (
-        <TabsContent key={name} value={name} className="pt-(--ds-space-4) text-body-sm text-fg-muted">{content}</TabsContent>
+        <TabsContent key={name} value={name}><Typography variant="muted">{content}</Typography></TabsContent>
       ))}
     </Tabs>
   );
@@ -172,7 +173,7 @@ function DialogDemo({ confirm = false }: { confirm?: boolean }) {
       {confirm ? <Button variant="danger" mode="outline"><Trash2 /> Delete project</Button> : <Button variant="neutral" mode="outline">View details</Button>}
     </DialogTrigger>
     <DialogContent>
-      <DialogHeader title={confirm ? "Delete project?" : "Team plan"} description={confirm ? <>Type <bdi className="wrap-anywhere">{brandName}</bdi> to confirm this demo action.</> : "Subscription details"} />
+      <DialogHeader title={confirm ? "Delete project?" : "Team plan"} description={confirm ? <>Type <Typography variant="label" as="bdi">{brandName}</Typography> to confirm this demo action.</> : "Subscription details"} />
       <DialogBody>{confirm ? <Stack><Label htmlFor={id}>Project name</Label><Input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder={brandName} /></Stack> : "12 active members"}</DialogBody>
       <DialogFooter>
         {confirm && <DialogClose asChild><Button variant="neutral" mode="outline" size="small">Cancel</Button></DialogClose>}
@@ -193,7 +194,7 @@ function DismissibleAlert() {
 function LocalColor({ field = false, alternative = false }: { field?: boolean; alternative?: boolean }) {
   const { config } = useTheme();
   const [draft, setDraft] = React.useState<string>();
-  const value = draft ?? (alternative ? semanticTokens(config, config.mode).info : primaryFor(config, config.mode));
+  const value = draft ?? sampleColor(config, alternative);
   if (field) return <ColorField aria-label={alternative ? "Secondary sample" : "Accent"} value={value} onChange={setDraft} />;
   return <ColorPicker value={value} onChange={setDraft} />;
 }
@@ -214,7 +215,7 @@ function CompanyLabel() {
 
 function Storage({ value, status }: { value: number; status?: React.ComponentProps<typeof Progress>["status"] }) {
   return <Stack>
-    <div className="flex justify-between gap-(--ds-space-2)"><Label asChild><span>Storage used</span></Label><span>{value}%</span></div>
+    <Surface flow="split"><Label textOnly>Storage used</Label><Typography variant="value" as="span">{value}%</Typography></Surface>
     <Progress aria-label="Storage used" value={value} status={status} />
   </Stack>;
 }
@@ -249,7 +250,7 @@ export const componentSamples: Record<ComponentName, Samples> = {
       { label: "Flat treatment", content: <ButtonModes flat /> },
       { label: "Sizes and states", content: <Row><Button>Medium</Button><Button size="small">Small</Button><Button size="xsmall">X-small</Button>
         <Button size="xxsmall">2X-small</Button><Button variant="neutral" mode="outline" iconOnly aria-label="Settings"><Settings /></Button><Button disabled>Disabled</Button></Row> },
-      { label: "On canvas", content: <div className="rounded-lg bg-canvas p-(--ds-space-3)"><Row><Button variant="neutral" mode="raised" size="small"><Plus /> Raised</Button><Button variant="neutral" mode="outline" size="small"><Plus /> Outline</Button></Row></div> },
+      { label: "On canvas", content: <Surface tone="canvas"><Row><Button variant="neutral" mode="raised" size="small"><Plus /> Raised</Button><Button variant="neutral" mode="outline" size="small"><Plus /> Outline</Button></Row></Surface> },
     ],
   },
   Input: {
@@ -290,12 +291,12 @@ export const componentSamples: Record<ComponentName, Samples> = {
     wide: true, usage: <SliderDemo />, examples: [{ label: "Two handles", content: <SliderDemo range /> }, { label: "Disabled", content: <Slider aria-label="Disabled volume" defaultValue={[40]} disabled /> }],
   },
   "Tile group": {
-    wide: true, usage: <TileGroup defaultValue="pro" aria-label="Plan" className="grid-cols-2">
+    wide: true, usage: <TileGroup defaultValue="pro" aria-label="Plan" columns="pair">
       <Tile value="starter">Starter</Tile><Tile value="pro">Pro</Tile>
     </TileGroup>,
-    examples: [{ label: "Plan comparison", content: <TileGroup defaultValue="Pro" aria-label="Subscription" className="@md/stage:grid-cols-3">
+    examples: [{ label: "Plan comparison", content: <TileGroup defaultValue="Pro" aria-label="Subscription" columns="comparison">
       {["Starter", "Pro", "Team"].map((n, i) => <Tile key={n} value={n}>
-        <span className="text-ui-sm">{n}</span><span className="text-body-xs text-fg-muted">{["$0", "$24", "$64"][i]} / month</span>
+        <Typography variant="label" as="span">{n}</Typography><Typography variant="caption" as="span">{["$0", "$24", "$64"][i]} / month</Typography>
       </Tile>)}
     </TileGroup> }],
   },
@@ -325,14 +326,14 @@ export const componentSamples: Record<ComponentName, Samples> = {
   },
   Separator: {
     wide: true, usage: <Stack>Account<Separator decorative={false} />Preferences</Stack>,
-    examples: [{ label: "Vertical", content: <div className="flex h-(--ds-size-control) items-center gap-(--ds-space-3)">Draft<Separator orientation="vertical" />Published</div> }],
+    examples: [{ label: "Vertical", content: <Surface flow="row">Draft<Separator orientation="vertical" />Published</Surface> }],
   },
   Badge: {
     usage: <Badge status="success" variant="tint">Published</Badge>,
     examples: (["tint", "soft", "solid", "outline"] as const).map((variant) => ({
       label: variant[0].toUpperCase() + variant.slice(1),
       content: <Row>{(["neutral", "primary", "success", "warning", "danger", "info", "highlight", "caution"] as const).map((status) =>
-        <Badge key={status} variant={variant} status={status} className="capitalize">{status}</Badge>)}</Row>,
+        <Badge key={status} variant={variant} status={status}>{status[0].toUpperCase() + status.slice(1)}</Badge>)}</Row>,
     })),
   },
   "Status badge": {
@@ -371,9 +372,9 @@ export const componentSamples: Record<ComponentName, Samples> = {
     usage: <Kbd>⌘K</Kbd>, examples: [{ label: "Key sequence", content: <Row><Kbd>⌘</Kbd><Kbd>Shift</Kbd><Kbd>P</Kbd></Row> }],
   },
   "Image placeholder": {
-    wide: true, usage: <ImagePlaceholder gradient="first-light" className="aspect-video rounded-lg" />,
-    examples: [{ label: "Day, sunset and night", content: <div className="grid grid-cols-3 gap-(--ds-space-3)">{(["coastal", "dusk", "midnight"] as const).map((id) =>
-      <ImagePlaceholder key={id} gradient={id} className="aspect-square rounded-lg" />)}</div> }],
+    wide: true, usage: <ImagePlaceholder gradient="first-light" frame="preview" />,
+    examples: [{ label: "Day, sunset and night", content: <Surface flow="triple">{(["coastal", "dusk", "midnight"] as const).map((id) =>
+      <ImagePlaceholder key={id} gradient={id} frame="square" />)}</Surface> }],
   },
   "Color field": {
     wide: true, usage: <LocalColor field />, examples: [{ label: "Another starting color", content: <LocalColor field alternative /> }],

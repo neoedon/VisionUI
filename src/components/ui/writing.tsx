@@ -90,13 +90,13 @@ const StreamText = React.memo(function StreamText({ text, active, tail }: { text
   return (
     <>
       {seen.runs.map((run, index) => (
-        <span key={index} className={active ? "relative motion-safe:animate-[ds-fade_var(--ds-duration-enter)_ease-out]" : undefined}>
+        <span key={index} className={active ? "relative motion-safe:animate-menu-fade-in" : undefined}>
           {run}
           {active && tail && index === seen.runs.length - 1 && (
             <span
               aria-hidden
               data-slot="stream-cursor"
-              className="pointer-events-none absolute bottom-0 inline-block max-w-max select-none motion-reduce:hidden motion-safe:transition-transform motion-safe:duration-(--ds-duration-enter) motion-safe:ease-out motion-safe:starting:-translate-x-full rtl:motion-safe:starting:translate-x-full"
+              className="pointer-events-none absolute bottom-0 inline-block max-w-max select-none motion-reduce:hidden motion-safe:transition-transform motion-safe:duration-(--ds-duration-enter) motion-safe:ease-tactile motion-safe:starting:-translate-x-full rtl:motion-safe:starting:translate-x-full"
             >
               <CircleSmall className="size-(--ds-icon-size) fill-current text-fg-muted [stroke-width:var(--ds-icon-stroke)]" />
             </span>

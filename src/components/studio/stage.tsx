@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Icon, type LucideIconData } from "lucide-react";
 import { type Entry, type Scope } from "@/design-system/catalog";
+import { Surface } from "@/components/ui/surface";
 import { Library } from "@/components/foundations/library";
 import { LivePreview } from "@/components/foundations/preview";
 import { cn } from "@/lib/utils";
@@ -32,10 +33,10 @@ function Overview({ item }: { item: string }) {
   if (item === "Radius & elevation") return <Shape />;
   return (
     <DocSection id="overview" title="Overview">
-      <div className="grid min-w-0 grid-cols-1 items-start gap-(--ds-space-4) @2xl/stage:grid-cols-2">
-        <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-4)"><LivePreview /><RevenueCard /><StorageCard /></div>
-        <div className="grid min-w-0 grid-cols-1 gap-(--ds-space-4)"><MusicCard /><RecorderCard /><DeliveryCard /></div>
-      </div>
+      <Surface flow="columns">
+        <Surface flow="section"><LivePreview /><RevenueCard /><StorageCard /></Surface>
+        <Surface flow="section"><MusicCard /><RecorderCard /><DeliveryCard /></Surface>
+      </Surface>
     </DocSection>
   );
 }
@@ -49,14 +50,14 @@ function PatternSamples({ view }: { view: View }) {
   if (item === "All patterns" || item === "Forms & teams") return <Patterns view={view} />;
   return (
     <DocSection id="patterns" title={item} view={view}>
-      <div className="grid grid-cols-1 items-start gap-(--ds-space-4) @2xl/stage:grid-cols-2">
+      <Surface flow="columns">
         {item === "Data & charts" && <><RevenueCard /><AnalyticsCard /></>}
         {item === "Media" && <><MusicCard /><RecorderCard /></>}
         {item === "Booking" && <Scheduling />}
         {item === "Access request" && <AccessRequest />}
         {item === "Commerce" && <><PlanPickerCard /><MarketCard /></>}
         {item === "Travel" && <><FlightCard /><DeliveryCard /></>}
-      </div>
+      </Surface>
     </DocSection>
   );
 }
@@ -82,9 +83,9 @@ function Content({ view, navigate, entries }: { view: View; navigate: Navigate; 
     );
     return (
       <DocSection id="pages" title={item} view={view}>
-        <div className="grid grid-cols-1 items-start gap-(--ds-space-4) @3xl/stage:grid-cols-2">
+        <Surface flow="panels">
           {item === "Schedule" ? <Scheduling showAgenda /> : item === "Profile" ? <ProfileSample /> : <NotificationsSample />}
-        </div>
+        </Surface>
       </DocSection>
     );
   }

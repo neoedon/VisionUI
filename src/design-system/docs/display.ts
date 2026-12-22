@@ -109,7 +109,8 @@ export const displayDocs = {
     foundations: ["Spacing", "Typography", "Radius"],
     related: ["Card", "Typography", "Empty state"],
     api: [
-      ["tone", "surface | subtle | raised | floating", "surface"],
+      ["flow", "stack | section | group | field | detail | trailing | summary | inline | row | split | setting | pair | triple | metrics | columns | panels | workspace | gallery", "—"],
+      ["tone", "surface | subtle | raised | floating | canvas", "surface"],
       ["children", "ReactNode", "—"],
     ],
   },
@@ -123,8 +124,8 @@ export const displayDocs = {
     foundations: ["Typography", "Color"],
     related: ["Label", "Description", "Surface"],
     api: [
-      ["as", "h1 | h2 | h3 | h4 | p | span | code", "—"],
-      ["variant", "title | heading | body | caption | code | label", "body"],
+      ["as", "h1 | h2 | h3 | h4 | p | span | code | bdi | output", "—"],
+      ["variant", "title | heading | body | caption | code | label | metric | muted | value | overline | note | subtitle | display", "body"],
       ["children", "ReactNode", "—"],
     ],
   },

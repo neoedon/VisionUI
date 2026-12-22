@@ -41,17 +41,18 @@ function Avatar({
   size,
   color,
   src,
+  mark,
   alt,
   children,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Root> &
-  Omit<VariantProps<typeof avatarVariants>, "size"> & { size?: VariantProps<typeof avatarVariants>["size"] | keyof typeof stockSizes; src?: string; alt?: string }) {
+  Omit<VariantProps<typeof avatarVariants>, "size"> & { size?: VariantProps<typeof avatarVariants>["size"] | keyof typeof stockSizes; src?: string; mark?: boolean; alt?: string }) {
   const defaults = useComponentClass("Avatar");
   const group = React.useContext(AvatarGroupDefaults);
   const resolvedSize = size && size in stockSizes ? stockSizes[size as keyof typeof stockSizes] : (size as VariantProps<typeof avatarVariants>["size"]);
   return (
-    <AvatarPrimitive.Root data-slot="avatar" className={cn(avatarVariants({ size: resolvedSize, color }), className, defaults, group)} {...props}>
-      {src && <AvatarImage src={src} alt={alt} />}
+    <AvatarPrimitive.Root data-slot="avatar" className={cn(avatarVariants({ size: resolvedSize, color }), mark && "rounded-lg", className, defaults, group)} {...props}>
+      {src && <AvatarImage src={src} alt={alt} className={mark ? "object-contain" : undefined} />}
       {isComposed(children) ? children : <AvatarFallback>{children}</AvatarFallback>}
     </AvatarPrimitive.Root>
   );

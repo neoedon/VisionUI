@@ -5,12 +5,23 @@ import { Label as LabelPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
 
-function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
+function Label({
+  className,
+  disabled,
+  textOnly,
+  ...props
+}: React.ComponentProps<typeof LabelPrimitive.Root> & { disabled?: boolean; textOnly?: boolean }) {
   const defaults = useComponentClass("Label");
+  const Root = textOnly ? "span" : LabelPrimitive.Root;
   return (
-    <LabelPrimitive.Root
+    <Root
       data-slot="label"
-      className={cn("inline-flex items-center gap-(--ds-space-2) text-ui-sm text-fg", className, defaults)}
+      className={cn(
+        "inline-flex items-center gap-(--ds-space-2) text-ui-sm text-fg",
+        disabled && "text-fg-disabled",
+        className,
+        defaults,
+      )}
       {...props}
     />
   );

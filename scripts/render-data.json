@@ -1,0 +1,114 @@
+{
+  "app/marketing/compositions.tsx#Canvas": [
+    "{ width: stage, height: stage, zoom: SIZE / stage }"
+  ],
+  "app/marketing/compositions.tsx#Split": [
+    "dark ? { clipPath: \"inset(0 0 0 50%)\" } : undefined"
+  ],
+  "components/foundations/controls.tsx#ColorSettings": [
+    "{ background: ramp[k] }"
+  ],
+  "components/foundations/controls.tsx#ShapeSettings": [
+    "{ borderRadius: r }"
+  ],
+  "components/foundations/variables.tsx#Palette": [
+    "{ background: colors[key] }",
+    "{ background: colors[key + \"-\" + suffix] }"
+  ],
+  "components/foundations/variables.tsx#Value": [
+    "{ borderRadius: value }",
+    "{ boxShadow: value }",
+    "{ width: value }"
+  ],
+  "components/studio/customizer.tsx#Customizer": [
+    "{ background: s[500] }",
+    "{ borderTopLeftRadius: r }",
+    "{ gap: d.unit / 2 }"
+  ],
+  "components/studio/customizer.tsx#ShadowControls": [
+    "{ background: themeTokens[\"canvas\"] }",
+    "{ background: themeTokens[\"surface\"], color: themeTokens[\"fg-subtle\"], boxShadow: themeTokens[`ds-shadow-${p.k === 1 ? \"sm\" : \"md\"}`] ?? shadowValue(config, config.mode, p.k) }"
+  ],
+  "components/studio/foundations.tsx#Colors": [
+    "{ background: hex }",
+    "{ background: t[v] }"
+  ],
+  "components/studio/foundations.tsx#Shape": [
+    "{ borderRadius: v }"
+  ],
+  "components/studio/foundations.tsx#Spacing": [
+    "{ width: s * unit }"
+  ],
+  "components/studio/preview-background.tsx#Paint": [
+    "{ backgroundColor: colors.surface, backgroundImage: image }"
+  ],
+  "components/ui/agenda.tsx#AgendaSlots": [
+    "{ gridTemplateRows: \"repeat(\" + (slots.length + 1) + \",auto)\" }",
+    "{ gridRow: \"1 / -1\" }"
+  ],
+  "components/ui/audio.tsx#Waveform": [
+    "{ height: 100 * v + \"%\" }"
+  ],
+  "components/ui/charts.tsx#ChartIndicator": [
+    "{ left: x + \"%\", top: y + \"%\" }"
+  ],
+  "components/ui/charts.tsx#ChartCrosshair": [
+    "{ left: x + \"%\" }",
+    "{ top: y + \"%\" }"
+  ],
+  "components/ui/charts.tsx#ChartTooltip": [
+    "{ left: x + \"%\", top: y + \"%\" }"
+  ],
+  "components/ui/charts.tsx#Plot": [
+    "{ top: Math.min(y(origin), y(origin + amount)) + \"%\", height: Math.abs(y(origin + amount) - y(origin)) + \"%\", }",
+    "{ gridTemplateColumns: \"repeat(\" + (bars ? n : 3) + \", minmax(0,1fr))\" }"
+  ],
+  "components/ui/charts.tsx#StackedMeter": [
+    "{ width: (100 * d.value) / total + \"%\" }"
+  ],
+  "components/ui/color-picker.tsx#ColorArea": [
+    "{ backgroundColor: hueColor, backgroundImage: saturationValuePlane, }",
+    "{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`,translate:`${-hsv.s*100}% ${-(1-hsv.v)*100}%`, backgroundColor: hsvToHex(hsv) }"
+  ],
+  "components/ui/color-swatch.tsx#ColorSwatch": [
+    "{ backgroundColor: value, backgroundImage: image }"
+  ],
+  "components/ui/image-placeholder.tsx#ImagePlaceholder": [
+    "{ backgroundImage: gradientCss(gradient) }"
+  ],
+  "components/ui/layout.tsx#Resizable": [
+    "workspace && !workspace.solo ? { gridTemplateColumns: ratio + \"fr auto \" + (100 - ratio) + \"fr\" } : undefined",
+    "workspace ? undefined : { flexGrow: ratio, flexBasis: 0 }",
+    "workspace ? undefined : { flexGrow: 100 - ratio, flexBasis: 0 }"
+  ],
+  "components/ui/list-box.tsx#Options": [
+    "{ height: before }",
+    "{ height: after }"
+  ],
+  "components/ui/map.tsx#MapView": [
+    "{ left: x, top: y }"
+  ],
+  "components/ui/misc.tsx#Progress": [
+    "{ width: `${percent}%` }",
+    "{ width: `${percent}%` }"
+  ],
+  "components/ui/slider.tsx#Slider": [
+    "trackImage ? { backgroundImage: trackImage } : undefined"
+  ],
+  "components/ui/table.tsx#Table": [
+    "{ ...pin(col), minWidth: widths[col.key], width: widths[col.key] }",
+    "{ height: before }",
+    "pin(col)",
+    "{ height: after }"
+  ],
+  "components/ui/tags.tsx#Rating": [
+    "{ clipPath: \"inset(0 \" + (1 - fill) * 100 + \"% 0 0)\" }"
+  ],
+  "components/ui/touch.tsx#HoloCard": [
+    "active ? { transform: \"rotateX(\" + (0.5 - active.y) * 12 + \"deg) rotateY(\" + (active.x - 0.5) * 12 + \"deg)\" } : undefined",
+    "{ left: active.x * 100 + \"%\", top: active.y * 100 + \"%\" }"
+  ],
+  "components/ui/touch.tsx#SwipeableRow": [
+    "pending ? { maxWidth: Math.min(1, Math.abs(drag)) * 100 + \"%\" } : undefined"
+  ]
+}

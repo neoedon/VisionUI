@@ -53,7 +53,7 @@ export function SampleAudio({ single = false, cover = false, voice = false }: { 
         title: voice ? "Voice note" : r.title,
         ...loop([...r.notes], voice),
         artist: voice ? undefined : "Studio demo · Synthesized locally",
-        cover: cover ? <ImagePlaceholder gradient={r.gradient} className="aspect-[4/3] rounded-xl" /> : undefined,
+        cover: cover ? <ImagePlaceholder gradient={r.gradient} frame="cover" /> : undefined,
       }));
       load(playlist);
     });

@@ -69,8 +69,13 @@ async (current) => {
     await shot(preview, "citation");
     await p.keyboard.press("Escape");
     await preview.waitFor({ state: "hidden" });
+    // Finish the pointer path before exercising keyboard focus. A pointer
+    // leave caused by the resize can otherwise cancel the focus delay.
+    await p.mouse.move(1, 1);
     await p.setViewportSize({ width: 390, height: 844 });
+    await link.scrollIntoViewIfNeeded();
     await link.focus();
+    check(await link.evaluate(el => el === document.activeElement), "Narrow citation focus");
     await preview.waitFor();
     check(
       await preview.evaluate((el) => {

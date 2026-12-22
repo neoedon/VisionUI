@@ -53,7 +53,7 @@ function TabList({ className, ...props }: React.ComponentProps<typeof TabsPrimit
   return (
     <TabsPrimitive.List
       data-slot="tab-list"
-      className={cn("flex items-center gap-6 border-b border-line", className, defaults)}
+      className={cn("flex flex-wrap items-center gap-6 border-b border-line", className, defaults)}
       {...props}
     />
   );

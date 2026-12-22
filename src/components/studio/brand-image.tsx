@@ -8,7 +8,7 @@ import { useTheme } from "./theme-provider";
 
 export function BrandAvatar() {
   const { mark, brandName } = useTheme();
-  return <Avatar src={mark} alt={brandName} className="rounded-lg [&>img]:object-contain">{Array.from(brandName)[0]}</Avatar>;
+  return <Avatar src={mark} alt={brandName} mark>{Array.from(brandName)[0]}</Avatar>;
 }
 
 // Round the actual image, including wide and tall marks, inside its square slot.

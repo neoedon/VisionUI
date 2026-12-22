@@ -111,14 +111,18 @@ pnpm dev       # http://localhost:3000
 Other commands:
 
 ```bash
-pnpm lint      # eslint, plus the 4px spacing-grid and token checks
+pnpm lint      # ESLint, spacing, tokens, generated artifacts and design checks
+pnpm check:design   # JSX, copied samples, plans, renderer contracts and negative tests
+pnpm check:release  # complete static release checks
 pnpm check:themes  # theme migration, switching, isolation, export and import
 pnpm check:library --list  # catalog, plans, missing components and scenarios
 pnpm check:dates       # calendar math and invalid ranges
 pnpm check:components  # shared component usage, settings, prompts and installed defaults
-pnpm build     # production build (regenerates src/app/theme.css first)
+pnpm build     # verify inputs and build the production app
 pnpm start     # serve the production build
 ```
+
+See [VisionUI verification](specs/verification.md) for the production browser and delivery checks, local Git hooks and CI. Checks leave the theme and generated skill unchanged.
 
 With the development server on port 3000 and a Playwright CLI session open, run `playwright-cli run-code --filename scripts/check-studio-browser.pw`. It uses an isolated browser context to compare the Kbd example, the Foundations search shortcut, a Native pattern and the brand images against the active theme. It also changes all four Tooltip settings and checks that Revenue and Analytics match the component example as the pointer moves between data points.
 
@@ -137,7 +141,7 @@ Run `playwright-cli run-code --filename scripts/check-component-reuse.pw` to com
 | `src/design-system/theme-export.ts` | Named theme exports for the library and the global Export dialog. |
 | `src/design-system/config.ts` | What's customizable: defaults, fonts, color and theme presets, share-link encoding. |
 | `src/design-system/tokens.ts` | Turns a config into CSS variables (neutral and primary ramps, semantic tokens for light and dark, shadcn bridge, radius scale). |
-| `src/design-system/theme.ts` | Tailwind v4 `@theme` mapping, type scale, shadows. `pnpm theme` writes it to `src/app/theme.css` (this runs automatically before `dev` and `build`). |
+| `src/design-system/theme.ts` | Tailwind v4 `@theme` mapping, type scale, shadows. `pnpm theme` writes it to `src/app/theme.css` as an explicit maintainer action. |
 | `src/design-system/prompt.ts` | Builds the read-only AI prompt and maintainer reference. |
 | `src/design-system/registry.ts` | Builds the shadcn registry item served at `/r/<settings>.json`. |
 | `src/lib/component-options.ts` | Approved component fields, snapshot parsing and utility lookup. |

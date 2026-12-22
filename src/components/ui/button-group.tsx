@@ -31,11 +31,13 @@ type ToggleProps = Omit<React.ComponentProps<typeof Toggle.Root>, "asChild" | "v
   value?: string;
   size?: React.ComponentProps<typeof Button>["size"];
   iconOnly?: boolean;
+  tooltip?: string;
 };
 
 function ToggleButton({
   size = "small",
   iconOnly,
+  tooltip,
   value,
   children,
   className,
@@ -52,6 +54,7 @@ function ToggleButton({
       variant="neutral"
       mode="ghost"
       iconOnly={iconOnly}
+      tooltip={tooltip}
       size={size}
       data-slot="toggle-button"
       className={cn("data-[state=on]:bg-selected data-[state=on]:text-fg", className, defaults)}

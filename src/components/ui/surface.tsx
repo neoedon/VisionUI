@@ -7,19 +7,57 @@ import { useComponentClass } from "./component-defaults";
 import { Button } from "./button";
 import { Badge, type Status } from "./badge";
 
+// Structural surfaces group content without painting another panel. Their
+// tracks belong to the component, never to a page or an example.
+const flows = {
+  stack: "grid grid-cols-1 gap-(--ds-space-3)",
+  section: "grid grid-cols-1 gap-(--ds-space-4)",
+  group: "grid grid-cols-1 gap-(--ds-space-6)",
+  field: "grid grid-cols-1 gap-(--ds-space-2)",
+  detail: "grid flex-1 grid-cols-1 content-start",
+  trailing: "grid shrink-0 grid-cols-1 text-end",
+  summary: "grid justify-items-center gap-(--ds-space-1) text-center",
+  inline: "flex items-center gap-(--ds-space-2)",
+  row: "flex flex-wrap items-center gap-(--ds-space-3)",
+  split: "flex flex-wrap items-center justify-between gap-(--ds-space-2)",
+  setting: "flex items-start justify-between gap-(--ds-space-4)",
+  pair: "grid grid-cols-2 gap-(--ds-space-2)",
+  triple: "grid grid-cols-3 gap-(--ds-space-3)",
+  metrics: "grid grid-cols-1 gap-(--ds-space-4) @xl/stage:grid-cols-3",
+  columns: "grid grid-cols-1 items-start gap-(--ds-space-4) @2xl/stage:grid-cols-2",
+  panels: "grid grid-cols-1 items-start gap-(--ds-space-4) @3xl/stage:grid-cols-2",
+  workspace: "grid grid-cols-1 items-start gap-(--ds-space-6) @5xl/stage:grid-cols-2",
+  gallery:
+    "columns-1 gap-(--ds-space-6) @2xl/stage:columns-2 @5xl/stage:columns-3 [&>*]:mb-(--ds-space-6) [&>*]:break-inside-avoid",
+};
+
 function Surface({
+  flow,
   tone = "surface",
   className,
   ...props
-}: React.ComponentProps<"div"> & { tone?: "surface" | "subtle" | "raised" | "floating" }) {
+}: React.ComponentProps<"div"> & {
+  flow?: keyof typeof flows;
+  tone?: "surface" | "subtle" | "raised" | "floating" | "canvas";
+}) {
   const defaults = useComponentClass("Surface");
-  const background = { surface: "bg-surface", subtle: "bg-subtle", raised: "bg-raised", floating: "bg-floating" };
+  if (flow === "detail" || flow === "trailing") {
+    return <span {...props} data-slot="surface-layout" className={cn("min-w-0", flows[flow])} />;
+  }
+  if (flow) return <div {...props} data-slot="surface-layout" className={cn("min-w-0", flows[flow])} />;
+  const background = {
+    canvas: "bg-canvas",
+    surface: "bg-surface",
+    subtle: "bg-subtle",
+    raised: "bg-raised",
+    floating: "bg-floating",
+  };
   return (
     <div
       data-slot="surface"
       {...props}
       className={cn(
-        "grid min-w-0 gap-(--ds-space-3) rounded-xl p-(--ds-space-4) text-fg",
+        "relative grid min-w-0 gap-(--ds-space-3) rounded-xl p-(--ds-space-4) text-fg",
         background[tone],
         className,
         defaults,
@@ -35,6 +73,13 @@ const typeStyles = {
   caption: "text-body-xs text-fg-muted",
   code: "font-mono text-body-xs text-fg",
   label: "text-ui-sm text-fg",
+  metric: "text-ui-xl tabular-nums text-fg",
+  muted: "text-body-sm text-fg-muted",
+  value: "text-ui-sm tabular-nums text-fg",
+  overline: "text-ui-xs text-fg-muted",
+  note: "text-body-xs text-fg-subtle",
+  subtitle: "text-ui-md text-fg",
+  display: "text-heading-4 text-fg",
 };
 function Typography({
   variant = "body",
@@ -43,7 +88,7 @@ function Typography({
   ...props
 }: {
   variant?: keyof typeof typeStyles;
-  as?: "h1" | "h2" | "h3" | "h4" | "p" | "span" | "code";
+  as?: "h1" | "h2" | "h3" | "h4" | "p" | "span" | "code" | "output" | "bdi";
   children: React.ReactNode;
 } & Pick<React.HTMLAttributes<HTMLElement>, "id" | "role" | "aria-live">) {
   const defaults = useComponentClass("Typography");
@@ -59,7 +104,15 @@ function Typography({
             ? "span"
             : "p");
   return (
-    <Element {...props} data-slot="typography" className={cn("min-w-0 wrap-anywhere", typeStyles[variant], defaults)}>
+    <Element
+      {...props}
+      data-slot="typography"
+      className={cn(
+        "min-w-0 wrap-anywhere [&_svg]:inline-block [&_svg]:size-(--ds-icon-field)",
+        typeStyles[variant],
+        defaults,
+      )}
+    >
       {children}
     </Element>
   );

@@ -49,7 +49,7 @@ const buttonBase = cva(
       { variant: "neutral", mode: ["outline", "soft", "raised"], iconOnly: true, class: "not-disabled:[&_svg]:text-fg-muted" },
       { variant: "neutral", mode: "ghost", class: "bg-transparent text-fg-muted hover:bg-hover hover:text-fg" },
       // danger: solid is the final confirm, outline the softer trigger that opens it
-      { variant: "danger", mode: "solid", class: "bg-danger text-white shadow-danger hover:brightness-95" },
+      { variant: "danger", mode: "solid", class: "bg-danger text-white shadow-danger hover:shadow-md" },
       { variant: "danger", mode: "outline", class: "bg-control text-danger-fg shadow-button hover:bg-danger-subtle" },
       { variant: "danger", mode: "soft", class: "bg-danger-subtle text-danger-fg ring-1 ring-inset ring-danger-line hover:bg-danger-line" },
       { variant: "danger", mode: "ghost", class: "bg-transparent text-danger hover:bg-danger-subtle" },
@@ -136,6 +136,7 @@ function Button({ className, variant, mode, size, iconOnly, flat, asChild, layou
       data-size={size}
       className={cn(
         buttonVariants({ variant, mode, size, iconOnly, flat }),
+        variant === "neutral" && mode === "ghost" && "aria-pressed:bg-selected",
         layout && layout !== "rail" && "h-auto min-w-0 text-left whitespace-normal [overflow-wrap:anywhere] max-md:h-auto",
         !iconOnly && !layout && (size === "small" || size === "medium" || !size) && "has-[>svg:last-child]:pr-(--ds-space-3)",
         layout === "rail" && "h-auto flex-col rounded-xl px-(--ds-space-2) py-(--ds-space-3) text-ui-xs aria-[current=page]:bg-raised aria-[current=page]:shadow-sm aria-[current=page]:hover:bg-control-hover lg:aspect-square lg:p-0 [&_svg]:size-(--ds-icon-field)",

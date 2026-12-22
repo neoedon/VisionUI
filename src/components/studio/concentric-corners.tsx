@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { concentricRule } from "@/design-system/guidelines";
+import { Surface, Typography } from "@/components/ui/surface";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { SegmentedList, SegmentedTrigger, Tabs } from "@/components/ui/tabs";
 import { useComponentClass } from "@/components/ui/component-defaults";
@@ -32,26 +33,26 @@ export function ConcentricCorners({ titled = true }: { titled?: boolean }) {
   }, [choice, config, classes, segmented]);
   return (
     <Card data-corners="">
-      <CardContent className="grid min-w-0 gap-(--ds-space-4)">
-        <div className="grid gap-(--ds-space-2)">
+      <CardContent><Surface flow="section">
+        <Surface flow="field">
           {titled && <CardTitle>Concentric corners</CardTitle>}
           <CardDescription>{concentricRule}</CardDescription>
-          <p className="font-mono text-body-sm">24px − 8px = 16px</p>
-        </div>
-        <div ref={sample} className="grid gap-(--ds-space-3)">
+          <Typography variant="code">24px − 8px = 16px</Typography>
+        </Surface>
+        <Surface ref={sample} flow="stack">
           <Tabs value={choice} onValueChange={select}>
             <SegmentedList aria-label="Inspect corners" concentric>
               <SegmentedTrigger value="Left">Left</SegmentedTrigger>
               <SegmentedTrigger value="Right">Right</SegmentedTrigger>
             </SegmentedList>
           </Tabs>
-          <div className="flex flex-wrap items-center justify-between gap-(--ds-space-2)">
-            <span className="text-ui-sm">Live measurement</span>
-            <output className="font-mono text-body-sm">{measurement}</output>
-          </div>
+          <Surface flow="split">
+            <Typography variant="label">Live measurement</Typography>
+            <Typography variant="code" as="output">{measurement}</Typography>
+          </Surface>
           <CardDescription>Change Radius or Spacing in Style to see the outer radius, inset and inner radius update together.</CardDescription>
-        </div>
-      </CardContent>
+        </Surface>
+      </Surface></CardContent>
     </Card>
   );
 }

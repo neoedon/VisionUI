@@ -7,12 +7,11 @@
   "scripts": {
     "theme": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/write-theme.mts",
     "skill": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/write-skill.mts",
-    "predev": "pnpm theme && pnpm skill",
+    "predev": "pnpm check:foundations && pnpm check:skill",
     "dev": "next dev",
-    "prebuild": "pnpm theme && pnpm skill",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && node scripts/check-spacing.mjs && node scripts/check-tokens.mjs && pnpm check:skill && pnpm check:foundations",
+    "lint": "eslint && node scripts/check-spacing.mjs && node scripts/check-tokens.mjs && pnpm check:skill && pnpm check:foundations && pnpm check:design",
     "check:foundations": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-foundations.mts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bindings.mts",
     "check:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-theme-library.mts",
     "check:library": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-library.mts",
@@ -21,7 +20,12 @@
     "check:ai": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-ai.mts",
     "check:spacing": "node scripts/check-spacing.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "check:skill": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/write-skill.mts --check"
+    "check:skill": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/write-skill.mts --check",
+    "check:design": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-design.mts",
+    "check:release": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-release.mts",
+    "check:browser": "node scripts/check-browser.mjs",
+    "check:delivery": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-registry-delivery.mts",
+    "check:support": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-support.mts"
   },
   "dependencies": {
     "@tiptap/extensions": "3.35.2",
@@ -49,6 +53,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "playwright": "1.66.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

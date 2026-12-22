@@ -28,6 +28,11 @@ type PlaneProps = {
   className?: string; disabled?: boolean;
 };
 const origin = { h: 0, s: 0, v: 1 };
+// HSV endpoints are the data domain of the picker, independent of the selected theme.
+const saturationValuePlane = "linear-gradient(to top, " + hsvToHex({ ...origin, v: 0 }) +
+  ", transparent), linear-gradient(to right, " + hsvToHex(origin) + ", transparent)";
+const hueRamp = "linear-gradient(to right, " +
+  Array.from({ length: 7 }, (_, i) => hsvToHex({ ...origin, s: 1, h: i * 60 })).join(", ") + ")";
 
 function ColorArea({ value, defaultValue = origin, onValueChange, label = "Saturation and brightness", disabled, className }: PlaneProps & { label?: string }) {
   const defaults = useComponentClass("Color area");
@@ -73,7 +78,7 @@ function ColorArea({ value, defaultValue = origin, onValueChange, label = "Satur
       className={cn(focus, swatchEdge, "relative h-40 w-full cursor-crosshair touch-none rounded-lg", disabled && "pointer-events-none opacity-60", defaults, className)}
       style={{
         backgroundColor: hueColor,
-        backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
+        backgroundImage: saturationValuePlane,
       }}
     >
       <span
@@ -101,7 +106,7 @@ function ColorSlider({ value, defaultValue = origin, onValueChange, disabled, ch
         value={[Math.round(current)]} disabled={disabled}
         onValueChange={([n]) => emit({ ...hsv, [channel]: channel === "h" ? n : n / 100 })}
         aria-label={names[channel]}
-        trackImage={channel === "h" ? "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" : ramp}
+        trackImage={channel === "h" ? hueRamp : ramp}
       />
     </div>
   );

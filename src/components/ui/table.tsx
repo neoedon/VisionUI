@@ -257,7 +257,7 @@ function Table<T>({
       aria-busy={loading || loadingMore}
       aria-label={label + " table region"}
       tabIndex={0}
-      className={cn("min-w-0 overflow-auto isolate", virtualized && "max-h-[50dvh] overscroll-contain", focus)}
+      className={cn("min-w-0 overflow-auto isolate", virtualized && "max-h-96 overscroll-contain", focus)}
     >
       <span role="status" className="sr-only">
         {message}

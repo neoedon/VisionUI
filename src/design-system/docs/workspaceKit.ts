@@ -55,7 +55,7 @@ export const workspaceKitDocs = {
     parts: ["ListGroup"],
     description: "Name a group of related rows.",
     anatomy: "The group shares a heading and inserts a Separator between adjacent children.",
-    code: '<ListGroup title="Invited"><span>Casey</span><span>Reese</span></ListGroup>',
+    code: '<ListGroup title="Invited"><Typography>Casey</Typography><Typography>Reese</Typography></ListGroup>',
     customize: "Omit dividers between short labels.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Separator", "List view"],
