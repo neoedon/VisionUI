@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 
 // The two page plans are checked with pnpm check:ai. Only the reviewed component tree renders.
 export function ProfileSample() {
+  const directoryId = React.useId();
   return (
     <>
       <Card>
@@ -34,7 +35,7 @@ export function ProfileSample() {
           <CardTitle>Discoverability</CardTitle>
           <CardDescription>Let other teams find your profile.</CardDescription>
         </CardHeader>
-        <CardFooter><Switch /><Label>Show in directory</Label></CardFooter>
+        <CardFooter><Switch id={directoryId} /><Label htmlFor={directoryId}>Show in directory</Label></CardFooter>
       </Card>
     </>
   );

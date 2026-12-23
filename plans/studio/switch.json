@@ -1,0 +1,23 @@
+{
+  "kind": "component",
+  "tokens": {
+    "duration": "--ds-duration-normal",
+    "padding": "--ds-space-1",
+    "margin": "--ds-space-4",
+    "backgroundColor": "--track",
+    "borderColor": "--line",
+    "borderWidth": "--ds-stroke",
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "focusOffset": "--ds-focus-offset"
+  },
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        { "component": "Switch" },
+        { "component": "Label", "text": "Two-factor authentication" }
+      ]
+    }
+  ]
+}

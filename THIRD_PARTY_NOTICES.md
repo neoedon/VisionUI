@@ -15,6 +15,7 @@ Cards's own code is MIT-licensed (see [LICENSE](LICENSE)). It builds on the foll
 | [Rare UI Streaming Response](https://www.rareui.com/components/streamingresponse) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for reading a partial reply, stopping and rating it. VisionUI uses its own Markdown renderer, progress row and message actions. No Rare UI code or assets are included. |
 | [Rare UI Animated counter](https://www.rareui.com/components/animatedcounter) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for directional digit changes and transitions across place values. VisionUI uses Intl.NumberFormat and its own CSS transitions. No Rare UI code or assets are included. |
 | [Rare UI Notification bell](https://www.rareui.com/components/notificationbell) | MIT with Commons Clause and attribution, as described on the component page | Interaction reference for incoming notifications, rolling counts and the zero state. VisionUI uses its own Badge, Button and number transitions. No Rare UI code or assets are included. |
+| [Rare UI Task list](https://www.rareui.com/components/tasklist) | MIT with Commons Clause and attribution, as described on the component page | Reference for toggling a setting from its label. The Switch thumb motion is original to VisionUI. No Rare UI code or assets are included. |
 
 ## Runtime dependencies
 

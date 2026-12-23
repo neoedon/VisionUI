@@ -192,7 +192,8 @@ group label: px-2 py-1 text-overline-xs text-fg-subtle`,
           checked: bg-primary ring-primary, white 1.6px check stroke
 radio:    size-4 rounded-full (same states), checked: bg-primary with a size-2 white dot
 switch:   track h-6 w-10 rounded-full bg-track p-1 → checked bg-switch-on (the primary, or a mid grey in dark mode when the primary is near-white, since the thumb is always white)
-          thumb size-4 rounded-full bg-white shadow-sm, translate-x-4 when checked
+          thumb rests at size-4 rounded-full bg-white shadow-sm and travels four spacing steps toward inline-end when checked
+          press extends the thumb inward by one step. Keep the track fixed and skip motion when reduced motion is requested.
 all:      shared focus outline and duration-(--ds-duration-normal). Keep disabled states distinct.`,
   },
   {

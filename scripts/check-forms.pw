@@ -48,6 +48,63 @@ async current => {
     check(await all.first().getAttribute("aria-checked")==="mixed","Missing mixed state");
     await all.first().click();
     check(await usage.locator('[aria-checked="true"]').count()===3 && await all.last().isDisabled(),"Bulk select included disabled row");
+    await open("components/switch");
+    const toggle=usage.getByRole("switch",{name:"Two-factor authentication"});
+    const compact=main.getByRole("switch",{name:"Compact"});
+    const measure=async target=>target.evaluate(async el=>{
+      await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished));
+      const track=el.getBoundingClientRect(), thumb=el.querySelector("[data-slot=switch-thumb]").getBoundingClientRect();
+      return {
+        box:[track.x,track.y,track.width,track.height].join(","),
+        start:thumb.left-track.left,end:track.right-thumb.right,top:thumb.top-track.top,bottom:track.bottom-thumb.bottom,
+        width:thumb.width,height:thumb.height,checked:el.getAttribute("aria-checked")==="true",
+      };
+    });
+    for(const target of [toggle,compact]){
+      await target.hover();
+      const on=await measure(target);
+      check(on.checked && on.width===on.height && on.end===on.top && on.end===on.bottom && on.end>=2,"Invalid switch resting geometry");
+      await p.mouse.down();
+      const held=await measure(target);
+      check(held.checked && held.box===on.box && held.width>on.width && held.end===on.end,"Press must stretch inward without toggling");
+      await p.mouse.up();
+      const off=await measure(target);
+      check(!off.checked && off.box===on.box && off.width===on.width && off.start===on.end,"Switch must settle at the opposite edge");
+      await p.mouse.down();
+      const reverse=await measure(target);
+      check(!reverse.checked && reverse.width>off.width && reverse.start===off.start,"Unchecked thumb moved off its edge");
+      await p.mouse.move(1,1);
+      await p.mouse.up();
+      const canceled=await measure(target);
+      check(!canceled.checked && canceled.width===off.width && canceled.start===off.start,"Canceled press changed the switch");
+      await target.press("Space");
+      check((await measure(target)).checked && await focused(target),"Space must toggle and retain switch focus");
+    }
+    check(await main.getByRole("switch",{name:"Disabled"}).isDisabled(),"Disabled switch must stay unavailable");
+    await toggle.evaluate(async el=>{
+      el.click();
+      await new Promise(requestAnimationFrame);
+      el.click();
+    });
+    const restored=await measure(toggle);
+    check(restored.checked && restored.width===restored.height && restored.end===restored.top,"Interrupted switch failed to settle");
+    await open("pages/profile");
+    await main.getByText("Show in directory",{exact:true}).click();
+    check(await main.getByRole("switch",{name:"Show in directory"}).isChecked(),"Profile label must toggle the switch");
+    await p.emulateMedia({reducedMotion:"reduce"});
+    await open("components/switch/native");
+    await toggle.hover();
+    await p.mouse.down();
+    const reduced=await measure(toggle);
+    check(reduced.checked && reduced.width===reduced.height,"Reduced motion must suppress press stretch");
+    await p.mouse.up();
+    check(await toggle.evaluate(el=>el.getAttribute("aria-checked")==="false" && !el.getAnimations({subtree:true}).length),"Reduced motion must toggle immediately");
+    await p.emulateMedia({forcedColors:"active"});
+    check(await toggle.evaluate(el=>[el,el.querySelector("[data-slot=switch-thumb]")].every(node=>{
+      const css=getComputedStyle(node);
+      return css.borderTopStyle==="solid" && parseFloat(css.borderTopWidth)>0 && css.borderTopColor!==css.backgroundColor;
+    })),"Forced colors must leave both switch outlines visible");
+    await p.emulateMedia({reducedMotion:"no-preference",forcedColors:"none"});
     await open("components/checkbox-button-group");
     await usage.getByText("Write",{exact:true}).click();
     check(await usage.getByRole("checkbox").last().isDisabled(),"Choice maximum not enforced");
