@@ -1,0 +1,22 @@
+{
+  "kind": "component",
+  "tokens": {
+    "focusColor": "--line-focus",
+    "focusWidth": "--ds-focus-width",
+    "borderColor": "--line-inverse",
+    "borderWidth": "--ds-stroke",
+    "borderRadius": "--ds-radius-xs",
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-2",
+    "iconSize": "--ds-icon-size",
+    "fontSize": "--ds-text-body-xs",
+    "backgroundColor": "--floating",
+    "color": "--fg",
+    "boxShadow": "--ds-shadow-menu"
+  },
+  "children": [
+    { "component": "ToggleButton" },
+    { "component": "Kbd" },
+    { "component": "ColorSwatch" }
+  ]
+}

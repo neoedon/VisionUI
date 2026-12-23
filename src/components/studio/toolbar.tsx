@@ -1,16 +1,144 @@
 "use client";
 
 import * as React from "react";
+import { Portal } from "radix-ui";
 import { Alert } from "@/components/ui/alert";
 import { BrandImage } from "./brand-image";
-import { Check, Moon, PanelRight, Redo2, RotateCcw, SlidersHorizontal, Sparkles, Sun, Undo2, Upload } from "lucide-react";
+import { Check, Diamond, Moon, PanelRight, Redo2, RotateCcw, SlidersHorizontal, Sparkles, SquareMousePointer, Sun, Undo2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ToggleButton } from "@/components/ui/button-group";
+import { ColorSwatch } from "@/components/ui/color-swatch";
+import { Kbd } from "@/components/ui/misc";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useComponentVariables, useLayerPlacement } from "@/components/ui/component-defaults";
+import { inspectAt, inspectionRules, type Pointer } from "@/lib/inspect";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
 import { CopyButton } from "./copy-button";
 import { ModeTabs, WorkspaceMark, type Navigate, type View } from "./navigation";
 import { PromptDialog } from "./prompt-dialog";
 import { ThemeManager } from "./theme-manager";
 import { useTheme } from "./theme-provider";
+
+function InspectionOverlay() {
+  const [target, setTarget] = React.useState<ReturnType<typeof inspectAt>>();
+  const [container, setContainer] = React.useState<HTMLDivElement | null>(null);
+  const pointer = React.useRef<Pointer | null>(null);
+  const { sideOffset } = useLayerPlacement("Tooltip");
+  const variables = useComponentVariables();
+  const { components } = useTheme();
+  React.useEffect(() => {
+    if (!variables) return;
+    const index = inspectionRules(variables);
+    let frame = 0;
+    function refresh() {
+      if (!pointer.current || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const point = pointer.current;
+        if (point) setTarget(inspectAt(point, index));
+      });
+    }
+    function move(event: PointerEvent) {
+      pointer.current = { x: event.clientX, y: event.clientY, deep: event.metaKey || event.ctrlKey };
+      refresh();
+    }
+    function modifier(event: KeyboardEvent) {
+      if (!pointer.current || (event.key !== "Meta" && event.key !== "Control")) return;
+      pointer.current.deep = event.metaKey || event.ctrlKey;
+      refresh();
+    }
+    function clear() {
+      pointer.current = null;
+      setTarget(undefined);
+    }
+    const controller = new AbortController();
+    const options = { capture: true, passive: true, signal: controller.signal };
+    window.addEventListener("pointermove", move, options);
+    window.addEventListener("pointerdown", move, options);
+    window.addEventListener("pointerup", move, options);
+    window.addEventListener("keydown", modifier, options);
+    window.addEventListener("keyup", modifier, options);
+    window.addEventListener("resize", refresh, options);
+    window.addEventListener("scroll", refresh, options);
+    window.addEventListener("blur", clear, { signal: controller.signal });
+    document.documentElement.addEventListener("pointerleave", clear, { signal: controller.signal });
+    document.addEventListener("transitionend", refresh, options);
+    refresh();
+    return () => {
+      cancelAnimationFrame(frame);
+      controller.abort();
+    };
+  }, [variables, components]);
+  if (!target) return null;
+  const { rect, tokens, point } = target;
+  return (
+    <Portal.Root ref={setContainer} inert className="pointer-events-none">
+      <svg aria-hidden data-inspect-overlay="" className="pointer-events-none fixed inset-0 z-50 size-full">
+        <foreignObject x={rect.left} y={rect.top} width={rect.width} height={rect.height} overflow="visible">
+          <div className="size-full rounded-xs border-(length:--ds-stroke) border-line-inverse outline-dashed outline-(length:--ds-focus-width) outline-line-focus" />
+        </foreignObject>
+        {container && tokens.length > 0 && (
+          <foreignObject x={point.x} y={point.y} width={rect.width} height={rect.height}>
+            {/* An empty SVG rect returns the viewport origin in some Chromium versions. */}
+            <Tooltip open disableHoverableContent>
+              <TooltipTrigger asChild>
+                <span className="block size-0" />
+              </TooltipTrigger>
+              <TooltipContent container={container} data-inspect-tokens="" side="bottom" align="start" alignOffset={sideOffset}
+                updatePositionStrategy="always" aria-label="Inspected tokens"
+                className="pointer-events-none grid gap-(--ds-space-1) rounded-xl bg-floating p-(--ds-space-2) text-fg shadow-menu">
+                {tokens.map(({ name, value, color }) => (
+                  <span key={name} className="flex min-w-0 items-center gap-(--ds-space-2)">
+                    {color ? <ColorSwatch value={color} className="size-(--ds-icon-size) rounded-xs" />
+                      : <Diamond aria-hidden className="size-(--ds-icon-size) shrink-0" />}
+                    <span className="min-w-0 wrap-anywhere">{name}</span>
+                    {value && <span className="ml-auto shrink-0 text-right tabular-nums text-fg-muted">{value}</span>}
+                  </span>
+                ))}
+              </TooltipContent>
+            </Tooltip>
+          </foreignObject>
+        )}
+      </svg>
+    </Portal.Root>
+  );
+}
+
+function InspectControl({ view, available }: { view: View; available: boolean }) {
+  const [enabled, setEnabled] = React.useState(false);
+  React.useEffect(() => {
+    if (!available) return;
+    function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return;
+      if (event.key === "Escape" && enabled) {
+        // Let open menus and dialogs handle the same Escape and restore focus.
+        setEnabled(false);
+        return;
+      }
+      if ((event.key !== "i" && event.key !== "I") || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable],[role="textbox"],[role="combobox"]')) return;
+      if (document.querySelector('[role="dialog"],[role="alertdialog"],[data-radix-popper-content-wrapper] :is([role="menu"],[role="listbox"])')) return;
+      event.preventDefault();
+      setEnabled((active) => !active);
+    }
+    window.addEventListener("keydown", shortcut, true);
+    return () => window.removeEventListener("keydown", shortcut, true);
+  }, [available, enabled]);
+  return (
+    <>
+      <Tooltip content={available ? <span className="flex items-center gap-(--ds-space-2)">Inspect <Kbd>I</Kbd></span>
+        : "Inspect is available in Components, Patterns and Pages"}>
+        <span className="inline-flex">
+          <ToggleButton aria-label="Inspect" aria-keyshortcuts="I" size="small" iconOnly disabled={!available}
+            pressed={enabled} onPressedChange={setEnabled}>
+            <SquareMousePointer aria-hidden />
+          </ToggleButton>
+        </span>
+      </Tooltip>
+      {enabled && <InspectionOverlay key={view.tab + view.item + view.native + view.full} />}
+    </>
+  );
+}
 
 function PublishDialog() {
   const { theme, shareUrl, publishTheme, storageError } = useTheme();
@@ -22,8 +150,8 @@ function PublishDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="small" className="@max-xs/toolbar:w-(--ds-size-sm) @max-xs/toolbar:px-0!">
-          <Upload aria-hidden /><span className="@max-xs/toolbar:sr-only">Publish</span>
+        <Button size="small" className="@max-sm/toolbar:w-(--ds-size-sm) @max-sm/toolbar:px-0!">
+          <Upload aria-hidden /><span className="@max-sm/toolbar:sr-only">Publish</span>
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -51,6 +179,7 @@ export function Toolbar({ view, navigate, togglePanel, panelVisible }: {
   const { config, brandName, mark, update, reset, canRedo, canUndo, redo, undo } = useTheme();
   const dark = config.mode === "dark";
   const modeName = dark ? "Light" : "Dark";
+  const inspectable = view.tab === "Components" || view.tab === "Patterns" || view.tab === "Pages";
   React.useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       // Synthetic keydown events may have no key, including events from SVG controls.
@@ -91,6 +220,7 @@ export function Toolbar({ view, navigate, togglePanel, panelVisible }: {
         </Dialog>
         <Button size="small" iconOnly mode="ghost" variant="neutral" aria-label={modeName} tooltip={modeName + " mode"}
           onClick={() => update({ mode: dark ? "light" : "dark" })}>{dark ? <Sun /> : <Moon />}</Button>
+        <InspectControl key={String(inspectable)} view={view} available={inspectable} />
       </div>
       <div className="col-span-full row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">
         <ModeTabs view={view} navigate={navigate} />

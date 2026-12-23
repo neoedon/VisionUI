@@ -28,6 +28,7 @@
     "check-display.pw",
     "check-forms.pw",
     "check-inline-status.pw",
+    "check-inspect.pw",
     "check-layer-settings.pw",
     "check-map.pw",
     "check-media.pw",

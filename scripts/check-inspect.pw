@@ -1,0 +1,129 @@
+async current => {
+  const { origin } = new URL(current.url());
+  const ctx = await current.context().browser().newContext({
+    viewport: { width: 1440, height: 940 }, reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(12000);
+  const main = page.locator("main[data-platform]");
+  const button = page.locator("header").first().getByRole("button", { name: "Inspect", exact: true });
+  const overlay = page.locator("[data-inspect-overlay]");
+  const panel = page.locator("[data-inspect-tokens]");
+  const open = async (path, heading) => {
+    await page.goto(origin + "/#" + path, { waitUntil: "domcontentloaded" });
+    await main.getByRole("heading", { name: heading, exact: true }).first().waitFor();
+  };
+  const pressed = async active => {
+    await page.locator('header [aria-label=Inspect][aria-pressed="' + active + '"]').waitFor();
+    if (!active) await overlay.waitFor({ state: "detached" });
+  };
+  const inspect = async (locator, token) => {
+    await locator.hover();
+    await panel.getByText(token, { exact: true }).first().waitFor();
+    await page.waitForFunction(el => {
+      const box = document.querySelector("[data-inspect-overlay] foreignObject")?.getBoundingClientRect();
+      const target = el.getBoundingClientRect();
+      const tip = document.querySelector("[data-inspect-tokens]")?.getBoundingClientRect();
+      const anchor = document.querySelector("[data-inspect-overlay] [data-slot=tooltip-trigger]")?.getBoundingClientRect();
+      if (!box || !anchor || !tip) return false;
+      const distance = Math.min(Math.abs(anchor.y - tip.bottom), Math.abs(tip.top - anchor.y));
+      return anchor.x >= target.left && anchor.x <= target.right && anchor.y >= target.top && anchor.y <= target.bottom &&
+        distance <= 16 && ["x", "y", "width", "height"].every(key => Math.abs(box[key] - target[key]) < 1);
+    }, await locator.elementHandle());
+  };
+  try {
+    await open("components/all-components", "Components");
+    await main.locator("[data-preview-background]").first().waitFor();
+    await page.keyboard.press("i");
+    await pressed(true);
+    await open("components/button", "Button");
+    const save = main.getByRole("button", { name: "Save changes", exact: true }).first();
+    await inspect(save, "--ds-radius-button");
+    await panel.getByText("--primary-action-hover", { exact: true }).waitFor();
+    if (!await panel.locator("[data-slot=color-swatch]").count()) throw Error("Missing color samples");
+    const solid = main.getByRole("button", { name: "solid", exact: true }).first();
+    await solid.scrollIntoViewIfNeeded();
+    const icon = await solid.locator("svg").boundingBox();
+    await page.mouse.move(icon.x + icon.width / 2, icon.y + icon.height / 2);
+    for (const modifier of ["Control", "Meta"]) {
+      await page.keyboard.down(modifier);
+      await panel.getByText("--ds-icon-size", { exact: true }).waitFor();
+      await page.keyboard.up(modifier);
+      await panel.getByText("--ds-radius-button-sm", { exact: true }).waitFor();
+    }
+    await button.hover();
+    await overlay.waitFor({ state: "detached" });
+    await button.click();
+    await pressed(false);
+
+    await open("components/input", "Input");
+    const input = main.locator("[data-topic=usage] input").first();
+    await input.click();
+    await page.keyboard.type("iI");
+    if (await input.inputValue() !== "iI") throw Error("Inspect captured typing");
+    await pressed(false);
+    await open("components/kbd", "Kbd");
+    const padding = page.locator("#studio-controls").getByRole("combobox", { name: "Horizontal padding" });
+    await padding.click();
+    await page.getByRole("option", { name: "--ds-space-4", exact: true }).click();
+    await button.click();
+    await inspect(main.locator("[data-topic=usage] kbd"), "--ds-space-4");
+
+    // An individual digit can have several unstyled wrappers between it and its tokens.
+    await open("components/number-value", "Number value");
+    await inspect(main.locator("[data-topic=usage] [data-slot=typography]").first(), "--ds-text-heading-4");
+    await open("components/trend-chip", "Trend chip");
+    await inspect(main.locator("[data-topic=usage] [data-slot=trend-chip]").first(), "--ds-text-ui-xs");
+
+    await open("components/select", "Select");
+    const trigger = main.locator('[data-topic=usage] [role=combobox]:not([aria-label$="preview background"])').first();
+    await trigger.click();
+    const list = page.locator("[data-radix-popper-content-wrapper] [role=listbox]");
+    await inspect(list.getByRole("option").first(), "--ds-text-body-sm");
+    await page.keyboard.press("Escape");
+    await pressed(false);
+    await list.waitFor({ state: "hidden" });
+    await page.waitForFunction(el => document.activeElement === el, await trigger.elementHandle());
+    await button.click();
+    await open("components/command", "Command");
+    await main.locator("[data-topic=usage]").getByRole("button", { name: "Commands", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await inspect(dialog.getByRole("option", { name: "Rename" }), "--ds-text-body-sm");
+    if (await panel.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    })) throw Error("Inspector intercepted a dialog interaction");
+    await dialog.getByRole("option", { name: "Duplicate" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    await pressed(true);
+    await open("patterns/all-patterns/native", "All patterns");
+    await inspect(main.locator("h2").first(), "--ds-text-heading-5");
+    await open("pages/customer-support", "Customer support");
+    await inspect(main.locator("h2").first(), "--ds-text-heading-5");
+    await page.getByRole("button", { name: "展开案例", exact: true }).click();
+    const back = page.getByRole("button", { name: "返回 Vision UI", exact: true });
+    await back.hover();
+    await panel.waitFor();
+    await back.click();
+    await main.locator("h2").first().waitFor();
+    await page.keyboard.press("Escape");
+    await pressed(false);
+    await open("components/button", "Button");
+    await page.setViewportSize({ width: 360, height: 740 });
+    await button.click();
+    await inspect(save, "--ds-radius-button");
+    await page.waitForFunction(() => {
+      const rect = document.querySelector("[data-inspect-tokens]")?.getBoundingClientRect();
+      return rect && rect.top >= 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+    });
+    await open("foundations/color", "Color");
+    await pressed(false);
+    if (!await button.isDisabled()) throw Error("Inspect should be inactive outside previews");
+    if (errors.length) throw Error(errors.join("; "));
+    return { shortcuts: ["I", "Escape", "Control", "Meta"], views: ["Components", "Patterns", "Pages"], errors };
+  } finally {
+    await ctx.close();
+  }
+}
