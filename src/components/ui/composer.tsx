@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, FileText, Paperclip, Send, Smile, Square } from "lucide-react";
+import { ArrowUp, ChevronDown, FileText, Paperclip, Send, Smile, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useControlState } from "@/lib/control-state";
 import { useComponentClass } from "./component-defaults";
@@ -9,8 +9,13 @@ import { Button, CloseButton } from "./button";
 import { ToggleButton } from "./button-group";
 import { Dropdown, InlineSelect, type Action } from "./action-menu";
 import { Menu } from "./collections";
-import { FieldError } from "./form";
-import { Textarea } from "./input";
+import { SearchField } from "./field-controls";
+import { FieldError, useFormReset } from "./form";
+import { Input, Textarea } from "./input";
+import { Options } from "./list-box";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { MenuSurface, menuTriggerStyles } from "./select";
+import { useMatches } from "./suggestions";
 import { Typography } from "./surface";
 import { Link } from "./navigation";
 import { safeLink } from "./writing";
@@ -240,18 +245,185 @@ function EmojiReactionButton({
   );
 }
 
+type ModelSelectorProps = Omit<
+  Extract<React.ComponentProps<typeof InlineSelect>, { multiple?: false }>, "items" | "label" | "multiple"
+> & {
+  models: readonly Action[];
+  label?: string;
+  searchable?: boolean;
+};
+
+function ModelSearch({
+  models,
+  label = "Model",
+  value,
+  onValueChange,
+  disabled,
+  indicator: Indicator = ChevronDown,
+  placeholder = "Choose",
+  renderValue,
+  name,
+  emptyText = "No matching models",
+  side,
+}: ModelSelectorProps) {
+  const [open, show] = React.useState(false);
+  const [query, edit] = React.useState("");
+  const [keyboard, setKeyboard] = React.useState(false);
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const tabbing = React.useRef(false);
+  const summary = React.useId();
+  const current = models.find((item) => item.value === value);
+  const { inputProps, navigate, move, options } = useMatches({
+    items: models,
+    selected: value,
+    query,
+    open,
+    choose(key) {
+      if (disabled) return;
+      if (key !== value) onValueChange?.(key);
+      show(false);
+    },
+  });
+  const active = options.items.find((item) => item.value === options.active);
+  const previewId = active?.description ? options.id + "-preview" : undefined;
+  function changeOpen(next: boolean) {
+    if (next) {
+      tabbing.current = false;
+      edit("");
+      move("");
+      setKeyboard(false);
+    }
+    show(next);
+  }
+  useFormReset(trigger, () => show(false));
+  return (
+    <Popover open={open && !disabled} onOpenChange={changeOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          ref={trigger}
+          type="button"
+          role="combobox"
+          aria-label={label}
+          aria-describedby={summary}
+          disabled={disabled}
+          variant="neutral"
+          mode="outline"
+          size="xsmall"
+          className={cn(menuTriggerStyles, "min-w-0 shrink pr-3 text-body-sm active:scale-100")}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              changeOpen(true);
+              setKeyboard(true);
+            }
+          }}
+        >
+          {!renderValue && current?.icon}
+          <span key={value} className="min-w-0 truncate motion-safe:animate-menu-fade-in">
+            {current && renderValue ? renderValue([current]) : current?.label ?? placeholder}
+          </span>
+          <Indicator aria-hidden className="motion-safe:transition-transform motion-safe:duration-(--ds-duration-fast) motion-safe:ease-tactile group-data-[state=open]:rotate-180" />
+        </Button>
+      </PopoverTrigger>
+      <span hidden id={summary}>{current?.label ?? placeholder}</span>
+      {name && current && <Input type="hidden" name={name} value={value} disabled={disabled || current.disabled} />}
+      <PopoverContent
+        asChild
+        aria-label={label}
+        {...(side && { side })}
+        onEscapeKeyDown={(event) => {
+          if (event.isComposing) event.preventDefault();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          // Keep the clear button reachable, then resume tab order at the trigger outside the portal.
+          const inSearch = event.target instanceof HTMLInputElement;
+          if (event.shiftKey ? !inSearch : inSearch && query) return;
+          tabbing.current = true;
+          show(false);
+          trigger.current?.focus({ preventScroll: true });
+        }}
+        onCloseAutoFocus={(event) => {
+          if (tabbing.current) event.preventDefault();
+        }}
+      >
+        {/* Only the list scrolls. Leave the field's shared focus outline free to extend past the inset. */}
+        <MenuSurface className="flex w-80 min-w-0 origin-(--radix-popover-content-transform-origin) flex-col gap-0 overflow-visible">
+          <div className="min-w-0 shrink-0 p-1">
+            <SearchField
+              {...inputProps}
+              size="small"
+              wrapperClassName="rounded-concentric-1"
+              aria-label="Search models"
+              placeholder="Search models"
+              autoComplete="off"
+              value={query}
+              onValueChange={(text) => {
+                edit(text);
+                move("");
+              }}
+              onKeyDown={(event) => {
+                navigate(event);
+                if (event.defaultPrevented) setKeyboard(true);
+              }}
+            />
+          </div>
+          <Options
+            {...options}
+            label={label}
+            emptyText={emptyText}
+            preview={keyboard ? "keyboard" : "pointer"}
+            previewId={previewId}
+            onHighlight={(key) => {
+              setKeyboard(false);
+              move(key);
+            }}
+          />
+          {/* Share a grid cell so wrapped descriptions never move an upward-opening menu. */}
+          {active && options.items.some((item) => item.description) && (
+            <div className="grid min-w-0 grid-cols-1 px-3 py-2">
+              {options.items.map((item) => item.description && (
+                <div
+                  key={item.value}
+                  id={active === item ? previewId : undefined}
+                  data-slot={active === item ? "model-preview" : undefined}
+                  aria-hidden={active !== item}
+                  className={cn(
+                    "col-start-1 row-start-1 min-w-0 motion-safe:transition-[opacity,visibility] motion-safe:duration-(--ds-duration-fast) motion-safe:ease-tactile",
+                    active !== item && "invisible opacity-0",
+                  )}
+                >
+                  <Typography variant="caption">{item.description}</Typography>
+                </div>
+              ))}
+            </div>
+          )}
+        </MenuSurface>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function ModelSelector({
   models,
   label = "Model",
+  searchable = models.length > 2,
+  value,
+  defaultValue = "",
+  onValueChange,
   ...props
-}: Omit<Extract<React.ComponentProps<typeof InlineSelect>, { multiple?: false }>, "items" | "label" | "multiple"> & {
-  models: Action[];
-  label?: string;
-}) {
+}: ModelSelectorProps) {
   const defaults = useComponentClass("Model selector");
+  // Keep the same value when a live catalog grows or shrinks across the search threshold.
+  const [selected, change] = useControlState(value, defaultValue, onValueChange);
+  const host = React.useRef<HTMLDivElement>(null);
+  useFormReset(host, () => {
+    if (value === undefined) change(defaultValue);
+  });
+  const control = { ...props, label, value: selected, onValueChange: change };
   return (
-    <div data-slot="model-selector" className={cn("inline-flex min-w-0 max-w-full", defaults)}>
-      <InlineSelect label={label} items={models} {...props} />
+    <div ref={host} data-slot="model-selector" className={cn("inline-flex min-w-0 max-w-full", defaults)}>
+      {searchable ? <ModelSearch models={models} {...control} /> : <InlineSelect items={models} {...control} />}
     </div>
   );
 }

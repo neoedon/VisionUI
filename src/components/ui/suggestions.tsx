@@ -308,5 +308,5 @@ function Command({
   );
 }
 
-export { ComboBox, Autocomplete, Command };
+export { ComboBox, Autocomplete, Command, useMatches };
 export type { ComboBoxProps };

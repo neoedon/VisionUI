@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ImagePlus } from "lucide-react";
+import { BookOpen, CodeXml, FileText, ImagePlus, Languages, Lightbulb, PenLine, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Samples } from "../component-samples";
 import { useReplyPreview } from "../reply-preview";
@@ -42,6 +42,16 @@ const done: Activity[] = steps.map((step) => ({ ...step, state: "done" }));
 const models = [
   { label: "Quick", value: "quick" },
   { label: "Detailed", value: "detail" },
+];
+const catalog = [
+  { ...models[0], icon: <Zap />, description: "Short answers to everyday questions.", keywords: ["fast"] },
+  { ...models[1], icon: <BookOpen />, description: "Step-by-step explanations with examples." },
+  { label: "Writing", value: "writing", icon: <PenLine />, description: "Rewrite a draft or adjust its tone." },
+  { label: "Code", value: "code", icon: <CodeXml />, description: "Review code and explain test failures.", keywords: ["debug"] },
+  { label: "Vision", value: "vision", icon: <ImagePlus />, description: "Read text and diagrams in images.", disabled: true },
+  { label: "Translate", value: "translate", icon: <Languages />, description: "Translate text while preserving tone." },
+  { label: "Reasoning", value: "reasoning", icon: <Lightbulb />, description: "Compare trade-offs across several constraints." },
+  { label: "Long context", value: "long", icon: <FileText />, description: "Summarize reports and compare documents." },
 ];
 const message = { id: "a", author: "Jules", text: "Can we move the review to **Friday**?" };
 const messages = [message, { id: "b", author: "You", outgoing: true, text: "Friday at ten works." }];
@@ -326,9 +336,11 @@ export const messagingSamples = {
     examples: [{ label: "Unavailable", content: <PromptSuggestion text="Try later" disabled onSelect={() => {}} /> }],
   },
   "Model selector": {
-    wide: true,
-    usage: <ModelSelector models={models} defaultValue="quick" />,
-    examples: [{ label: "Locked", content: <ModelSelector models={models} defaultValue="detail" disabled /> }],
+    usage: <ModelSelector models={catalog} defaultValue="quick" />,
+    examples: [
+      { label: "Two choices", content: <ModelSelector models={models} defaultValue="quick" /> },
+      { label: "Locked", content: <ModelSelector models={catalog} defaultValue="detail" disabled /> },
+    ],
   },
   "Emoji picker": {
     wide: true,

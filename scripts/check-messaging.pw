@@ -24,6 +24,56 @@ async current => {
     await p.locator("[data-radix-popper-content-wrapper] [role=listbox]").waitFor({state:"hidden"});
   };
   try {
+    await open("components/model-selector");
+    const model = trigger(usage, "Model");
+    const search = trigger(popup, "Search models");
+    const choice = name => popup.getByRole("option", {name, exact:true});
+    const preview = popup.locator("[data-slot=model-preview]");
+    const closed = async text => {
+      await search.waitFor({state:"hidden"});
+      check(await focused(model) && (await model.innerText()).trim() === text, "Selection or focus after closing " + text);
+    };
+    await model.click();
+    await search.waitFor();
+    check(await focused(search), "Model search has focus");
+    check(await search.evaluate(input => {
+      const field = input.closest("[data-slot=input]");
+      const css = getComputedStyle(field);
+      return css.outlineStyle === "solid" && css.outlineOffset === css.getPropertyValue("--ds-focus-offset").trim()
+        && css.outlineWidth === css.getPropertyValue("--ds-focus-width").trim();
+    }), "Model search must keep the shared field focus outline and offset");
+    await choice("Writing").hover();
+    await preview.getByText(/Rewrite a draft/).waitFor();
+    check(await choice("Quick").getAttribute("aria-selected") === "true", "Hover only previews");
+    await search.press("ArrowDown");
+    await preview.getByText(/Review code/).waitFor();
+    check(await choice("Vision").getAttribute("aria-disabled") === "true", "Unavailable model");
+    await search.press("ArrowDown");
+    check(await search.getAttribute("aria-activedescendant") === await choice("Translate").getAttribute("id"), "Skip unavailable model");
+    await search.fill("no-such-model");
+    await popup.getByText("No matching models").waitFor();
+    await search.press("Enter");
+    check(await search.isVisible() && !await preview.count(), "Empty results cannot commit");
+    await search.press("Escape");
+    await closed("Quick");
+    await model.press("ArrowDown");
+    await search.waitFor();
+    check(await search.inputValue() === "", "Reopen with an empty search");
+    await search.fill("debug test");
+    await choice("Code").waitFor();
+    await search.press("Enter");
+    await closed("Code");
+    await model.click();
+    await choice("Code").waitFor();
+    check(await choice("Code").getAttribute("aria-selected") === "true", "Keep confirmed model");
+    await choice("Detailed").click();
+    await closed("Detailed");
+    await model.press("Enter");
+    await search.press("End");
+    await search.press("Tab");
+    await search.waitFor({state:"hidden"});
+    check(!await focused(model) && (await model.innerText()).trim() === "Detailed", "Tab leaves the picker without committing");
+    check(await main.locator("[data-topic=examples]").getByRole("combobox", {name:"Model"}).last().isDisabled(), "Locked model");
     await open("pages/chat");
     const message=main.getByRole("textbox",{name:"Message",exact:true});
     await button(main,"New conversation").click();

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useControlState, useRows } from "@/lib/control-state";
 import { useComponentClass } from "./component-defaults";
@@ -42,6 +43,8 @@ function Options({
   onChoose,
   onKeyDown,
   managed = false,
+  preview,
+  previewId,
   virtualized,
 }: ListProps & {
   id: string;
@@ -51,6 +54,9 @@ function Options({
   onHighlight: (key: string) => void;
   onChoose: (key: string) => void;
   managed?: boolean;
+  // The search field owns focus and the caller displays descriptions below the list.
+  preview?: "pointer" | "keyboard";
+  previewId?: string;
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 }) {
   const defaults = useComponentClass("List box");
@@ -69,12 +75,23 @@ function Options({
       return;
     }
     cursor.current = activeId;
-    const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
-    const inset = parseFloat(getComputedStyle(list).paddingTop);
-    if (top < inset) list.scrollBy({ top: top - inset });
-    else if (top + row.offsetHeight + inset > list.clientHeight)
-      list.scrollBy({ top: top + row.offsetHeight + inset - list.clientHeight });
-  }, [activeId, items, offsets, activeIndex, virtualized, start, end, host]);
+    function reveal() {
+      if (!row || !list) return;
+      const top = row.offsetParent === list
+        ? row.offsetTop - list.scrollTop
+        : row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      const inset = parseFloat(getComputedStyle(list).paddingTop);
+      if (top < inset) list.scrollBy({ top: top - inset });
+      else if (top + row.offsetHeight + inset > list.clientHeight)
+        list.scrollBy({ top: top + row.offsetHeight + inset - list.clientHeight });
+    }
+    reveal();
+    // Popover placement can reduce the viewport after the first layout.
+    if (!preview) return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [activeId, items, offsets, activeIndex, virtualized, start, end, host, preview]);
   return (
     <div
       data-slot="menu-viewport"
@@ -89,7 +106,8 @@ function Options({
       onKeyDown={onKeyDown}
       className={cn(
         menuViewportStyles,
-        "group/options min-h-0 max-h-64 min-w-0 overflow-y-auto overscroll-contain outline-none",
+        "group/options min-h-0 min-w-0 overflow-y-auto overscroll-contain outline-none",
+        preview ? "relative max-h-96" : "max-h-64",
       )}
     >
       {!items.length && <Description role="status">{emptyText}</Description>}
@@ -97,6 +115,8 @@ function Options({
       {items.slice(start, end).map((item, offset) => {
         const index = start + offset;
         const off = disabled || item.disabled;
+        const checked = selected.includes(item.value);
+        const highlighted = activeIndex === index && !off;
         return (
           <div
             id={id + "-" + index}
@@ -106,11 +126,15 @@ function Options({
             aria-setsize={virtualized ? items.length : undefined}
             aria-posinset={virtualized ? index + 1 : undefined}
             aria-disabled={off}
-            aria-selected={selected.includes(item.value)}
+            aria-selected={checked}
+            aria-describedby={highlighted ? previewId : undefined}
             data-disabled={off ? "" : undefined}
-            data-state={selected.includes(item.value) ? "checked" : "unchecked"}
-            data-highlighted={activeIndex === index && !off ? "" : undefined}
-            className={cn(menuItemStyles, defaults, menuItemCorners, "[&>svg]:size-(--ds-icon-size) [&>svg]:shrink-0")}
+            data-state={checked ? "checked" : "unchecked"}
+            data-highlighted={highlighted ? "" : undefined}
+            className={cn(
+              menuItemStyles, defaults, menuItemCorners, "[&>svg]:size-(--ds-icon-size) [&>svg]:shrink-0",
+              preview && "isolate data-highlighted:bg-transparent data-[state=checked]:bg-transparent",
+            )}
             onPointerMove={(e) => {
               if (!off && e.pointerType === "mouse") onHighlight(item.value);
             }}
@@ -124,11 +148,27 @@ function Options({
               onChoose(item.value);
             }}
           >
+            {preview && activeIndex >= 0 && (
+              <span
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute inset-0 -z-1 rounded-[inherit] motion-safe:transition motion-safe:duration-(--ds-duration-fast) motion-safe:ease-tactile",
+                  checked ? "bg-selected" : "bg-hover",
+                  !highlighted && "opacity-0",
+                  index < activeIndex && "motion-safe:translate-y-1/2",
+                  index > activeIndex && "motion-safe:-translate-y-1/2",
+                )}
+              />
+            )}
             {item.icon}
-            <span className="grid min-w-0 gap-(--ds-space-1)">
+            <span className={cn("grid min-w-0 gap-(--ds-space-1)", preview && "flex-1")}>
               {item.label}
-              {item.description && <span className="text-body-xs text-fg-muted">{item.description}</span>}
+              {!preview && item.description && <span className="text-body-xs text-fg-muted">{item.description}</span>}
             </span>
+            {preview && checked && <Check aria-hidden />}
+            {preview === "keyboard" && highlighted && (
+              <span aria-hidden className="pointer-events-none absolute inset-1 rounded-concentric-2 outline-solid outline-(length:--ds-focus-width) outline-line-focus" />
+            )}
           </div>
         );
       })}
