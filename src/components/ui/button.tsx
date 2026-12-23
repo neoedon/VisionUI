@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn, focus } from "@/lib/utils";
 import { Tooltip } from "./tooltip";
-import { useComponentClass } from "./component-defaults";
+import { useControlFocus, useComponentClass } from "./component-defaults";
 
 // The white button: raised off whatever it sits on by a fine ring and a crisp drop, not a border or a grey fill.
 const secondary = "bg-control text-fg shadow-button not-disabled:[&_svg]:text-fg-subtle hover:bg-control-hover";
@@ -127,15 +127,18 @@ type ButtonProps = React.ComponentProps<"button"> &
   };
 
 function Button({ className, variant, mode, size, iconOnly, flat, asChild, layout, tooltip, ...props }: ButtonProps) {
+  useControlFocus();
   const defaults = useComponentClass("Button");
   const Comp = asChild ? Slot.Root : "button";
   const button = (
     <Comp
       data-slot="button"
+      data-vision-focus=""
       data-variant={variant}
       data-size={size}
       className={cn(
         buttonVariants({ variant, mode, size, iconOnly, flat }),
+        "data-pointer-focus:focus-visible:outline-none",
         variant === "neutral" && mode === "ghost" && "aria-pressed:bg-selected",
         layout && layout !== "rail" && "h-auto min-w-0 text-left whitespace-normal [overflow-wrap:anywhere] max-md:h-auto",
         !iconOnly && !layout && (size === "small" || size === "medium" || !size) && "has-[>svg:last-child]:pr-(--ds-space-3)",

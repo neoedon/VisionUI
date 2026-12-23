@@ -1,0 +1,76 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "SearchField"
+        },
+        {
+          "component": "Navbar"
+        },
+        {
+          "component": "Button"
+        },
+        {
+          "component": "Button",
+          "children": [
+            {
+              "component": "Typography"
+            },
+            {
+              "component": "Badge"
+            }
+          ]
+        },
+        {
+          "component": "ControlField",
+          "children": [
+            {
+              "component": "Checkbox"
+            }
+          ]
+        },
+        {
+          "component": "EmptyState"
+        },
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogTrigger"
+            },
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "Typography"
+                    }
+                  ]
+                },
+                {
+                  "component": "DialogFooter",
+                  "children": [
+                    {
+                      "component": "Button"
+                    },
+                    {
+                      "component": "Button"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

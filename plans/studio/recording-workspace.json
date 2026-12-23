@@ -1,0 +1,288 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "AppLayout",
+      "children": [
+        {
+          "component": "Dialog",
+          "children": [
+            {
+              "component": "DialogTrigger"
+            },
+            {
+              "component": "DialogContent",
+              "children": [
+                {
+                  "component": "DialogHeader"
+                },
+                {
+                  "component": "DialogBody",
+                  "children": [
+                    {
+                      "component": "Surface",
+                      "children": [
+                        {
+                          "component": "Typography"
+                        },
+                        {
+                          "component": "Select",
+                          "children": [
+                            {
+                              "component": "SelectTrigger",
+                              "children": [
+                                {
+                                  "component": "SelectValue"
+                                }
+                              ]
+                            },
+                            {
+                              "component": "SelectContent",
+                              "children": [
+                                {
+                                  "component": "SelectItem"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "component": "ControlField",
+                          "children": [
+                            {
+                              "component": "Checkbox"
+                            }
+                          ]
+                        },
+                        {
+                          "component": "ControlField",
+                          "children": [
+                            {
+                              "component": "Switch"
+                            }
+                          ]
+                        },
+                        {
+                          "component": "FieldError"
+                        },
+                        {
+                          "component": "Button"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "DialogFooter",
+                  "children": [
+                    {
+                      "component": "Button"
+                    },
+                    {
+                      "component": "Button"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "SplitView",
+          "children": [
+            {
+              "component": "Surface",
+              "children": [
+                {
+                  "component": "SearchField"
+                },
+                {
+                  "component": "Navbar"
+                },
+                {
+                  "component": "Button"
+                },
+                {
+                  "component": "Button",
+                  "children": [
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "Badge"
+                    }
+                  ]
+                },
+                {
+                  "component": "ControlField",
+                  "children": [
+                    {
+                      "component": "Checkbox"
+                    }
+                  ]
+                },
+                {
+                  "component": "EmptyState"
+                },
+                {
+                  "component": "Dialog",
+                  "children": [
+                    {
+                      "component": "DialogTrigger"
+                    },
+                    {
+                      "component": "DialogContent",
+                      "children": [
+                        {
+                          "component": "DialogHeader"
+                        },
+                        {
+                          "component": "DialogBody",
+                          "children": [
+                            {
+                              "component": "Typography"
+                            }
+                          ]
+                        },
+                        {
+                          "component": "DialogFooter",
+                          "children": [
+                            {
+                              "component": "Button"
+                            },
+                            {
+                              "component": "Button"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Surface",
+              "children": [
+                {
+                  "component": "Navbar"
+                },
+                {
+                  "component": "Button"
+                },
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "Textarea"
+                    }
+                  ]
+                },
+                {
+                  "component": "FieldError"
+                },
+                {
+                  "component": "Dialog",
+                  "children": [
+                    {
+                      "component": "DialogTrigger"
+                    },
+                    {
+                      "component": "DialogContent",
+                      "children": [
+                        {
+                          "component": "DialogHeader"
+                        },
+                        {
+                          "component": "DialogBody",
+                          "children": [
+                            {
+                              "component": "CopyButton"
+                            },
+                            {
+                              "component": "CopyButton"
+                            },
+                            {
+                              "component": "Typography"
+                            }
+                          ]
+                        },
+                        {
+                          "component": "DialogFooter",
+                          "children": [
+                            {
+                              "component": "Button"
+                            },
+                            {
+                              "component": "Button"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "Dialog",
+                  "children": [
+                    {
+                      "component": "DialogTrigger"
+                    },
+                    {
+                      "component": "DialogContent",
+                      "children": [
+                        {
+                          "component": "DialogHeader"
+                        },
+                        {
+                          "component": "DialogBody",
+                          "children": [
+                            {
+                              "component": "Typography"
+                            }
+                          ]
+                        },
+                        {
+                          "component": "DialogFooter",
+                          "children": [
+                            {
+                              "component": "Button"
+                            },
+                            {
+                              "component": "Button"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "AudioPlayer"
+                },
+                {
+                  "component": "LinkButton"
+                },
+                {
+                  "component": "FileTree"
+                },
+                {
+                  "component": "ControlField"
+                },
+                {
+                  "component": "Checkbox"
+                },
+                {
+                  "component": "Badge"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -59,3 +59,52 @@ export function useLayerPlacement(name: LayerName) {
   const collisionPadding = usePlacementPixels(tokens.collisionPadding);
   return { sideOffset, collisionPadding };
 }
+
+// A portal can restore focus after the pointer event has finished. Chromium
+// sometimes inherits :focus-visible from the last keyboard-focused control.
+// Track the input once per document and only tag opted-in, non-editable controls.
+let observers = 0;
+let detach: (() => void) | undefined;
+function observeFocus() {
+  if (++observers === 1) {
+    let pointer = false;
+    function mark(target: EventTarget | null, enabled: boolean) {
+      if (target instanceof HTMLElement && target.hasAttribute("data-vision-focus"))
+        target.toggleAttribute("data-pointer-focus", enabled);
+    }
+    function press(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0) return;
+      pointer = true;
+      mark(document.activeElement, true);
+    }
+    function key(event: KeyboardEvent) {
+      if (["Alt", "Control", "Meta", "Shift"].includes(event.key)) return;
+      pointer = false;
+      mark(document.activeElement, false);
+    }
+    const enter = (event: FocusEvent) => mark(event.target, pointer);
+    const leave = (event: FocusEvent) => mark(event.target, false);
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("focusin", enter, true);
+    document.addEventListener("focusout", leave, true);
+    detach = () => {
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("keydown", key, true);
+      document.removeEventListener("focusin", enter, true);
+      document.removeEventListener("focusout", leave, true);
+      mark(document.activeElement, false);
+    };
+  }
+  return () => {
+    observers -= 1;
+    if (observers === 0) {
+      detach?.();
+      detach = undefined;
+    }
+  };
+}
+
+export function useControlFocus() {
+  React.useEffect(observeFocus, []);
+}

@@ -8,6 +8,10 @@ import { Typography } from "@/components/ui/surface";
 import { generatePrompt } from "@/design-system/prompt";
 import type { ProjectMode } from "@/design-system/workflow-guidance";
 import { validatePlan } from "@/design-system/ai-policy";
+import recordings from "../../../plans/studio/recording-workspace.json";
+import library from "../../../plans/studio/recording-library.json";
+import transcript from "../../../plans/studio/transcript-review.json";
+import preferences from "../../../plans/studio/recording-preferences.json";
 import support from "../../../plans/studio/customer-support.json";
 import queue from "../../../plans/studio/conversation-queue.json";
 import reply from "../../../plans/studio/reply-desk.json";
@@ -17,7 +21,18 @@ import { useTheme } from "./theme-provider";
 
 const examples = new Map<
   string,
-  { plan: typeof queue | typeof reply | typeof details | typeof support; behavior: string }
+  {
+    plan:
+      | typeof queue
+      | typeof reply
+      | typeof details
+      | typeof support
+      | typeof library
+      | typeof transcript
+      | typeof preferences
+      | typeof recordings;
+    behavior: string;
+  }
 >([
   [
     "Conversation queue",
@@ -47,6 +62,31 @@ const examples = new Map<
 examples.set("Customer support", {
   plan: support,
   behavior: Array.from(examples.values(), (item) => item.behavior).join(" "),
+});
+const recordingRecipes = [
+  {
+    name: "Recording library",
+    plan: library,
+    behavior:
+      "Separate recording source, sync failure, quality and trash. Retain selection by ID across filters. Confirm the exact affected set and support restore.",
+  },
+  {
+    name: "Transcript review",
+    plan: transcript,
+    behavior:
+      "Keep one media element across seek, edit, copy and preferences. Preserve per-record undo history. Use manual note tabs. Explain unavailable translations.",
+  },
+  {
+    name: "Recording preferences",
+    plan: preferences,
+    behavior:
+      "Keep checkboxes plain, aligned with the first line. Stage changes until save. Check cancel, storage failure and read-back on reopen.",
+  },
+];
+for (const entry of recordingRecipes) examples.set(entry.name, entry);
+examples.set("Recording workspace", {
+  plan: recordings,
+  behavior: recordingRecipes.map((entry) => entry.behavior).join(" "),
 });
 for (const { plan } of examples.values()) validatePlan(plan);
 

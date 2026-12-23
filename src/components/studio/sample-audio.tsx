@@ -6,7 +6,7 @@ import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { Spinner } from "@/components/ui/loading";
 
 // Each demo track is synthesized locally. No network, media permissions or licensed recordings.
-function loop(notes: number[], voice: boolean) {
+export function synthesizeTrack(notes: number[], voice: boolean) {
   const rate = 12000,
     frames = notes.length * rate * (voice ? 3 : 1);
   const pcm = voice ? new Float32Array(frames) : undefined;
@@ -51,7 +51,7 @@ export function SampleAudio({ single = false, cover = false, voice = false }: { 
     const frame = requestAnimationFrame(() => {
       playlist = records.slice(0, single || voice ? 1 : records.length).map((r) => ({
         title: voice ? "Voice note" : r.title,
-        ...loop([...r.notes], voice),
+        ...synthesizeTrack([...r.notes], voice),
         artist: voice ? undefined : "Studio demo · Synthesized locally",
         cover: cover ? <ImagePlaceholder gradient={r.gradient} frame="cover" /> : undefined,
       }));

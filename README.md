@@ -10,6 +10,8 @@ VisionUI extends [Cards](https://cards.uidesigncourse.com) with a [Foundations e
 
 Open [Pages → Customer support](http://127.0.0.1:3000/#pages/customer-support) and expand the workspace to try the sample conversations. **Reuse** offers separate instructions for new builds and migrations. The support page and its three patterns also provide validated JSON plans. See the [review and test guide](specs/customer-support.md) for the design decisions, local demo limits and verification steps.
 
+Open [Pages → Recording workspace](http://127.0.0.1:3000/#pages/recording-workspace) to review a bilingual recording, edit a transcript, compare copy options and recover a draft from trash. The [recording review guide](specs/recording-workspace.md) links the three reusable patterns and documents how to test media continuity, focus return and saved preferences.
+
 ### Local themes
 
 Open the current theme beside the brand logo. On small screens, use the theme name beside the workspace navigation. Choose **New theme** to copy the active settings or clear **Copy current theme** to start from VisionUI defaults. Select a theme to switch to it. The checkmark identifies the active theme.

@@ -1,0 +1,447 @@
+async (current) => {
+  const origin = new URL(current.url()).origin;
+  const ctx = await current
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1500, height: 960 } });
+  const p = await ctx.newPage(),
+    errors = [],
+    measures = [];
+  p.setDefaultTimeout(5600);
+  p.on("pageerror", (e) => errors.push(e.message));
+  const check = (v, label) => {
+    if (!v) throw Error(label);
+  };
+  const app = p.locator("main [data-slot=app-layout]");
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const tab = (name) => app.getByRole("tab", { name, exact: true });
+  const key = (k) => p.keyboard.press(k);
+  const click = (name) => button(name).click();
+  const row = (label) => app.getByRole("button", { name: label });
+  const audio = app.locator("audio");
+  const dialog = p.getByRole("dialog");
+  const wait = () =>
+    p.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))),
+    );
+  const visit = async (path) => {
+    await p.goto(origin + "/#" + path, { waitUntil: "domcontentloaded", timeout: 50000 });
+    await app.getByText("POVA AI").waitFor({ timeout: 20000 });
+    await wait();
+  };
+  const shot = (name) => p.screenshot({ path: "recording-" + name + ".png" });
+  const focus = (el) => el.evaluate((node) => node === document.activeElement);
+  const ring = (el) =>
+    el.evaluate((node) => node.matches(":focus-visible") && getComputedStyle(node).outlineStyle !== "none");
+  const fit = async (label) => {
+    const overflow = await p.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          "main [data-slot=app-layout], [role=dialog], [data-slot=dialog-body], [data-slot=thread-heading], [data-slot=audio-player], [aria-label=转写内容]",
+        ),
+      ]
+        .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
+        .map((el) => el.getAttribute("data-slot")),
+    );
+    check(!overflow.length, label + " overflow " + overflow);
+  };
+  const labelTest = async (width, mode) => {
+    const field = p.getByRole("checkbox", { name: /保留每段/ });
+    const data = await field.evaluate((el) => {
+      const text = el.closest("label").lastElementChild;
+      const a = el.getBoundingClientRect(),
+        b = text.getBoundingClientRect(),
+        line = parseFloat(getComputedStyle(text).lineHeight);
+      return {
+        gap: b.left - a.right,
+        center: Math.abs(b.top + line / 2 - a.top - a.height / 2),
+        lines: Math.round(b.height / line),
+      };
+    });
+    check(data.center < 1 && data.gap > 0, "checkbox " + JSON.stringify(data));
+    if (mode === "Light")
+      check(data.gap === 8 && (width > 320 || data.lines > 1), "default layout " + JSON.stringify(data));
+    const old = await field.isChecked();
+    await p.getByText("在复制和导出的文字中保留每段录音的时间戳", { exact: true }).click();
+    check((await field.isChecked()) !== old, "single label toggle");
+    await field.press("Space");
+    check((await field.isChecked()) === old && (await ring(field)), "Space and keyboard focus");
+    return data;
+  };
+  const choose = async (mode, width) => {
+    const trigger = p.locator("[role=combobox][aria-label=转写显示]");
+    const options = p.getByRole("option");
+    const bounds = await trigger.boundingBox();
+    const arrow = await trigger.locator("svg").boundingBox();
+    check(
+      Math.abs(bounds.x + bounds.width - arrow.x - arrow.width - 12) < 1 &&
+        Math.abs(bounds.y + bounds.height / 2 - arrow.y - arrow.height / 2) < 1,
+      "arrow",
+    );
+    // Capture the actual first open, including the interval when the pointer is still down.
+    await trigger.evaluate((tr) => {
+      const samples = [];
+      window.recordingFrames = samples;
+      tr.addEventListener(
+        "pointerdown",
+        () => {
+          const end = performance.now() + 400;
+          function frame() {
+            const menu = document.querySelector("[role=listbox]"),
+              item = menu?.querySelector("[role=option]");
+            const rect = (el) => {
+              const { x, y, width, height } = el.getBoundingClientRect();
+              return [x, y, width, height];
+            };
+            if (item && menu.getBoundingClientRect().y >= 0) samples.push([...rect(tr), ...rect(tr.lastElementChild), ...rect(menu), ...rect(item)]);
+            if (performance.now() < end) requestAnimationFrame(frame);
+          }
+          requestAnimationFrame(frame);
+        },
+        { once: true },
+      );
+    });
+    await trigger.click({ delay: 140 });
+    await options.first().waitFor();
+    await p.waitForTimeout(420);
+    const samples = await p.evaluate(() => window.recordingFrames);
+    check(
+      samples.length > 1 && samples.every((sample) => sample.every((v, i) => Math.abs(v - samples.at(-1)[i]) < 1)),
+      "unstable menu " + JSON.stringify(samples.slice(0, 2)),
+    );
+    check(
+      (await options.count()) === 3 && (await trigger.getAttribute("aria-expanded")) === "true",
+      "rendered options",
+    );
+    await shot(mode + "-" + width + "-pointer");
+    await options.first().hover();
+    await options.first().click();
+    await p.getByRole("listbox").waitFor({ state: "hidden" });
+    await p.mouse.move(0, 0);
+    await wait();
+    await p.waitForFunction(() => document.activeElement.getAttribute("aria-label") === "转写显示");
+    check((await focus(trigger)) && !(await ring(trigger)), "pointer focus return");
+    await trigger.press("Enter");
+    await options.first().waitFor();
+    for (const k of ["End", "Home"]) {
+      await key(k);
+      await wait();
+      const item = k === "End" ? options.last() : options.first();
+      const r = await item.boundingBox();
+      check(
+        (await focus(item)) &&
+          r.x >= 0 &&
+          r.y >= 0 &&
+          r.x + r.width <= width + 1 &&
+          r.y + r.height <= p.viewportSize().height + 1,
+        "menu endpoint " + k,
+      );
+    }
+    await shot(mode + "-" + width + "-keyboard");
+    await key("Escape");
+    await p.getByRole("listbox").waitFor({ state: "hidden" });
+    await wait();
+    await p.waitForFunction(() => document.activeElement.getAttribute("aria-label") === "转写显示");
+    check((await focus(trigger)) && (await ring(trigger)), "Escape focus return");
+    await trigger.press("Space");
+    await options.first().waitFor();
+    await key("ArrowDown");
+    await wait();
+    await key("Enter");
+    await p.getByRole("listbox").waitFor({ state: "hidden" });
+    await wait();
+    check((await trigger.textContent()).includes("仅译文"), "keyboard change");
+    return samples.length;
+  };
+  try {
+    await visit("pages/recording-workspace");
+    await click("展开案例");
+    const first = row(/城市漫步/),
+      second = row(/现场采音/);
+    const field = app.getByRole("textbox", { name: "第1段原文" });
+    await audio.waitFor({ state: "attached" });
+    await audio.evaluate((el) => (window.reviewAudio = el));
+    await click("Play");
+    await p.waitForFunction(() => window.reviewAudio.currentTime > 0);
+    await click("跳转到 00:06");
+    await click("+15s");
+    check(await audio.evaluate((el) => el.currentTime >= 21), "jump forward");
+    await click("−15s");
+    await row(/Playback speed/).click();
+    await click("偏好设置");
+    await key("Escape");
+    await wait();
+    check(
+      await audio.evaluate(
+        (el) =>
+          el === window.reviewAudio &&
+          !el.paused &&
+          el.currentTime >= 6 &&
+          el.currentTime < 15 &&
+          el.playbackRate === 1.5,
+      ),
+      "media identity",
+    );
+    await click("Pause");
+    await click("录音笔记");
+    await tab("摘要").press("ArrowRight");
+    await wait();
+    check((await focus(tab("待办"))) && (await tab("摘要").getAttribute("aria-selected")) === "true", "manual tabs");
+    await key("Enter");
+    await app.getByRole("checkbox").first().click();
+    await tab("脑图").click();
+    await app.getByLabel("笔记脑图").waitFor();
+    await tab("待办").click();
+    await tab("待办").click();
+    await p.mouse.move(0, 0);
+    const ghost = await tab("待办").evaluate((el) => [
+      el.matches(":focus-visible"),
+      getComputedStyle(el, "::after").outlineStyle,
+    ]);
+    check(!ghost[0] || ghost[1] === "none", "pointer ring on segment");
+    check(await app.getByRole("checkbox").first().isChecked(), "task persistence");
+    await key("Escape");
+    await wait();
+    check(await focus(button("录音笔记")), "notes return");
+    await shot("full");
+    await click("编辑转写");
+    await field.fill("");
+    check((await button("保存转写").isDisabled()) && (await app.getByRole("alert").isVisible()), "empty save");
+    await field.fill("第一个草稿");
+    await click("撤销");
+    check((await field.inputValue()) === "", "undo");
+    await click("重做");
+    await second.click();
+    await click("复制与导出");
+    check(
+      (await button("仅复制译文").isDisabled()) && (await dialog.getByText(/暂无对应译文/).isVisible()),
+      "empty translation",
+    );
+    await key("Escape");
+    await first.click();
+    check((await field.inputValue()) === "第一个草稿", "draft owner");
+    await click("取消编辑");
+    await click("取消");
+    await click("保存转写");
+    await click("编辑转写");
+    await field.fill("放弃的更改");
+    await click("取消编辑");
+    await click("放弃修改");
+    await click("复制与导出");
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (t) => {
+            window.recordingCopy = t;
+          },
+        },
+        configurable: true,
+      });
+    });
+    await click("复制原文与译文");
+    await p.waitForFunction(
+      () => window.recordingCopy?.includes("第一个草稿") && window.recordingCopy.includes("pier"),
+    );
+    const [download] = await Promise.all([
+      p.waitForEvent("download"),
+      p.getByRole("link", { name: "导出 TXT" }).click(),
+    ]);
+    check(download.suggestedFilename().endsWith(".txt") && !(await download.failure()), "TXT download");
+    await key("Escape");
+    await app.getByPlaceholder("搜索标题、来源或原文").fill("无对应记录");
+    check((await button("编辑转写").count()) === 0, "empty detail actions");
+    await click("重置筛选");
+    await row(/书店访谈/).click();
+    await click("重试同步");
+    check(!(await button("重试同步").count()), "sync retry");
+    await first.click();
+    await click("编辑转写");
+    await field.fill("待恢复草稿");
+    await click("批量管理");
+    await app.getByRole("checkbox", { name: /城市漫步/ }).click();
+    await click("移除 (1)");
+    await click("移入回收站");
+    await tab("回收站").click();
+    await first.click();
+    check(!(await field.count()) && !(await button("编辑转写").count()), "trash is read only");
+    await click("恢复录音");
+    check((await field.inputValue()) === "待恢复草稿", "restore draft");
+    await click("取消编辑");
+    await click("放弃修改");
+    await p.setViewportSize({ width: 320, height: 760 });
+    await wait();
+    await tab("回收站").click();
+    for (let i = 0; i < 3; i++) {
+      await row(/旧版开场/).click();
+      await fit("trash");
+      await click("偏好设置");
+      await key("Escape");
+      await wait();
+      check(await button("恢复录音").isVisible(), "dismiss one layer");
+      if (i === 1) await click("返回录音列表");
+      else await key("Escape");
+      await row(/旧版开场/).waitFor();
+    }
+    await tab("全部").click();
+    await first.click();
+    await fit("phone");
+    await shot("phone");
+    await click("返回录音列表");
+    for (const mode of ["Light", "Dark"]) {
+      await p.setViewportSize({ width: 1500, height: 960 });
+      await visit("pages/recording-workspace");
+      if (mode === "Dark") await click("Dark");
+      await p.waitForFunction((dark) => document.documentElement.classList.contains("dark") === dark, mode === "Dark");
+      await click("展开案例");
+      for (const width of [1440, 320]) {
+        await p.setViewportSize({ width, height: 825 });
+        await click("偏好设置");
+        await dialog.waitFor();
+        await p.waitForTimeout(300);
+        const layout = await labelTest(width, mode);
+        const frames = await choose(mode, width);
+        await fit("dialog");
+        await click("取消");
+        await wait();
+        check(!(await ring(button("偏好设置"))), "pointer dialog focus");
+        measures.push({ mode, width, layout, frames });
+      }
+    }
+    await click("偏好设置");
+    await p.getByRole("switch", { name: "显示说话人" }).click();
+    await p.evaluate(() => {
+      window.previousWrite = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => {
+        throw Error("storage unavailable");
+      };
+    });
+    await click("保存设置");
+    await dialog.getByRole("alert").waitFor();
+    await p.evaluate(() => {
+      Storage.prototype.setItem = window.previousWrite;
+    });
+    // A fresh page verifies the actual persisted preference rather than a React render.
+    await click("重试");
+    await p.reload({ waitUntil: "domcontentloaded" });
+    await click("偏好设置");
+    check(!(await p.getByRole("switch", { name: "显示说话人" }).isChecked()), "read back");
+    await click("重置");
+    await click("保存设置");
+    for (const path of ["recording-library", "transcript-review", "recording-preferences"]) {
+      await visit("patterns/" + path);
+      await fit(path);
+      if (path === "transcript-review") {
+        await click("录音笔记");
+        await click("关闭笔记");
+        await button("编辑转写").waitFor();
+      }
+    }
+    await p.setViewportSize({ width: 1540, height: 950 });
+    // Inspect the artifacts copied by the actual public entry points, with an isolated clipboard.
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text) => {
+            window.recipeCopy = text;
+          },
+        },
+      }),
+    );
+    const getCopy = async (root, name) => {
+      await p.evaluate(() => {
+        window.recipeCopy = "";
+      });
+      await root.getByRole("button", { name, exact: true }).click();
+      await p.waitForFunction(() => window.recipeCopy);
+      return p.evaluate(() => window.recipeCopy);
+    };
+    const guidance = (text, mode) => {
+      for (const lesson of [
+        "Integration review",
+        "source-type icons",
+        "manual segmented activation",
+        "first pointer press",
+        "ordinary checkboxes",
+        "one media element",
+        "three times",
+        "at least 2 CSS pixels",
+      ]) {
+        check(text.includes(lesson), "missing guidance " + lesson);
+      }
+      check(text.includes("Start a new project.") === (mode !== "existing"), "new workflow");
+      check(text.includes("Adapt the existing project.") === (mode !== "new"), "migration workflow");
+    };
+    const plans = [];
+    for (const route of [
+      "pages/recording-workspace",
+      "patterns/recording-library",
+      "patterns/transcript-review",
+      "patterns/recording-preferences",
+    ]) {
+      await visit(route);
+      const auto = await getCopy(p.locator("main"), "Copy prompt");
+      guidance(auto, "auto");
+      await click("Reuse");
+      for (const [name, mode] of [
+        ["New project prompt", "new"],
+        ["Existing project prompt", "existing"],
+      ]) {
+        const value = await getCopy(dialog, name);
+        guidance(value, mode);
+        check(value.includes("Validated reference structure"), "missing structure " + route);
+      }
+      const plan = JSON.parse(await getCopy(dialog, "Copy JSON plan"));
+      check(auto.includes(JSON.stringify(plan)), "plan mismatch " + route);
+      plans.push(plan);
+      await key("Escape");
+      await dialog.waitFor({ state: "hidden" });
+    }
+    const count = (list, part) =>
+      list.reduce(
+        (n, node) => n + Number(JSON.stringify(node) === JSON.stringify(part)) + count(node.children ?? [], part),
+        0,
+      );
+    for (const plan of plans.slice(1))
+      check(plan.kind === "pattern" && count(plans[0].children, plan.children[0]) === 1, "pattern drift");
+    await click("Connect AI");
+    const prompt = await getCopy(dialog, "Copy prompt");
+    guidance(prompt, "auto");
+    await dialog.getByRole("tab", { name: "Skill", exact: true }).click();
+    const url = (await getCopy(dialog, "Copy command")).match(/https?:\/\/[^'\s]+/)?.[0];
+    check(url?.startsWith(origin + "/skill/"), "skill command");
+    const skill = await p.request.get(url);
+    check(skill.ok() && (await skill.text()).endsWith("\n\n" + prompt), "skill drift");
+    await key("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    const extremes = [];
+    await visit("pages/recording-workspace");
+    const settings = p.locator("#studio-controls");
+    for (const section of ["Typography", "Spacing", "Radius"]) {
+      const toggle = settings.locator('[data-section="' + section + '"] button[aria-expanded]').first();
+      if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+    }
+    for (const [spacing, type] of [["Home", "End"], ["End", "Home"], ["Home", "Home"], ["End", "End"]]) {
+      await settings.getByRole("slider", {name:"Base unit",exact:true}).press(spacing);
+      await settings.getByRole("slider", {name:"Type scale",exact:true}).press(type);
+      await settings.getByRole("radio",{name:"Radius " + (spacing==="Home" ? 0 : 16) + "px",exact:true}).click();
+      await click("展开案例");
+      await p.setViewportSize({width:320,height:820});
+      await click("偏好设置");
+      await dialog.waitFor();
+      await wait();
+      extremes.push({spacing, type, layout:await labelTest(320,"custom")});
+      await fit("custom spacing and type");
+      await click("取消");
+      await p.setViewportSize({width:1540,height:950});
+      await click("返回 Vision UI");
+    }
+    check(!errors.length, errors.join(" / "));
+    return { measures, extremes, recipes: plans.length, skill: skill.status(), errors };
+  } catch (error) {
+    await shot("failure");
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+}

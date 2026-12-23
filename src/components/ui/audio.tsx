@@ -174,11 +174,17 @@ function VoiceNote({
     </Surface>
   );
 }
+type ReviewControls = {
+  mediaRef?: React.RefObject<HTMLAudioElement | null>;
+  jumpSeconds?: number;
+};
 function AudioPlayer({
   tracks,
   initial = 0,
   onTrackChange,
-}: {
+  mediaRef,
+  jumpSeconds,
+}: ReviewControls & {
   tracks: readonly Track[];
   initial?: number;
   onTrackChange?: (i: number) => void;
@@ -191,6 +197,8 @@ function AudioPlayer({
     <div data-slot="audio-player" className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}>
       <Playlist
         key={tracks.map((t) => t.src).join("|")}
+        mediaRef={mediaRef}
+        jumpSeconds={jumpSeconds}
         track={tracks[i]}
         hasNext={tracks.length > 1}
         onSkip={(by, shuffle) => {
@@ -207,12 +215,15 @@ function Playlist({
   track,
   hasNext,
   onSkip,
-}: {
+  mediaRef,
+  jumpSeconds,
+}: ReviewControls & {
   track: Track;
   hasNext: boolean;
   onSkip: (by: number, shuffle: boolean) => void;
 }) {
   const audio = React.useRef<HTMLAudioElement>(null);
+  React.useImperativeHandle(mediaRef, () => audio.current!, []);
   const resume = React.useRef(false);
   const [playing, play] = React.useState(false),
     [shuffle, mix] = React.useState(false),
@@ -281,6 +292,18 @@ function Playlist({
           </Button>
         </>
       )}
+      {samples && jumpSeconds && jumpSeconds > 0 ? (
+        <>
+          <Button type="button" size="xsmall" variant="neutral" mode="ghost" disabled={!duration}
+            onClick={() => goTo(Math.max(0, audio.current!.currentTime - jumpSeconds))}>
+            <SkipBack />−{jumpSeconds}s
+          </Button>
+          <Button type="button" size="xsmall" variant="neutral" mode="ghost" disabled={!duration}
+            onClick={() => goTo(Math.min(duration, audio.current!.currentTime + jumpSeconds))}>
+            +{jumpSeconds}s<SkipForward />
+          </Button>
+        </>
+      ) : null}
       {!samples && (
         <Button type="button" iconOnly aria-label={playing ? "Pause" : "Play"} data-music-play onClick={toggle}>
           {playing ? <Pause /> : <Play />}
@@ -332,7 +355,7 @@ function Playlist({
       />
       {samples ? (
         <>
-          <div className="flex min-w-0 items-center justify-between gap-(--ds-space-2)">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-(--ds-space-2)">
             <Typography variant="label">{track.title}</Typography>
             {transport}
           </div>

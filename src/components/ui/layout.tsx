@@ -197,6 +197,7 @@ function Sidebar({
 }
 type NavbarProps = Choice & {
   segmented?: boolean;
+  activationMode?: "automatic" | "manual";
   menu?: boolean;
   menuOpen?: boolean;
   defaultMenuOpen?: boolean;
@@ -292,6 +293,7 @@ function Navbar({
   if (segmented)
     return (
       <Tabs
+        activationMode={props.activationMode}
         value={props.value}
         defaultValue={props.defaultValue}
         onValueChange={props.onValueChange}
@@ -873,6 +875,7 @@ function Resizable({
 }
 
 type WorkspacePanels = {
+  escapeToParent?: boolean;
   solo?: "queue" | "reply" | "inspector";
   listHeader: React.ReactNode;
   listFooter?: React.ReactNode;
@@ -906,16 +909,43 @@ function WorkspacePanes({
   const queue = React.useRef<HTMLDivElement>(null);
   const heading = React.useRef<HTMLElement>(null);
   const close = React.useRef<HTMLButtonElement>(null);
+  const opener = React.useRef<HTMLElement | null>(null);
   const inspecting = !!panel;
   const previous = React.useRef({ open, inspecting });
   React.useLayoutEffect(() => {
     const last = previous.current;
     previous.current = { open, inspecting };
-    if (inspecting && !last.inspecting) close.current?.focus({ preventScroll: true });
-    else if ((!inspecting && last.inspecting) || (open && !last.open && !queue.current?.offsetWidth))
+    if (inspecting && !last.inspecting) {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement && heading.current?.contains(active) ? active : null;
+      close.current?.focus({ preventScroll: true });
+    } else if (!open && last.open && queue.current?.offsetWidth) {
+      const current = queue.current.querySelector<HTMLElement>("[aria-current=true],[aria-current=page]");
+      (current ?? queue.current.querySelector("button"))?.focus();
+    } else if (!inspecting && last.inspecting) {
+      (opener.current?.isConnected ? opener.current : heading.current)?.focus({ preventScroll: true });
+      opener.current = null;
+    } else if (open && !last.open && !queue.current?.offsetWidth) {
       heading.current?.focus({ preventScroll: true });
-    else if (!open && last.open) queue.current?.querySelector<HTMLElement>("[aria-current=true],button")?.focus();
+    }
   }, [open, inspecting]);
+  React.useEffect(() => {
+    if (!w.escapeToParent || (!open && !panel)) return;
+    const host = queue.current?.closest("[data-slot=app-layout]") ?? heading.current?.closest("[data-slot=app-layout]");
+    if (!host) return;
+    // Include the workbar when a dialog returns focus there. Ignore portals
+    // and any key already consumed by an editor or another disclosure.
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing ||
+          !(event.target instanceof Node) || !host?.contains(event.target)) return;
+      if (panel && w.solo !== "inspector") panel.onClose();
+      else if (!w.solo && open && !queue.current?.offsetWidth) onBack();
+      else return;
+      event.preventDefault();
+    }
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [w.escapeToParent, w.solo, open, panel, onBack]);
   return (
     <div data-slot="split-view" className={cn("grid min-h-0 min-w-0 flex-1 grid-cols-1", defaults)}>
       <Resizable
@@ -947,7 +977,7 @@ function WorkspacePanes({
           </>
         }
         second={
-          <div className={cn(paneTrack, panel && !w.solo && "@6xl/panes:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
+          <div className={cn(paneTrack, panel && w.solo !== "inspector" && "@6xl/panes:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
             {w.solo !== "inspector" && (
               <section className={cn(paneTrack, panel && "@max-6xl/panes:hidden")}>
                 <header
@@ -996,7 +1026,7 @@ function WorkspacePanes({
                   className="flex min-w-0 items-center justify-between gap-(--ds-space-2) p-(--ds-space-4)"
                 >
                   <h3 className="text-ui-md wrap-anywhere">{panel.title}</h3>
-                  {!w.solo && <CloseButton ref={close} aria-label={panel.close} onClick={panel.onClose} />}
+                  {w.solo !== "inspector" && <CloseButton ref={close} aria-label={panel.close} onClick={panel.onClose} />}
                 </header>
                 <div className="grid min-h-0 min-w-0 grid-cols-1 content-start gap-(--ds-space-3) overflow-auto overscroll-contain p-(--ds-space-2)">
                   {panel.content}

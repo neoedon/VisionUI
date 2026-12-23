@@ -36,6 +36,7 @@
     "check-messaging.pw",
     "check-preview-backgrounds.pw",
     "check-pro-composition.pw",
+    "check-recording.pw",
     "check-segmented-layout.pw",
     "check-streaming-response.pw",
     "check-studio-browser.pw",

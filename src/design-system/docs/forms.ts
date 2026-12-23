@@ -158,7 +158,7 @@ export const formsDocs = {
     description: "Pair a switch or checkbox with a label, hint and validation message.",
     anatomy: "A single child receives the associated id, invalid state and description references.",
     code: '<ControlField label="Activity updates"><Switch /></ControlField>',
-    customize: "Choose start for a checklist or end for a settings row.",
+    customize: "Use start for a plain checklist. The whole label toggles the control, which stays centered against line one when the text wraps. Use end for a settings row.",
     foundations: ["Spacing", "Radius", "Typography"],
     related: ["Switch", "Checkbox", "Label"],
     api: [

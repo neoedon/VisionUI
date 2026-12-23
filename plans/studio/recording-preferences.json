@@ -1,0 +1,56 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "Select",
+          "children": [
+            {
+              "component": "SelectTrigger",
+              "children": [
+                {
+                  "component": "SelectValue"
+                }
+              ]
+            },
+            {
+              "component": "SelectContent",
+              "children": [
+                {
+                  "component": "SelectItem"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "ControlField",
+          "children": [
+            {
+              "component": "Checkbox"
+            }
+          ]
+        },
+        {
+          "component": "ControlField",
+          "children": [
+            {
+              "component": "Switch"
+            }
+          ]
+        },
+        {
+          "component": "FieldError"
+        },
+        {
+          "component": "Button"
+        }
+      ]
+    }
+  ]
+}

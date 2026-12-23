@@ -1,0 +1,45 @@
+{
+  "kind": "component",
+  "tokens": {
+    "gap": "--ds-space-2",
+    "padding": "--ds-space-4",
+    "duration": "--ds-duration-fast"
+  },
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "ControlField",
+          "children": [
+            {
+              "component": "Checkbox"
+            }
+          ]
+        },
+        {
+          "component": "Navbar"
+        },
+        {
+          "component": "AudioPlayer"
+        },
+        {
+          "component": "Select",
+          "children": [
+            {
+              "component": "SelectTrigger"
+            },
+            {
+              "component": "SelectContent",
+              "children": [
+                {
+                  "component": "SelectItem"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

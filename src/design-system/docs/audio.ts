@@ -15,6 +15,8 @@ export const audioDocs = {
       ["track.samples", "readonly number[]", "—"],
       ["track.duration", "seconds, if metadata is unavailable", "—"],
       ["initial", "number", "0"],
+      ["mediaRef", "RefObject<HTMLAudioElement | null> for cue navigation", "—"],
+      ["jumpSeconds", "Positive skip interval for a single voice note", "—"],
       ["onTrackChange", "(index) => void", "—"],
     ],
   },

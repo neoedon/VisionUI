@@ -23,6 +23,7 @@ import { Scheduling } from "./scheduling";
 import { Patterns } from "./patterns";
 import Image from "next/image";
 import viaim from "./viaim-logo.svg";
+import { RecordingWorkspace } from "./recording-workspace";
 import { CustomerSupport } from "./customer-support";
 import { DocSection, WorkspaceSection } from "./section";
 
@@ -149,6 +150,11 @@ function Viewport({ native, children }: { native: boolean; children: ReactNode }
 
 export function Stage({ view, navigate, entries }: { view: View; navigate: Navigate; entries: Entry[] }) {
   const native = view.tab !== "Brand" && view.native;
+  if (view.item === "Recording workspace" || ["Recording library", "Transcript review", "Recording preferences"].includes(view.item)) return (
+    <WorkspaceSection view={view}>
+      <RecordingWorkspace view={view}/>
+    </WorkspaceSection>
+  );
   const support = view.tab === "Pages" && view.item === "Customer support" || view.tab === "Patterns" && ["Conversation queue","Reply desk","Case details"].includes(view.item);
   if (support) return (
     <WorkspaceSection view={view}>

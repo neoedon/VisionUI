@@ -179,8 +179,8 @@ message: flex items-center gap-(--ds-space-2) text-body-xs text-fg-muted [&_svg]
          chevron: size-(--ds-icon-size) text-fg-muted, turns over while open: group-data-[state=open]:rotate-180 duration-(--ds-duration-fast) ease-tactile
 menu (select, dropdown): shared MenuSurface with bg-floating shadow-menu. Start at rounded-parent-2xl and use a smaller parent radius step when two option corners cannot fit the row.
          scrolling viewport: p-1 scroll-p-1 (one spacing step, maximum 8px on every side). Use the shared inward menu focus outline at both ends.
-         origin-(--radix-select-content-transform-origin) animate-menu-in data-[state=closed]:animate-menu-out
-         (--ds-duration-fast in, --ds-duration-exit out, from --ds-press-scale; reduced motion: motion-reduce:animate-menu-fade-in, fade only)
+         Select uses animate-menu-fade-in and data-[state=closed]:animate-menu-fade-out to keep the menu and option bounds stable.
+         Dropdown uses animate-menu-in and data-[state=closed]:animate-menu-out with fades for reduced motion.
 item:    flex items-center gap-2 rounded-concentric-1 p-2 text-body-sm text-fg-muted not-first:mt-1
          highlighted: bg-hover text-fg       chosen: bg-selected text-fg, no tick; a highlight stays a step below chosen
 combobox results use the same scrolling viewport and option corners as Select

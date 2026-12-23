@@ -247,9 +247,17 @@ function ControlField({
   });
   return (
     <div data-slot="control-field" className={cn("flex min-w-0 items-center gap-(--ds-space-3)", defaults)}>
-      {direction === "start" && control}
       <div className="grid min-w-0 flex-1 gap-(--ds-space-1)">
-        <Label htmlFor={id}>{label}</Label>
+        {direction === "start" ? (
+          <Label htmlFor={id} className="min-w-0 cursor-pointer items-baseline">
+            {/* The inherited line box keeps the control centered on line one at every type scale. */}
+            <span className="grid shrink-0 place-items-center">
+              <span aria-hidden className="invisible col-start-1 row-start-1">{"\u200b"}</span>
+              <span className="col-start-1 row-start-1 grid place-items-center">{control}</span>
+            </span>
+            <span className="min-w-0 wrap-anywhere">{label}</span>
+          </Label>
+        ) : <Label htmlFor={id}>{label}</Label>}
         {description && <Description id={id + "-note"}>{description}</Description>}
         <FieldError id={id + "-error"}>{error}</FieldError>
       </div>

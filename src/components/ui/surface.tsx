@@ -10,6 +10,8 @@ import { Badge, type Status } from "./badge";
 // Structural surfaces group content without painting another panel. Their
 // tracks belong to the component, never to a page or an example.
 const flows = {
+  reading: "grid min-h-0 flex-1 grid-cols-1 content-start gap-(--ds-space-4) overflow-auto overscroll-contain p-(--ds-space-4)",
+  list: "grid grid-cols-1 content-start gap-(--ds-space-1) p-(--ds-space-2)",
   stack: "grid grid-cols-1 gap-(--ds-space-3)",
   section: "grid grid-cols-1 gap-(--ds-space-4)",
   group: "grid grid-cols-1 gap-(--ds-space-6)",

@@ -5,7 +5,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDownIcon, ChevronUpIcon, type LucideIcon } from "lucide-react";
 import { cn, focus, menuFocus } from "@/lib/utils";
 import { Separator } from "./separator";
-import { useComponentClass, useLayerPlacement } from "./component-defaults";
+import { useControlFocus, useComponentClass, useLayerPlacement } from "./component-defaults";
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
@@ -16,28 +16,31 @@ const stockSizes = { default: "medium", sm: "small" } as const;
 // Select and ColorField share the same perimeter at every stroke setting.
 const menuTriggerStyles = cn(
   "bg-control shadow-control ring-(length:--ds-stroke) ring-inset ring-line outline-none",
-  "hover:ring-line-strong focus-visible:ring-line-focus data-[state=open]:ring-line-focus",
+  "hover:ring-line-strong focus-visible:not-data-pointer-focus:ring-line-focus data-[state=open]:ring-line-focus",
 );
 
 function SelectTrigger({ className, children, indicator: Indicator = ChevronDownIcon, size: sizeProp = "medium", ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "medium" | "small" | "xsmall" | "default" | "sm";
   indicator?: LucideIcon;
 }) {
+  useControlFocus();
   const defaults = useComponentClass("Select");
   const size = sizeProp in stockSizes ? stockSizes[sizeProp as keyof typeof stockSizes] : sizeProp;
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
+      data-vision-focus=""
       className={cn(
         menuTriggerStyles,
         "group flex min-h-min w-full items-center gap-2 py-(--ds-space-1) text-left text-body-sm text-fg",
         focus,
+        "data-pointer-focus:focus-visible:outline-none",
         // Radix opens on mouse down and measures this trigger for the menu.
         // Stop scaling before it measures, even while the pointer is held.
         "transition-[color,background-color,box-shadow] duration-(--ds-duration-fast) ease-tactile [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
         "motion-safe:data-[state=closed]:transition-[color,background-color,box-shadow,scale] motion-safe:data-[state=closed]:active:scale-(--ds-press-scale)",
         "disabled:pointer-events-none disabled:active:scale-100",
-        "data-placeholder:text-fg-subtle [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate aria-invalid:ring-danger",
+        "data-placeholder:text-fg-subtle [&>span:not(:last-child)]:min-w-0 [&>span:not(:last-child)]:flex-1 [&>span:not(:last-child)]:truncate aria-invalid:ring-danger",
         size === "medium" && "h-(--ds-size-control) rounded-lg pr-3 pl-3 max-md:h-(--ds-size-touch)",
         size === "small" && "h-(--ds-size-sm) rounded-md pr-3 pl-3",
         size === "xsmall" && "h-(--ds-size-xs) rounded-md pr-3 pl-2",
@@ -47,7 +50,8 @@ function SelectTrigger({ className, children, indicator: Indicator = ChevronDown
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon asChild>
+      {/* Keep a stable slot while the chevron turns, including rapid reopen. */}
+      <SelectPrimitive.Icon className="grid shrink-0 place-items-center">
         <Indicator aria-hidden className="size-(--ds-icon-size)! text-fg-muted transition-[color,rotate] duration-(--ds-duration-fast) ease-tactile group-data-[state=open]:rotate-180 group-hover:text-fg-muted" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
@@ -55,10 +59,13 @@ function SelectTrigger({ className, children, indicator: Indicator = ChevronDown
 }
 
 // The menu shadow includes the full outline in both themes.
+const menuFrame = "z-50 rounded-parent-2xl bg-floating shadow-menu";
 const menuContentStyles = cn(
-  "z-50 rounded-parent-2xl bg-floating shadow-menu",
+  menuFrame,
   "animate-menu-in data-[state=closed]:animate-menu-out motion-reduce:animate-menu-fade-in motion-reduce:data-[state=closed]:animate-menu-fade-out",
 );
+// Select aligns its width with its trigger. Preserve option hit boxes from the first frame.
+const anchoredMenuStyles = cn(menuFrame, "animate-menu-fade-in data-[state=closed]:animate-menu-fade-out");
 
 // All menu viewports share one spacing step. Two steps can exceed the 8px
 // ceiling at relaxed densities. The menu shadow occupies no layout space.
@@ -75,7 +82,7 @@ const menuItemCorners = "rounded-concentric-1";
 // the radius and the concentric inset, even when an item wraps or resizes.
 const menuCorners = ["rounded-parent-2xl", "rounded-parent-xl", "rounded-parent-lg", "rounded-parent-md"] as const;
 
-function MenuSurface({ className, ref, ...props }: React.ComponentProps<"div">) {
+function MenuSurface({ className, ref, anchored, ...props }: React.ComponentProps<"div"> & { anchored?: boolean }) {
   const host = React.useRef<HTMLDivElement>(null);
   React.useImperativeHandle(ref, () => host.current!, []);
   const [index, setIndex] = React.useState(0);
@@ -101,7 +108,7 @@ function MenuSurface({ className, ref, ...props }: React.ComponentProps<"div">) 
     content.observe(root, { childList: true, subtree: true });
     return () => { resize.disconnect(); content.disconnect(); };
   }, [index]);
-  return <div {...props} ref={host} className={cn(menuContentStyles, className, "p-0", menuCorners[index])} />;
+  return <div {...props} ref={host} className={cn(anchored ? anchoredMenuStyles : menuContentStyles, className, "p-0", menuCorners[index])} />;
 }
 
 function SelectContent({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Content>) {
@@ -115,8 +122,8 @@ function SelectContent({ className, children, ...props }: React.ComponentProps<t
         {...props}
         asChild
       >
-        <MenuSurface className={cn(
-          "max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-md))] w-(--radix-select-trigger-width) min-w-40 overflow-hidden origin-(--radix-select-content-transform-origin)",
+        <MenuSurface anchored className={cn(
+          "max-h-[min(var(--radix-select-content-available-height),var(--ds-select-max-height-md))] w-(--radix-select-trigger-width) min-w-40 overflow-hidden",
           className,
           menu,
         )}>

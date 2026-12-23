@@ -14,6 +14,9 @@ const routes: Record<string, Record<string, Entry>> = {
     "Conversation queue": ["conversation-queue", "support-patterns", "ChatListView Select Navbar"],
     "Reply desk": ["reply-desk", "support-patterns", "ChatConversation PromptInput CopyButton"],
     "Case details": ["case-details", "support-patterns", "DisclosureGroup Form DatePicker"],
+    "Recording library": ["recording-library", "recording-workspace", "SearchField Button Badge"],
+    "Transcript review": ["transcript-review", "recording-workspace", "AudioPlayer Navbar Textarea"],
+    "Recording preferences": ["recording-preferences", "recording-workspace", "ControlField Checkbox Select"],
     "Forms & teams": ["pattern-actions", "patterns", "Label Checkbox FieldMessage Button Switch"],
     "Data & charts": ["charts", "pattern-gallery", "BarChart LineChart"],
     Media: ["media", "pattern-gallery", "Widget SpeechInput"],
@@ -28,6 +31,7 @@ const routes: Record<string, Record<string, Entry>> = {
   },
   Pages: {
     "Customer support": ["customer-support", "customer-support", "AppLayout SplitView ChatListView"],
+    "Recording workspace": ["recording-workspace", "recording-workspace", "AppLayout SplitView Button"],
     Profile: ["profile", "page-samples", "Input Textarea Card"],
     Chat: ["chat", "chat", "AppLayout ChatListView ChatConversation ChatMessageActions PromptInput ModelSelector"],
     Email: ["email", "inbox", "AppLayout Navbar ListView SplitView"],

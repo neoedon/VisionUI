@@ -107,7 +107,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
 
 function DialogFooter({ className, showCloseButton = false, children, ...props }: React.ComponentProps<"div"> & { showCloseButton?: boolean }) {
   return (
-    <div data-slot="dialog-footer" className={cn("flex items-center justify-end gap-3 border-t border-line px-5 py-4", className)} {...props}>
+    <div data-slot="dialog-footer" className={cn("flex flex-wrap items-center justify-end gap-3 border-t border-line px-5 py-4", className)} {...props}>
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
