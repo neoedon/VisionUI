@@ -359,7 +359,8 @@ function DateGrid(props: GridProps) {
                   );
                 })}
               </div>
-              <div role="rowgroup" className="grid min-w-max auto-rows-fr gap-(--ds-space-1)">
+              {/* Let controls shrink to their columns. Only the compact layout needs the text's intrinsic width. */}
+              <div role="rowgroup" className="grid min-w-0 auto-rows-fr gap-(--ds-space-1) @max-3xs/calendar:min-w-max">
                 {rows.map((row, r) => (
                   <div key={r} role="row" className={cn("grid", columns)}>
                     {row.map((day, i) => {
