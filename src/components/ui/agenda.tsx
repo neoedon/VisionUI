@@ -43,6 +43,7 @@ type AgendaProps = {
   defaultView?: AgendaView;
   onViewChange?: (view: AgendaView) => void;
   views?: readonly AgendaView[];
+  dayDetails?: boolean;
   startHour?: number;
   endHour?: number;
   slotDuration?: number;
@@ -349,6 +350,116 @@ function AgendaSlots({
   );
 }
 
+function onDay(entry: AgendaEntry, day: string) {
+  if (!entry.end) return entry.date === day && isTime(entry.time);
+  if (entry.date > day || entry.end.date < day) return false;
+  return includesDay({ start: entry, end: entry.end }, day);
+}
+
+function AgendaMonth({
+  date,
+  locale,
+  markers,
+  disabled,
+  select,
+  count,
+  children,
+}: React.PropsWithChildren<{
+  date: string;
+  locale: string;
+  markers: (day: string) => string[];
+  disabled?: boolean;
+  select: (date: string) => void;
+  count: number;
+}>) {
+  // Browsing a month must not edit a linked booking until a day is activated.
+  const [panel, setPanel] = React.useState({ date, cursor: date, open: false });
+  if (panel.date !== date || (disabled && panel.open)) setPanel({ date, cursor: date, open: false });
+  const { cursor, open } = panel;
+  const title = formatDay(date, locale, { dateStyle: "full" });
+  const heading = React.useId();
+  const calendar = React.useRef<HTMLDivElement>(null);
+  const close = React.useRef<HTMLButtonElement>(null);
+  const content = React.useRef<HTMLDivElement>(null);
+  const restore = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (open) {
+      content.current?.scrollTo({ top: 0 });
+      close.current?.focus();
+    } else if (restore.current) {
+      restore.current = false;
+      calendar.current?.querySelector<HTMLButtonElement>('[data-day][tabindex="0"]')?.focus();
+    }
+  }, [open]);
+  // Removing the focused session can otherwise leave Escape without a target.
+  React.useLayoutEffect(() => {
+    if (open && document.activeElement === document.body) close.current?.focus();
+  }, [open, count]);
+  function dismiss() {
+    restore.current = true;
+    setPanel({ ...panel, open: false });
+  }
+  return (
+    <div className="relative min-w-0">
+      <div
+        ref={calendar}
+        inert={open}
+        aria-hidden={open}
+        className={cn(
+          "motion-safe:transition-opacity motion-safe:duration-(--ds-duration-normal) motion-safe:ease-tactile",
+          open && "opacity-0",
+        )}
+      >
+        <Calendar
+          label="Schedule dates"
+          locale={locale}
+          disabled={disabled}
+          value={date}
+          fixedWeeks
+          focusedDate={cursor}
+          markers={markers}
+          onFocusChange={(day) => setPanel({ ...panel, cursor: day })}
+          onValueChange={(day) => {
+            setPanel({ date: day, cursor: day, open: true });
+            select(day);
+          }}
+        />
+      </div>
+      <Surface
+        data-slot="agenda-day"
+        role="region"
+        aria-labelledby={heading}
+        inert={!open}
+        aria-hidden={!open}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          event.preventDefault();
+          event.stopPropagation();
+          dismiss();
+        }}
+        className={cn(
+          "absolute inset-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)]",
+          "motion-safe:duration-(--ds-duration-normal) motion-safe:ease-tactile",
+          open
+            ? "motion-safe:transition-[opacity,scale]"
+            : "invisible opacity-0 motion-safe:scale-(--ds-press-scale) motion-safe:transition-[opacity,scale,visibility]",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-(--ds-space-2)">
+          <h4 id={heading} aria-label={title} className="min-w-0 flex-1 text-ui-md wrap-anywhere">
+            {formatDay(date, locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+          </h4>
+          <Badge status="neutral">{count}</Badge>
+          <CloseButton ref={close} type="button" aria-label="Close day details" onClick={dismiss} />
+        </div>
+        <div ref={content} className="min-h-0 min-w-0 overflow-y-auto overscroll-contain scroll-p-2">
+          {children}
+        </div>
+      </Surface>
+    </div>
+  );
+}
+
 function Agenda({
   items = [],
   locale = "en-US",
@@ -359,6 +470,7 @@ function Agenda({
   emptyMessage = "Nothing scheduled for this day.",
   disabled,
   views,
+  dayDetails = false,
   view,
   defaultView = "list",
   onViewChange,
@@ -369,66 +481,27 @@ function Agenda({
   const [mode, switchTo] = useControlState(view, defaultView, onViewChange);
   const [active, change] = useControlState(value, defaultValue, onValueChange);
   const date = active || today;
+  const ordered = React.useMemo(
+    () => [...items].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)),
+    [items],
+  );
   if (!isDay(date)) return null;
-  const onDay = (entry: AgendaEntry, day: string) =>
-    entry.end ? includesDay({ start: entry, end: entry.end }, day) : isTime(entry.time) && entry.date === day;
-  const entries = items
-    .filter((entry) => onDay(entry, date))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  // Resolve both visible months during a transition, including overnight events.
+  const markers = (day: string) => ordered.filter((item) => onDay(item, day)).map((item) => item.title);
+  const entries = ordered.filter((entry) => onDay(entry, date));
   const start = weekStart(date, locale === "en-US" ? 0 : 1);
   const days = Array.from({ length: 7 }, (_, i) => shiftDays(start, i));
-  const markers = Object.fromEntries(items.map((item) => [item.date, item.title]));
-  for (const day of days) if (items.some((item) => onDay(item, day))) markers[day] ??= "Has events";
-  return (
-    <section
-      aria-label="Daily agenda"
-      data-slot="agenda"
-      className={surfaceClasses("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
-    >
-      {views && (
-        <Navbar
-          label="Agenda view"
-          segmented
-          value={mode}
-          onValueChange={(v) => switchTo(v as AgendaView)}
-          items={views.map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1), disabled }))}
-        />
-      )}
-      <Calendar
-        view={mode === "month" ? "month" : "week"}
-        label="Schedule dates"
-        locale={locale}
-        disabled={disabled}
-        value={date}
-        focusedDate={date}
-        onFocusChange={change}
-        markers={markers}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-(--ds-space-2)">
-        <h4 aria-live="polite" className="text-ui-sm text-fg">
-          {formatDay(date, locale, { weekday: "long", month: "short", day: "numeric" })}
-        </h4>
-        <Badge status="neutral">{entries.length}</Badge>
-      </div>
-      {mode === "day" || mode === "week" ? (
-        <AgendaSlots
-          {...actions}
-          value={date}
-          items={items}
-          locale={locale}
-          days={mode === "day" ? [date] : days}
-          disabled={disabled}
-          onRemove={onRemove}
-        />
-      ) : entries.length === 0 ? (
-        <FieldMessage role="status">{emptyMessage}</FieldMessage>
-      ) : (
-        <ol className="grid min-w-0 gap-(--ds-space-2)">
-          {entries.map((entry) => (
-            <li
-              key={entry.id}
-              className="flex min-w-0 flex-wrap items-center gap-(--ds-space-2) rounded-lg bg-subtle p-(--ds-space-2)"
-            >
+  const list =
+    entries.length === 0 ? (
+      <FieldMessage role="status">{emptyMessage}</FieldMessage>
+    ) : (
+      <ol className="@container/events grid min-w-0 gap-(--ds-space-2)">
+        {entries.map((entry) => (
+          <li
+            key={entry.id}
+            className="flex min-w-0 items-start gap-(--ds-space-2) rounded-lg bg-subtle p-(--ds-space-2) @sm/events:items-center"
+          >
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-(--ds-space-2) @sm/events:flex-row @sm/events:items-center">
               <span className="text-ui-sm text-fg-muted tabular-nums">
                 <time dateTime={entry.date + "T" + entry.time}>
                   {entry.allDay ? "All day" : date === entry.date ? entry.time : "00:00"}
@@ -461,16 +534,67 @@ function Agenda({
                 {entry.detail && <span className="text-body-xs text-fg-muted">{entry.detail}</span>}
               </div>
               {entry.tentative && <Badge status="warning">Tentative</Badge>}
-              {onRemove && (
-                <CloseButton
-                  disabled={disabled}
-                  aria-label={"Remove " + entry.title}
-                  onClick={() => onRemove(entry.id)}
-                />
-              )}
-            </li>
-          ))}
-        </ol>
+            </div>
+            {onRemove && (
+              <CloseButton
+                disabled={disabled}
+                aria-label={"Remove " + entry.title}
+                onClick={() => onRemove(entry.id)}
+              />
+            )}
+          </li>
+        ))}
+      </ol>
+    );
+  return (
+    <section
+      aria-label="Daily agenda"
+      data-slot="agenda"
+      className={surfaceClasses("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
+    >
+      {views && (
+        <Navbar
+          label="Agenda view"
+          segmented
+          value={mode}
+          onValueChange={(v) => switchTo(v as AgendaView)}
+          items={views.map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1), disabled }))}
+        />
+      )}
+      {mode === "month" && dayDetails ? (
+        <AgendaMonth date={date} locale={locale} markers={markers} disabled={disabled} count={entries.length} select={change}>
+          {list}
+        </AgendaMonth>
+      ) : (
+        <>
+          <Calendar
+            view={mode === "month" ? "month" : "week"}
+            label="Schedule dates"
+            locale={locale}
+            disabled={disabled}
+            value={date}
+            focusedDate={date}
+            onFocusChange={change}
+            markers={markers}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-(--ds-space-2)">
+            <h4 aria-live="polite" className="text-ui-sm text-fg">
+              {formatDay(date, locale, { weekday: "long", month: "short", day: "numeric" })}
+            </h4>
+            <Badge status="neutral">{entries.length}</Badge>
+          </div>
+          {mode === "day" || mode === "week" ? (
+            <AgendaSlots
+              {...actions}
+              value={date}
+              items={items}
+              locale={locale}
+              days={mode === "day" ? [date] : days}
+              disabled={disabled}
+              onRemove={onRemove}
+            />
+          ) : list}
+        </>
       )}
     </section>
   );

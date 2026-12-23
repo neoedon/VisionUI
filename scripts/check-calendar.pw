@@ -83,8 +83,47 @@ async current => {
     await button(usage,"Choose Check-in").click();
     await choose(popup,"Hour","16"); await choose(popup,"Minute","45");
     check(await usage.getByRole("textbox").inputValue()==="16:45","Time menu");
+    await open("components/agenda");
+    const preview = usage.locator("[data-slot=agenda]");
+    const details = preview.locator("[data-slot=agenda-day]");
+    const close = button(details,"Close day details");
+    const selectedDay = day(preview,"2028-02-24");
+    await selectedDay.focus();
+    for (const key of ["PageDown","PageDown","PageUp","PageUp"]) await p.keyboard.press(key);
+    check(await focused(selectedDay) && await preview.getByRole("grid").count()===1,"Month reversal lost the active grid");
+    check(await preview.locator('[data-day][tabindex="0"]').count()===1,"Duplicate keyboard entry during transition");
+    check((await selectedDay.getAttribute("aria-label")).endsWith("Design critique, Prototype review"),"Unordered event labels");
+    await p.keyboard.press("Enter");
+    check(await focused(close) && !await preview.getByRole("grid").count(),"Day details did not take focus");
+    const sessions = await details.getByRole("listitem").allTextContents();
+    check(sessions.length===2 && sessions[0].includes("Design critique") && sessions[1].includes("Prototype review"),"Day details order");
+    await p.keyboard.press("Escape");
+    check(await focused(selectedDay),"Escape did not return to the selected day");
+    await p.emulateMedia({reducedMotion:"reduce"});
+    await p.keyboard.press("PageDown");
+    const march = preview.getByRole("grid");
+    check(await focused(day(preview,"2028-03-24")) && await march.evaluate(e=>!e.getAnimations().length),"Reduced month motion");
+    await p.keyboard.press("PageUp");
+    const empty = day(preview,"2028-02-26");
+    await empty.click();
+    await details.getByText("Nothing scheduled for this day.").waitFor();
+    await close.click();
+    check(await focused(empty) && await chosen(empty),"Close did not restore the empty date");
+    await p.emulateMedia({reducedMotion:"no-preference"});
     await open("pages/schedule");
     const date = main.getByRole("textbox",{name:"Date",exact:true});
+    const agenda = main.locator("[data-slot=agenda]");
+    const monthTab = agenda.getByRole("tab",{name:"Month",exact:true});
+    const listTab = agenda.getByRole("tab",{name:"List",exact:true});
+    await monthTab.click();
+    await day(agenda,"2028-02-24").press("ArrowRight");
+    check(await date.inputValue()==="2028-02-24" && await chosen(day(agenda,"2028-02-24")),"Browsing changed the booking");
+    await p.keyboard.press("Space");
+    check(await date.inputValue()==="2028-02-25","Activating the day did not update the booking");
+    await p.keyboard.press("Escape");
+    await day(agenda,"2028-02-24").click();
+    await p.keyboard.press("Escape");
+    await listTab.click();
     const time = main.getByRole("textbox",{name:"Start time",exact:true});
     const create = button(main,"Add session");
     await main.getByRole("textbox",{name:"Session name"}).fill("Accessibility review");
@@ -117,15 +156,22 @@ async current => {
     await multiple.click();
     check(await create.isEnabled(), "Crossing midnight with a later end date");
     await create.click();
-    const agenda = main.locator("[data-slot=agenda]");
     await agenda.getByText("Night shift",{exact:true}).waitFor();
     await day(agenda,"2028-02-26").click();
     await agenda.getByText("Night shift",{exact:true}).waitFor();
     check((await agenda.innerText()).includes("00:15"),"Overnight time missing on second day");
     await title.fill("Overlap"); await time.fill("23:55");
     check(await create.isDisabled(), "Overnight overlap not caught");
+    await monthTab.click();
+    const secondDay = day(agenda,"2028-02-26");
+    check((await secondDay.getAttribute("aria-label")).includes("Night shift"),"Overnight marker missing on second day");
+    await secondDay.click();
     await button(agenda,"Remove Night shift").click();
     check(await create.isEnabled(), "Deleted booking still blocks the same interval");
+    check(await focused(button(agenda,"Close day details")),"Removing a session lost keyboard focus");
+    await p.keyboard.press("Escape");
+    check(await focused(secondDay) && !(await secondDay.getAttribute("aria-label")).includes("Night shift"),"Stale overnight marker or focus");
+    await listTab.click();
     await multiple.click();
     await button(p,"Dark").click();
     await open("pages/schedule/native");
@@ -143,6 +189,29 @@ async current => {
       check(fits,"Clipped popover at "+width);
       await p.keyboard.press("Escape");
       await popup.waitFor({state:"hidden"});
+    }
+    await p.setViewportSize({width:1440,height:1024});
+    await open("components/agenda");
+    await side.getByRole("tab",{name:"Style",exact:true}).click();
+    for (const name of ["Spacing","Typography","Stroke"]) {
+      const section = side.locator('[data-section="'+name+'"] button[aria-expanded]').first();
+      if (await section.getAttribute("aria-expanded")!=="true") await section.click();
+    }
+    for (const name of ["Base unit","Type scale","Focus outline","Focus offset"]) {
+      await side.getByRole("slider",{name,exact:true}).press("End");
+    }
+    await open("components/agenda/native");
+    await p.setViewportSize({width:320,height:875});
+    await selectedDay.focus();
+    for (const key of ["Home","End"]) {
+      await p.keyboard.press(key);
+      const edge = day(preview,key==="Home" ? "2028-02-20" : "2028-02-26");
+      const visible = await edge.evaluate(el=>{
+        const bounds=el.closest("[data-slot=calendar]").getBoundingClientRect(),r=el.getBoundingClientRect();
+        const css=getComputedStyle(el),ring=parseFloat(css.outlineWidth)+parseFloat(css.outlineOffset);
+        return el===document.activeElement && ring>0 && r.left-ring>=bounds.left && r.right+ring<=bounds.right;
+      });
+      check(visible,"Clipped day focus at maximum scale on "+key);
     }
     check(!errors.length,errors.join(", "));
     return "Calendar navigation, selection, field validation, pickers, agenda, settings, reload and narrow layouts passed.";

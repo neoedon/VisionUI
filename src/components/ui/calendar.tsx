@@ -40,7 +40,9 @@ type CalendarOptions = DayLimits & {
   readOnly?: boolean;
   disabled?: boolean;
   showYearPicker?: boolean;
-  markers?: Record<string, string>;
+  intrinsic?: boolean;
+  animated?: boolean;
+  markers?: Record<string, string | readonly string[]> | ((day: string) => readonly string[]);
   previousIcon?: React.ReactNode;
   nextIcon?: React.ReactNode;
 };
@@ -145,6 +147,21 @@ function DateGrid(props: GridProps) {
   const first = anchor && anchor <= month && month <= shiftMonths(anchor, count - 1) ? anchor : month;
   const week = cursor ? weekStart(cursor, firstDay) : "";
   const [start, end] = selected;
+  // Keep only the adjacent frames. A quick reversal reuses the same keyed elements.
+  const page = isDay(cursor) && view === "month" && count === 1 && props.animated !== false ? first : "";
+  const [frame, setFrame] = React.useState({ current: page, previous: "" });
+  if (page !== frame.current) setFrame({ current: page, previous: page && frame.current });
+  const incoming = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!frame.previous) return;
+    let live = true;
+    const transitions = incoming.current?.getAnimations() ?? [];
+    // Reduced motion and zero-duration themes have no transitionend event.
+    Promise.allSettled(transitions.map((item) => item.finished)).then(() => {
+      if (live) setFrame({ current: frame.current, previous: "" });
+    });
+    return () => { live = false; };
+  }, [frame]);
   const labels = React.useMemo(() => {
     const format = (options: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat(locale, {
@@ -154,19 +171,25 @@ function DateGrid(props: GridProps) {
       });
     return {
       heading: format({ month: "long", year: "numeric" }),
+      compact: format({ month: "short", year: showYearPicker && count === 1 ? undefined : "numeric" }),
       full: format({ dateStyle: "full" }),
       number: format({ day: "numeric" }),
       dayName: format({ weekday: "short" }),
       short: format({ weekday: "narrow" }),
     };
-  }, [locale]);
+  }, [locale, showYearPicker, count]);
 
   React.useLayoutEffect(() => {
-    if (requested.current === cursor && cursor) {
-      host.current?.querySelector<HTMLButtonElement>('[data-day="' + cursor + '"]')?.focus();
+    const root = host.current;
+    if (!root || !cursor) return;
+    if (requested.current === cursor) {
+      root.querySelector<HTMLButtonElement>('[data-day="' + cursor + '"]')?.focus();
       requested.current = "";
     }
-  }, [cursor, first, view]);
+    // Wait for the grid's final position before revealing an offscreen day.
+    const target = !frame.previous && root.querySelector("[data-day]:focus");
+    if (target && root.scrollWidth > root.clientWidth) target.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [cursor, first, view, frame.previous]);
 
   if (!isDay(cursor)) return null;
 
@@ -204,7 +227,22 @@ function DateGrid(props: GridProps) {
   const currentYear = Number(cursor.slice(0, 4));
   const fromYear = Math.max(1, props.min ? Number(props.min.slice(0, 4)) : currentYear - 100);
   const toYear = Math.min(9999, props.max ? Number(props.max.slice(0, 4)) : currentYear + 100);
-  const heading = view === "day" ? labels.full.format(asUTC(cursor)) : labels.heading.format(asUTC(first));
+  const heading = (period: string) => {
+    if (view === "day") return labels.full.format(asUTC(cursor));
+    if (showYearPicker && count === 1 && view === "month")
+      return formatDay(period, locale, { month: "long", calendar: "gregory" });
+    return labels.heading.format(asUTC(period));
+  };
+  const forward = first > frame.previous;
+  const transition = "motion-safe:transition motion-safe:duration-(--ds-duration-normal) motion-safe:ease-tactile";
+  const enter = frame.previous && (forward
+    ? "motion-safe:starting:translate-x-1/4 rtl:motion-safe:starting:-translate-x-1/4 motion-safe:starting:opacity-0"
+    : "motion-safe:starting:-translate-x-1/4 rtl:motion-safe:starting:translate-x-1/4 motion-safe:starting:opacity-0");
+  const exit = cn(
+    "pointer-events-none absolute inset-x-0 top-0 opacity-0 motion-reduce:hidden",
+    forward ? "-translate-x-1/4 rtl:translate-x-1/4" : "translate-x-1/4 rtl:-translate-x-1/4",
+  );
+  const frames = frame.previous ? [frame.previous, first] : [first];
   const calendars = Array.from({ length: count }, (_, i) => shiftMonths(first, i)).filter(
     (v, i, a) => !i || v.slice(0, 7) !== a[i - 1].slice(0, 7),
   );
@@ -231,17 +269,25 @@ function DateGrid(props: GridProps) {
       aria-disabled={disabled || undefined}
       data-slot={range ? "range-calendar" : "calendar"}
       className={cn(
-        "grid w-full min-w-0 grid-cols-1 gap-(--ds-space-2) rounded-xl bg-surface p-(--ds-space-3) text-ui-sm text-fg tabular-nums",
+        "flex w-full min-w-0 flex-col gap-(--ds-space-2) overflow-x-auto overscroll-contain scroll-p-2 rounded-xl bg-surface p-(--ds-space-3) text-ui-sm text-fg tabular-nums [scrollbar-width:thin]",
+        !props.intrinsic && "@container/calendar",
         defaults,
       )}
     >
-      <div className="flex min-w-0 items-center justify-between gap-(--ds-space-1)">
+      <div className="sticky start-0 grid min-w-0 grid-cols-[auto_1fr_auto] items-center justify-items-center gap-(--ds-space-1)">
         {header(-1)}
-        <div className="flex min-w-0 flex-wrap items-center justify-center gap-(--ds-space-1) text-center">
-          <span aria-live="polite" aria-atomic="true">
-            {showYearPicker && count === 1 && view === "month"
-              ? formatDay(cursor, locale, { month: "long", calendar: "gregory" })
-              : heading}
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-(--ds-space-1) text-center @max-3xs/calendar:contents">
+          <span aria-live="polite" aria-atomic="true" className="relative grid min-w-0 overflow-clip text-center wrap-anywhere">
+            {frames.map((period) => (
+              <span key={period} aria-hidden={period !== first} className={cn(transition, period === first ? enter : exit)}>
+                <span className={view === "month" ? "@max-3xs/calendar:sr-only" : undefined}>{heading(period)}</span>
+                {view === "month" && (
+                  <span aria-hidden className="hidden @max-3xs/calendar:block">
+                    {labels.compact.format(asUTC(period))}
+                  </span>
+                )}
+              </span>
+            ))}
           </span>
           {showYearPicker && count === 1 && view === "month" && (
             <Select
@@ -249,7 +295,7 @@ function DateGrid(props: GridProps) {
               disabled={disabled}
               onValueChange={(y) => move(shiftMonths(cursor, (Number(y) - currentYear) * 12), false, true)}
             >
-              <SelectTrigger size="small" aria-label="Year" className="w-fit">
+              <SelectTrigger size="small" aria-label="Year" className="w-fit @max-3xs/calendar:col-span-3 @max-3xs/calendar:order-last">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -266,12 +312,14 @@ function DateGrid(props: GridProps) {
       </div>
       <div
         className={cn(
-          "grid min-w-0 grid-cols-1 gap-(--ds-space-3)",
+          "relative grid min-w-min grid-cols-[1fr] gap-(--ds-space-3)",
+          frame.previous && "motion-safe:overflow-clip",
           count > 1 && "@xl/stage:grid-cols-2",
           count === 3 && "@3xl/stage:grid-cols-3",
         )}
       >
-        {calendars.map((period) => {
+        {(frame.previous ? frames : calendars).map((period) => {
+          const leaving = period === frame.previous;
           const rows =
             view === "week"
               ? [Array.from({ length: 7 }, (_, i) => shiftDays(week, i))]
@@ -283,11 +331,18 @@ function DateGrid(props: GridProps) {
           return (
             <div
               key={period}
+              ref={period === first ? incoming : undefined}
+              inert={leaving}
+              aria-hidden={leaving || undefined}
               role="grid"
               aria-label={title}
               aria-readonly={readOnly || undefined}
               aria-multiselectable={range || multiple || undefined}
-              className="grid min-w-0 content-start gap-(--ds-space-1)"
+              className={cn(
+                "grid min-w-min grid-cols-[1fr] content-start gap-(--ds-space-1)",
+                page && transition,
+                leaving ? exit : enter,
+              )}
             >
               {count > 1 && (
                 <div role="presentation" className="text-center">
@@ -304,55 +359,64 @@ function DateGrid(props: GridProps) {
                   );
                 })}
               </div>
-              {rows.map((row, r) => (
-                <div key={r} role="row" className={cn("grid", columns)}>
-                  {row.map((day, i) => {
-                    if (!day) return <span role="gridcell" aria-disabled key={i} />;
-                    const picked = selected.includes(day);
-                    const inside = !!(range && start && end && day > start && day < end);
-                    const blocked = !available(day, props);
-                    const caption = labels.full.format(asUTC(day)) + (markers?.[day] ? ", " + markers[day] : "");
-                    return (
-                      <div
-                        key={i}
-                        role="gridcell"
-                        aria-selected={picked || inside}
-                        className="grid min-w-0 justify-items-center"
-                      >
-                        <Button
-                          type="button"
-                          size="small"
-                          variant={picked ? "primary" : "neutral"}
-                          mode={picked ? "solid" : "ghost"}
-                          data-day={day}
-                          aria-label={caption}
-                          aria-current={day === today ? "date" : undefined}
-                          disabled={disabled}
-                          aria-disabled={blocked || readOnly || undefined}
-                          tabIndex={cursor === day ? 0 : -1}
-                          className={cn(
-                            "h-(--ds-size-sm) min-h-min w-(--ds-size-sm) max-w-full min-w-min p-(--ds-space-1) focus-visible:z-10",
-                            !picked && !blocked && "text-fg",
-                            inside && "bg-primary-subtle",
-                            blocked && "cursor-not-allowed text-fg-disabled line-through",
-                            day === today && !picked && "ring-(length:--ds-stroke) ring-inset ring-line-strong",
-                          )}
-                          onKeyDown={(event) => keyDown(event, day)}
-                          onClick={() => {
-                            move(day);
-                            if (!blocked && !readOnly && !disabled) onPick(day);
-                          }}
+              <div role="rowgroup" className="grid min-w-max auto-rows-fr gap-(--ds-space-1)">
+                {rows.map((row, r) => (
+                  <div key={r} role="row" className={cn("grid", columns)}>
+                    {row.map((day, i) => {
+                      if (!day) return <span role="gridcell" aria-disabled key={i} />;
+                      const picked = selected.includes(day);
+                      const inside = !!(range && start && end && day > start && day < end);
+                      const blocked = !available(day, props);
+                      const marker = typeof markers === "function" ? markers(day) : markers?.[day];
+                      const events = typeof marker === "string" ? [marker] : marker;
+                      const caption = labels.full.format(asUTC(day)) + (events?.length ? ", " + events.join(", ") : "");
+                      return (
+                        <div
+                          key={i}
+                          role="gridcell"
+                          aria-selected={leaving ? undefined : picked || inside}
+                          className="flex min-w-0 justify-center"
                         >
-                          {labels.number.formatToParts(asUTC(day)).find(part => part.type === "day")?.value}
-                          {markers?.[day] && (
-                            <span aria-hidden className="absolute bottom-1 size-1 rounded-full bg-current" />
-                          )}
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+                          <Button
+                            type="button"
+                            size="small"
+                            variant={picked ? "primary" : "neutral"}
+                            mode={picked ? "solid" : "ghost"}
+                            data-day={leaving ? undefined : day}
+                            aria-label={caption}
+                            aria-current={day === today ? "date" : undefined}
+                            disabled={disabled}
+                            aria-disabled={blocked || readOnly || undefined}
+                            tabIndex={!leaving && cursor === day ? 0 : -1}
+                            className={cn(
+                              "h-(--ds-size-sm) min-h-min w-(--ds-size-sm) max-w-full min-w-min p-(--ds-space-1) focus-visible:z-10 @max-3xs/calendar:w-full",
+                              markers && "flex-col gap-0",
+                              !picked && !blocked && "text-fg",
+                              inside && "bg-primary-subtle",
+                              blocked && "cursor-not-allowed text-fg-disabled line-through",
+                              day === today && !picked && "ring-(length:--ds-stroke) ring-inset ring-line-strong",
+                            )}
+                            onKeyDown={(event) => keyDown(event, day)}
+                            onClick={() => {
+                              move(day);
+                              if (!blocked && !readOnly && !disabled) onPick(day);
+                            }}
+                          >
+                            {labels.number.formatToParts(asUTC(day)).find(part => part.type === "day")?.value}
+                            {markers && (
+                              <span aria-hidden className="flex h-1 shrink-0 gap-(--ds-space-1)">
+                                {events?.slice(0, 3).map((_, index) => (
+                                  <span key={index} className="size-1 rounded-full bg-current" />
+                                ))}
+                              </span>
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
           );
         })}

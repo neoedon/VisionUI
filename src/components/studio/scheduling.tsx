@@ -138,6 +138,8 @@ export function Scheduling({ showAgenda = false }: { showAgenda?: boolean }) {
           </CardHeader>
           <CardContent>
             <Agenda
+              views={["list", "month"]}
+              dayDetails
               items={entries}
               value={day}
               onValueChange={multiple ? view : changeDay}

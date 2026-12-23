@@ -13,7 +13,8 @@
     "focusColor": "--line-focus",
     "focusWidth": "--ds-focus-width",
     "controlSize": "--ds-size-sm",
-    "iconSize": "--ds-icon-size"
+    "iconSize": "--ds-icon-size",
+    "duration": "--ds-duration-normal"
   },
   "children": [
     {

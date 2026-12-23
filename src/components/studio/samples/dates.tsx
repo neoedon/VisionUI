@@ -25,7 +25,7 @@ const focus = "2028-02-24";
 const span = { start: "2028-02-24", end: "2028-02-28" };
 const hours = { start: "09:00", end: "10:30" };
 const overnight = { start: { date: focus, time: "22:00" }, end: { date: "2028-02-25", time: "01:30" } };
-const markers = { "2028-02-16": "Team lunch", "2028-02-24": "Design critique", "2028-02-29": "Release" };
+const markers = { "2028-02-16": "Team lunch", "2028-02-24": ["Design critique", "Prototype review"], "2028-02-29": "Release" };
 const weekend = (day: string) => [0, 6].includes(asUTC(day).getUTCDay());
 
 function Planner() {
@@ -128,7 +128,7 @@ function Reminders({ side = "bottom" }: { side?: "top" | "bottom" | "left" | "ri
 export const temporalSamples = {
   Calendar: {
     wide: true,
-    usage: <Calendar defaultValue={focus} showYearPicker markers={markers} />,
+    usage: <Calendar defaultValue={focus} fixedWeeks showYearPicker markers={markers} />,
     examples: [
       { label: "Controlled selection", content: <ControlledCalendar /> },
       { label: "Choose several days", content: <Availability /> },
@@ -295,7 +295,7 @@ export const temporalSamples = {
   },
   Agenda: {
     wide: "full",
-    usage: <Agenda defaultValue={focus} items={sessionExamples} />,
+    usage: <Agenda defaultView="month" dayDetails defaultValue={focus} items={sessionExamples} />,
     examples: [
       { label: "Drag to book, move or resize", content: <Planner /> },
       { label: "Remove sessions", content: <EditableAgenda /> },

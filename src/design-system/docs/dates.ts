@@ -24,7 +24,9 @@ const calendar: Props = [
   ["focusedDate / defaultFocusedDate", "YYYY-MM-DD", "Selected day or today"],
   ["onFocusChange", "(day: string) => void", "—"],
   ["unavailable", "(day: string) => boolean", "—"],
-  ["markers", "Record<day, description>", "—"],
+  ["markers", "Record<day, string | readonly string[]> or (day) => readonly string[]", "—"],
+  ["animated", "boolean, single month", "true for calendars, false for pickers"],
+  ["intrinsic", "boolean, size to content in a popover", "false for calendars, true for pickers"],
   ["previousIcon / nextIcon", "ReactNode", "Chevrons"],
   ...state,
 ];
@@ -51,14 +53,14 @@ export const temporalDocs = {
   Calendar: {
     source: "calendar",
     parts: ["Calendar"],
-    description: "Choose one or several calendar days without converting them to timestamps.",
+    description: "Use the arrows to change months, or choose a year. Dots mark events on a date.",
     anatomy:
-      "The toolbar moves the visible period. Each month has a named grid with weekday headings and one keyboard entry point across the visible dates.",
-    code: '<Calendar defaultValue="2028-02-24" showYearPicker />',
+      "The month title and grid slide together. Each grid has weekday headings and a single keyboard entry point. A date shows up to three dots and announces every event title.",
+    code: '<Calendar defaultValue="2028-02-24" showYearPicker fixedWeeks markers={{ "2028-02-24": ["Design critique", "Prototype review"] }} />',
     customize:
       useDays +
-      " Pass an ISO date string for single selection or an array with multiple. Locale changes Gregorian captions and numerals.",
-    foundations: appearance,
+      " Pass an ISO date string for single selection or an array with multiple. Set animated to false for instant changes. Reduced motion is respected.",
+    foundations: [...appearance, "Motion"],
     related: ["Range calendar", "Date picker", "Agenda"],
     api: [
       ["multiple", "boolean", "false"],
@@ -75,7 +77,7 @@ export const temporalDocs = {
       "The first selection anchors a range. The second sorts its endpoints and checks every included date. A new selection starts another range.",
     code: '<RangeCalendar months={2} defaultValue={{start: "2028-02-24", end: "2028-03-02"}} />',
     customize: useDays + " An empty end means selection is in progress. A blocked interior day prevents completion.",
-    foundations: appearance,
+    foundations: [...appearance, "Motion"],
     related: ["Calendar", "Date range picker"],
     api: [...range, ...calendar],
   },
@@ -184,16 +186,17 @@ export const temporalDocs = {
   Agenda: {
     source: "agenda",
     parts: ["Agenda"],
-    description: "Plan events in day, week, month or list views.",
+    description: "Choose February 24 to see both sessions. Press Escape or close the details to return to that date.",
     anatomy:
-      "A Calendar marks days containing events. A count and a list of time-labelled entries update when the selected day changes.",
-    code: '<Agenda defaultValue="2028-02-24" items={[{id: "a", title: "Review", date: "2028-02-24", time: "10:00"}]} />',
-    customize: "Use a stable event ID. Drag across empty slots to create an interval. Move or resize an event with its handle or arrow keys. Pass the updated entries back into items.",
-    foundations: appearance,
+      "In month view, dayDetails lets you browse without changing the selection. Click or press Enter to open the day's events in time order. Up to three dots mark sessions, including overnight events.",
+    code: '<Agenda defaultView="month" dayDetails defaultValue="2028-02-24" items={[{id: "a", title: "Review", date: "2028-02-24", time: "10:00"}]} />',
+    customize: "Use a stable event ID. Switch to day or week view to create an interval by dragging. Move or resize an event with its handle or arrow keys. Pass the updated entries back into items.",
+    foundations: [...appearance, "Motion"],
     related: ["Calendar", "Date and time picker", "Date and time range picker", "Badge"],
     api: [
       ["view / defaultView", "list | day | week | month", "list"],
       ["views", "AgendaView[]", "—"],
+      ["dayDetails", "boolean, month view", "false"],
       ["startHour / endHour", "number", "0 / 24"],
       ["slotDuration", "minutes", "60"],
       ["items[].allDay", "boolean", "false"],

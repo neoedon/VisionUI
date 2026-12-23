@@ -6,9 +6,24 @@
     "fontSize": "--ds-text-ui-sm",
     "color": "--fg",
     "padding": "--ds-space-2",
-    "borderRadius": "--ds-radius-lg"
+    "borderRadius": "--ds-radius-lg",
+    "duration": "--ds-duration-normal",
+    "pressScale": "--ds-press-scale"
   },
   "children": [
+    { "component": "Navbar" },
+    {
+      "component": "Calendar",
+      "props": { "view": "month" }
+    },
+    {
+      "component": "Surface",
+      "children": [
+        { "component": "CloseButton" },
+        { "component": "Badge" },
+        { "component": "FieldMessage" }
+      ]
+    },
     {
       "component": "Calendar",
       "props": {

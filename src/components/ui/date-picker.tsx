@@ -91,6 +91,8 @@ function DatePicker({
         />
         <PopoverContent aria-label={label} onOpenAutoFocus={focusDay} className="w-max">
           <Calendar
+            animated={false}
+            intrinsic
             {...calendar}
             value={day}
             onValueChange={(next) => {
@@ -169,6 +171,8 @@ function DateRangePicker({
           </PopoverTrigger>
           <PopoverContent aria-label={label} onOpenAutoFocus={focusDay} className="w-max">
             <RangeCalendar
+              animated={false}
+              intrinsic
               {...calendar}
               value={pending ?? stored}
               onValueChange={(next) => {
