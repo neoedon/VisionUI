@@ -11,6 +11,7 @@
     "src/lib/visionui-components.json": "9d679cf10ced08c4928f62ddb8bddbe4c05afdc62828ab340bfe73898aa062cc"
   },
   "browser": [
+    "check-alignment-lab.pw",
     "check-calendar.pw",
     "check-catalog.pw",
     "check-charts.pw",

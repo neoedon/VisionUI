@@ -449,6 +449,13 @@ export function componentAnatomy(name: ComponentName) {
       "  return (", "    " + code, "  )", "}",
     ].join("\n");
   }
+  if (name === "Emoji reaction button") {
+    return [
+      '"use client"', 'import { useState } from "react"', imports, "",
+      "export function Example() {", '  const [emoji, setEmoji] = useState("👍")',
+      "  return " + code, "}",
+    ].join("\n");
+  }
   if (name === "Color field" || name === "Color picker") {
     return [
       '"use client"', 'import { useState } from "react"', imports, "",

@@ -8,7 +8,7 @@ import { Library } from "@/components/foundations/library";
 import { LivePreview } from "@/components/foundations/preview";
 import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
-import { ComponentsShowcase } from "./components-showcase";
+import { AlignmentLab, ComponentsShowcase } from "./components-showcase";
 import { Colors, Shape, Spacing, Typography } from "./foundations";
 import type { BrandTab, Navigate, View } from "./navigation";
 import { NotificationsSample, ProfileSample } from "./page-samples";
@@ -150,6 +150,9 @@ function Viewport({ native, children }: { native: boolean; children: ReactNode }
 
 export function Stage({ view, navigate, entries }: { view: View; navigate: Navigate; entries: Entry[] }) {
   const native = view.tab !== "Brand" && view.native;
+  if (view.tab === "Overview" && view.item === "Alignment lab") return (
+    <WorkspaceSection view={view}><AlignmentLab /></WorkspaceSection>
+  );
   if (view.item === "Recording workspace" || ["Recording library", "Transcript review", "Recording preferences"].includes(view.item)) return (
     <WorkspaceSection view={view}>
       <RecordingWorkspace view={view}/>

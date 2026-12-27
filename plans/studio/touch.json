@@ -10,7 +10,8 @@
     "fontFamily": "--ds-font-sans",
     "selectedBackground": "--selected",
     "focusColor": "--line-focus",
-    "iconSize": "--ds-icon-size"
+    "iconSize": "--ds-icon-size",
+    "duration": "--ds-duration-normal"
   },
   "children": [
     {

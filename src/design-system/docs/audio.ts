@@ -53,13 +53,15 @@ export const audioDocs = {
   "Voice visualizer": {
     source: "audio",
     parts: ["VoiceVisualizer"],
-    description: "Show recent microphone amplitude.",
-    anatomy: "A time-domain analyzer supplies peaks to Waveform. A static array can be passed for preview.",
-    code: "<VoiceVisualizer samples={[.1,.3,.8,.5,.4]}/>",
+    description: "Switch between Idle, Listening, Processing and Speaking. This preview uses sample levels without opening the microphone.",
+    anatomy: "Only Listening reads a stream or sample array. The status label describes each state even with reduced motion.",
+    code: "<VoiceVisualizer state='listening' samples={[.1,.3,.8,.5,.4]} />",
     customize: "Bar width follows the token selected in Waveform. The caller owns the stream and its lifetime.",
-    foundations: ["Sizing", "Spacing", "Radius", "Typography"],
+    foundations: ["Sizing", "Spacing", "Radius", "Typography", "Motion"],
     related: ["Waveform", "Speech input"],
     api: [
+      ["state", "idle | listening | processing | speaking", "listening with input, otherwise idle"],
+      ["compact", "boolean", "false"],
       ["stream", "MediaStream", "—"],
       ["samples", "readonly number[]", "—"],
       ["label", "string", "—"],
@@ -68,11 +70,11 @@ export const audioDocs = {
   "Speech input": {
     source: "audio",
     parts: ["SpeechInput"],
-    description: "Record speech locally and play it back as a voice note.",
+    description: "Press Record note, stop recording and play it back. The indicator follows capture, processing and playback.",
     anatomy: "Only Record requests audio access. Stopping releases the stream. The browser reads the recording to build the waveform. If it cannot extract peaks, the standard player remains available.",
     code: '<SpeechInput label="Record note"/>',
     customize: "For transcription pass an explicit processor. This demo keeps audio on the device.",
-    foundations: ["Spacing", "Radius", "Typography"],
+    foundations: ["Spacing", "Radius", "Typography", "Motion"],
     related: ["Audio player", "Mic selector", "Voice visualizer"],
     api: [
       ["label", "string", "—"],

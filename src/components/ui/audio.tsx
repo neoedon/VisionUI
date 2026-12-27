@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Mic, Pause, Play, RefreshCw, Repeat, Shuffle, SkipBack, SkipForward, Square } from "lucide-react";
+import { AudioLines, LoaderCircle, Mic, Volume2, Pause, Play, RefreshCw, Repeat, Shuffle, SkipBack, SkipForward, Square } from "lucide-react";
 import { cn, focus } from "@/lib/utils";
 import { useComponentClass } from "./component-defaults";
 import { Button } from "./button";
@@ -416,39 +416,88 @@ function Waveform({
   );
 }
 
+const voiceStates = {
+  idle: { text: "Ready", icon: Mic },
+  listening: { text: "Listening", icon: AudioLines },
+  processing: { text: "Processing", icon: LoaderCircle },
+  speaking: { text: "Speaking", icon: Volume2 },
+};
+type VoiceState = keyof typeof voiceStates;
+
 function VoiceVisualizer({
   stream,
   samples,
-  label = "Voice level",
+  state = stream || samples ? "listening" : "idle",
+  label = voiceStates[state].text,
+  compact = false,
 }: {
   stream?: MediaStream;
   samples?: readonly number[];
+  state?: VoiceState;
   label?: string;
+  compact?: boolean;
 }) {
   const defaults = useComponentClass("Voice visualizer");
-  const [levels, draw] = React.useState<number[]>([]);
+  const source = state === "listening" ? stream : undefined;
+  const [signal, draw] = React.useState<{ source: MediaStream; levels: number[] }>();
   React.useEffect(() => {
-    if (!stream || !window.AudioContext) return;
+    if (!source || !window.AudioContext || !source.getAudioTracks().length) return;
     const context = new AudioContext();
-    const input = context.createMediaStreamSource(stream);
+    const input = context.createMediaStreamSource(source);
     const analyser = context.createAnalyser();
     input.connect(analyser);
     const data = new Uint8Array(analyser.fftSize);
+    let levels: number[] = [];
     const tick = setInterval(() => {
       analyser.getByteTimeDomainData(data);
       const volume = data.reduce((a, n) => Math.max(a, Math.abs(n - 128) / 128), 0);
-      draw((old) => old.slice(-47).concat(volume));
+      levels = levels.slice(-47).concat(volume);
+      draw({ source, levels });
     }, 60);
     return () => {
       clearInterval(tick);
       input.disconnect();
       void context.close();
     };
-  }, [stream]);
+  }, [source]);
+  const levels = source ? (signal?.source === source ? signal.levels : []) : samples ?? [];
+  const volume = Math.abs(levels.at(-1) ?? 0);
+  const listening = state === "listening";
+  const fade = "motion-safe:transition-opacity motion-safe:duration-(--ds-duration-normal) motion-safe:ease-tactile";
   return (
-    <div data-slot="voice-visualizer" className={cn("grid min-w-0 gap-(--ds-space-1)", defaults)}>
-      <Typography variant="caption">{label}</Typography>
-      <Waveform samples={stream ? levels : (samples ?? [])} label={label} />
+    <div data-slot="voice-visualizer" data-voice-state={state} className={cn(
+      "min-w-0 items-center gap-(--ds-space-2)", compact ? "flex" : "grid grid-cols-1", defaults,
+    )}>
+      <div className={cn("flex items-center gap-(--ds-space-2)", !compact && "flex-col text-center")}>
+        <div aria-hidden className={cn("relative isolate grid shrink-0 place-items-center", compact ? "size-12" : "size-24")}>
+          <span className="absolute inset-0 rounded-full bg-radial from-primary-subtle-stronger via-primary-subtle to-transparent" />
+          <span className={cn("absolute inset-0 rounded-full bg-radial from-primary-action via-primary-subtle-stronger to-transparent", fade,
+            !listening ? "opacity-0" : volume > 0.5 ? "opacity-100" : volume > 0.15 ? "opacity-70" : volume > 0.03 ? "opacity-40" : "opacity-10",
+          )} />
+          <span className={cn("absolute inset-1 rounded-full bg-linear-to-r from-primary-action via-primary-subtle-stronger to-transparent", fade,
+            state === "processing" ? "motion-safe:animate-spin" : "opacity-0",
+          )} />
+          <span className={cn("absolute inset-1 rounded-full bg-primary-action", fade, state === "speaking" ? "motion-safe:animate-pulse" : "opacity-0")} />
+          <span className={cn(
+            "relative grid place-items-center rounded-full shadow-control",
+            compact ? "p-(--ds-space-2)" : "p-(--ds-space-4)",
+            state === "idle" ? "bg-surface text-fg" : "bg-primary-action text-primary-foreground",
+          )}>
+            {Object.entries(voiceStates).map(([key, { icon: Icon }]) => (
+              <Icon key={key} className={cn("col-start-1 row-start-1 size-(--ds-icon-size)", fade, key !== state && "opacity-0")} />
+            ))}
+          </span>
+        </div>
+        <Typography role="status" variant="label">{label}</Typography>
+      </div>
+      <div className={cn(
+        "grid min-w-0 flex-1 overflow-hidden motion-safe:transition-all motion-safe:duration-(--ds-duration-normal) motion-safe:ease-tactile",
+        listening && levels.length ? "grid-rows-[minmax(0,1fr)]" : "grid-rows-[minmax(0,0fr)] opacity-0",
+      )}>
+        <div className="min-h-0">
+          {listening && levels.length > 0 && <Waveform samples={levels} label={label} compact={compact} />}
+        </div>
+      </div>
     </div>
   );
 }
@@ -535,7 +584,9 @@ function SpeechInput({
   const [stream, show] = React.useState<MediaStream>();
   const recorder = React.useRef<MediaRecorder | null>(null);
   const job = React.useRef(0);
-  const [busy, lock] = React.useState(false);
+  const [pending, setPending] = React.useState<"request" | "process" | null>(null);
+  const busy = !!pending;
+  const [playing, setPlaying] = React.useState(false);
   const [recording, save] = React.useState<Track>();
   const [error, notify] = React.useState("");
   const [transcript, write] = React.useState("");
@@ -557,7 +608,7 @@ function SpeechInput({
   async function start() {
     if (busy || stream || disabled) return;
     const id = ++job.current;
-    lock(true);
+    setPending("request");
     notify("");
     write("");
     let mic: MediaStream | undefined;
@@ -580,11 +631,12 @@ function SpeechInput({
         r.stream.getTracks().forEach((t) => t.stop());
         if (job.current !== id) return;
         recorder.current = null;
+        setPending("process");
         show(undefined);
         const file = new Blob(chunks, { type: r.mimeType });
         if (!file.size) {
           notify("Recording was empty. Try again.");
-          lock(false);
+          setPending(null);
           return;
         }
         const track = await recordingTrack(file);
@@ -602,43 +654,55 @@ function SpeechInput({
         } catch {
           if (job.current === id) notify("The recording is available. Could not process the audio.");
         } finally {
-          if (job.current === id) lock(false);
+          if (job.current === id) setPending(null);
         }
       };
       r.onerror = () => notify("Recording stopped unexpectedly.");
       r.start();
+      setPlaying(false);
       show(mic);
-      lock(false);
+      setPending(null);
     } catch {
       mic?.getTracks().forEach((t) => t.stop());
       if (job.current === id) {
         notify("Microphone unavailable. Check permission and input device.");
-        lock(false);
+        setPending(null);
       }
     }
   }
+  const state = pending ? "processing" : stream ? "listening" : playing ? "speaking" : "idle";
   return (
-    <div data-slot="speech-input" className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}>
+    <div
+      data-slot="speech-input"
+      className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
+      onPlayingCapture={() => setPlaying(true)}
+      onPauseCapture={() => setPlaying(false)}
+      onEndedCapture={() => setPlaying(false)}
+      onErrorCapture={() => setPlaying(false)}
+    >
       <MicSelector value={selected} onValueChange={choose} disabled={disabled || busy || !!stream} />
+      <VoiceVisualizer
+        compact
+        state={state}
+        stream={stream}
+        label={pending === "request" ? "Requesting microphone" : state === "listening" ? "Recording" : state === "speaking" ? "Playing recording" : undefined}
+      />
       {stream ? (
-        <>
-          <VoiceVisualizer stream={stream} />
-          <Button
-            type="button"
-            disabled={busy}
-            variant="neutral"
-            mode="outline"
-            onClick={() => {
-              if (recorder.current?.state === "recording") {
-                lock(true);
-                recorder.current.stop();
-              }
-            }}
-          >
-            <Square />
-            Stop recording
-          </Button>
-        </>
+        <Button
+          type="button"
+          disabled={busy}
+          variant="neutral"
+          mode="outline"
+          onClick={() => {
+            if (recorder.current?.state === "recording") {
+              setPending("process");
+              recorder.current.stop();
+            }
+          }}
+        >
+          <Square />
+          Stop recording
+        </Button>
       ) : (
         <Button type="button" variant="neutral" mode="outline" disabled={disabled || busy} onClick={start}>
           <Mic />
@@ -653,4 +717,4 @@ function SpeechInput({
 }
 
 export { AudioPlayer, Waveform, MicSelector, SpeechInput, VoiceVisualizer, audioPeaks };
-export type { Track };
+export type { Track, VoiceState };

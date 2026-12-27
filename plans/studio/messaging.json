@@ -10,7 +10,8 @@
     "fontFamily": "--ds-font-sans",
     "selectedBackground": "--selected",
     "focusColor": "--line-focus",
-    "iconSize": "--ds-icon-size"
+    "iconSize": "--ds-icon-size",
+    "duration": "--ds-duration-fast"
   },
   "children": [
     {
@@ -53,10 +54,20 @@
       "component": "DropZone"
     },
     {
-      "component": "EmojiPicker"
+      "component": "EmojiPicker",
+      "children": [
+        { "component": "Button" },
+        { "component": "Popover", "children": [{ "component": "PopoverContent" }] },
+        { "component": "Dropdown" },
+        { "component": "Menu" }
+      ]
     },
     {
-      "component": "EmojiReactionButton"
+      "component": "EmojiReactionButton",
+      "children": [
+        { "component": "ToggleButton", "children": [{ "component": "NumberValue" }] },
+        { "component": "Popover", "children": [{ "component": "PopoverContent" }] }
+      ]
     },
     {
       "component": "Markdown"

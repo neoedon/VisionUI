@@ -70,14 +70,28 @@ function InspectionOverlay() {
     };
   }, [variables, components]);
   if (!target) return null;
-  const { rect, tokens, point } = target;
+  const { rect, tokens, point, layout } = target;
+  const betweenSamples = layout?.owner.hasAttribute("data-direction");
   return (
     <Portal.Root ref={setContainer} inert className="pointer-events-none">
       <svg aria-hidden data-inspect-overlay="" className="pointer-events-none fixed inset-0 z-50 size-full">
-        <foreignObject x={rect.left} y={rect.top} width={rect.width} height={rect.height} overflow="visible">
+        {layout && <svg data-inspect-layout="" x={layout.clip.x} y={layout.clip.y} width={layout.clip.width} height={layout.clip.height}
+          viewBox={[layout.clip.x,layout.clip.y,layout.clip.width,layout.clip.height].join(" ")} overflow="hidden">
+          <rect x={rect.x} y={rect.y} width={rect.width} height={rect.height} fill="none" className="stroke-fg" strokeWidth="var(--ds-stroke)" />
+          {layout.layers.map(({ id, rect: box, active }) => <g key={id} data-inspect-box={id}>
+            <rect x={box.x} y={box.y} width={box.width} height={box.height} fill="none"
+              className={active ? "stroke-danger-fg" : "stroke-fg-muted"} strokeDasharray="3 2" strokeWidth="var(--ds-stroke)" />
+            <text x={box.x} y={id.includes(".") ? box.bottom : box.top}
+              dy={id.includes(".") ? "1em" : "-0.2em"} className="fill-fg stroke-floating text-body-xs tabular-nums"
+              paintOrder="stroke" strokeWidth="var(--ds-focus-width)">{id}</text>
+          </g>)}
+          {layout.measures.map(m => <line key={m.name} x1={m.x1} x2={m.x2} y1={m.y1} y2={m.y2}
+            className="stroke-danger-fg" strokeWidth="var(--ds-stroke)" />)}
+        </svg>}
+        {!layout && <foreignObject x={rect.left} y={rect.top} width={rect.width} height={rect.height} overflow="visible">
           <div className="size-full rounded-xs border-(length:--ds-stroke) border-line-inverse outline-dashed outline-(length:--ds-focus-width) outline-line-focus" />
-        </foreignObject>
-        {container && tokens.length > 0 && (
+        </foreignObject>}
+        {container && (layout || tokens.length > 0) && (
           <foreignObject x={point.x} y={point.y} width={rect.width} height={rect.height}>
             {/* An empty SVG rect returns the viewport origin in some Chromium versions. */}
             <Tooltip open disableHoverableContent>
@@ -85,16 +99,45 @@ function InspectionOverlay() {
                 <span className="block size-0" />
               </TooltipTrigger>
               <TooltipContent container={container} data-inspect-tokens="" side="bottom" align="start" alignOffset={sideOffset}
-                updatePositionStrategy="always" aria-label="Inspected tokens"
+                updatePositionStrategy="always" aria-label={layout ? "Layout measurements" : "Inspected tokens"}
                 className="pointer-events-none grid gap-(--ds-space-1) rounded-xl bg-floating p-(--ds-space-2) text-fg shadow-menu">
-                {tokens.map(({ name, value, color }) => (
-                  <span key={name} className="flex min-w-0 items-center gap-(--ds-space-2)">
-                    {color ? <ColorSwatch value={color} className="size-(--ds-icon-size) rounded-xs" />
-                      : <Diamond aria-hidden className="size-(--ds-icon-size) shrink-0" />}
-                    <span className="min-w-0 wrap-anywhere">{name}</span>
-                    {value && <span className="ml-auto shrink-0 text-right tabular-nums text-fg-muted">{value}</span>}
-                  </span>
-                ))}
+                <div data-inspect-measurements="" className="grid gap-(--ds-space-1)">
+                  <strong>布局实测</strong>
+                  {layout && <span className="text-fg-muted">{betweenSamples ? "组件间距" : "最底层"}</span>}
+                  <span>{layout && layout.name + " · "}{Math.round(rect.width / (layout?.scale ?? 1))} × {Math.round(rect.height / (layout?.scale ?? 1))} px</span>
+                  {layout && <>
+                    {layout.measures[0]?.name === "Top" && <div data-inspect-insets="" className="grid tabular-nums">
+                      {[[0, "上", "下"], [2, "左", "右"]].map(([offset, first, second]) => {
+                        const start = layout.measures[Number(offset)], end = layout.measures[Number(offset) + 1];
+                        return <span key={first}>{first} {start.value} · {second} {end.value} px
+                          {start.centered && <span className="ml-(--ds-space-2) text-fg-muted">居中计算</span>}
+                        </span>;
+                      })}
+                    </div>}
+                    {layout.measures.filter(m => m.between).map(m =>
+                      <span key={m.name} data-inspect-gap="" className="tabular-nums">{m.name} · {m.value} px · {m.between}</span>)}
+                    {layout.layers.length > 0 && <div data-inspect-layers="" className="mt-(--ds-space-1) grid gap-(--ds-space-1)">
+                      <span className="text-fg-muted">{betweenSamples ? "相邻组件" : "内容层"}</span>
+                      {layout.layers.map(layer => <span key={layer.id} data-inspect-layer={layer.id}
+                        className={layer.id.includes(".") ? "ml-(--ds-space-2) flex justify-between gap-(--ds-space-2)" : "flex justify-between gap-(--ds-space-2)"}>
+                        <span>{layer.id} · {layer.label}</span>
+                        <span className="shrink-0 tabular-nums">{Math.round(layer.rect.width / layout.scale * 10) / 10} × {Math.round(layer.rect.height / layout.scale * 10) / 10} px</span>
+                      </span>)}
+                    </div>}
+                  </>}
+                </div>
+                <div data-inspect-bindings="" className="mt-(--ds-space-1) grid gap-(--ds-space-1)">
+                  <strong>关联 Token</strong>
+                  {tokens.length === 0 && <span className="text-fg-muted">未识别到直接绑定</span>}
+                  {tokens.map(({ property, name, value, color }) => (
+                    <span key={name} data-inspect-property={property} className="flex min-w-0 items-baseline gap-(--ds-space-2)">
+                      {color ? <ColorSwatch value={color} className="size-(--ds-icon-size) self-center rounded-xs" />
+                        : <Diamond aria-hidden className="size-(--ds-icon-size) shrink-0 self-center" />}
+                      <span className="min-w-0 wrap-anywhere">{name}</span>
+                      <span className="ml-auto min-w-0 text-right tabular-nums text-fg-muted">{value}</span>
+                    </span>
+                  ))}
+                </div>
               </TooltipContent>
             </Tooltip>
           </foreignObject>
@@ -127,7 +170,7 @@ function InspectControl({ view, available }: { view: View; available: boolean })
   return (
     <>
       <Tooltip content={available ? <span className="flex items-center gap-(--ds-space-2)">Inspect <Kbd>I</Kbd></span>
-        : "Inspect is available in Components, Patterns and Pages"}>
+        : "Inspect is available in Alignment lab, Components, Patterns and Pages"}>
         <span className="inline-flex">
           <ToggleButton aria-label="Inspect" aria-keyshortcuts="I" size="small" iconOnly disabled={!available}
             pressed={enabled} onPressedChange={setEnabled}>
@@ -179,7 +222,7 @@ export function Toolbar({ view, navigate, togglePanel, panelVisible }: {
   const { config, brandName, mark, update, reset, canRedo, canUndo, redo, undo } = useTheme();
   const dark = config.mode === "dark";
   const modeName = dark ? "Light" : "Dark";
-  const inspectable = view.tab === "Components" || view.tab === "Patterns" || view.tab === "Pages";
+  const inspectable = (view.tab === "Overview" && view.item === "Alignment lab") || view.tab === "Components" || view.tab === "Patterns" || view.tab === "Pages";
   React.useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       // Synthetic keydown events may have no key, including events from SVG controls.

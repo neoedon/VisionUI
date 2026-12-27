@@ -1,20 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, ChevronDown, FileText, Paperclip, Send, Smile, Square } from "lucide-react";
+import { ArrowUp, ChevronDown, FileText, Paperclip, Send, Smile, Square, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useControlState } from "@/lib/control-state";
 import { useComponentClass } from "./component-defaults";
 import { Button, CloseButton } from "./button";
 import { ToggleButton } from "./button-group";
 import { Dropdown, InlineSelect, type Action } from "./action-menu";
+import { NumberValue } from "./metrics";
 import { Menu } from "./collections";
 import { SearchField } from "./field-controls";
 import { FieldError, useFormReset } from "./form";
 import { Input, Textarea } from "./input";
 import { Options } from "./list-box";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-import { MenuSurface, menuTriggerStyles } from "./select";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover";
+import { MenuSurface, menuItemCorners, menuItemStyles, menuTriggerStyles, menuViewportStyles } from "./select";
 import { useMatches } from "./suggestions";
 import { Typography } from "./surface";
 import { Link } from "./navigation";
@@ -164,6 +165,171 @@ const emojiSet = [
   ["⭐", "Star"],
   ["😊", "Smile"],
 ];
+
+type ReactionTrigger = {
+  "aria-expanded": boolean;
+  "aria-haspopup": "menu";
+  "aria-controls"?: string;
+};
+
+// Keep capture on the original button while the menu opens in a portal.
+// A hold owns the entire gesture, including the browser's trailing click.
+function ReactionMenu({ label, onSelect, toggle, children }: {
+  label: string;
+  onSelect: (value: string) => void;
+  toggle?: boolean;
+  children: (props: ReactionTrigger) => React.ReactElement;
+}) {
+  const id = React.useId();
+  const anchor = React.useRef<HTMLSpanElement>(null);
+  const tray = React.useRef<HTMLDivElement>(null);
+  const press = React.useRef<{ pointer: number; timer: number; held: boolean } | null>(null);
+  const suppress = React.useRef(false);
+  const last = React.useRef(false);
+  const restore = React.useRef(true);
+  const [open, show] = React.useState(false);
+  const [hovered, highlight] = React.useState<string>();
+  const clear = React.useCallback(() => {
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null;
+  }, []);
+  React.useEffect(() => clear, [clear]);
+
+  function close() {
+    clear();
+    highlight(undefined);
+    show(false);
+  }
+  function pick(emoji?: string) {
+    close();
+    if (emoji) onSelect(emoji);
+  }
+  function hit(e: React.PointerEvent) {
+    const item = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-reaction]");
+    return item && tray.current?.contains(item) ? item.dataset.reaction : undefined;
+  }
+  function move(e: React.KeyboardEvent, index: number) {
+    const row = 5;
+    const targets: Record<string, number> = {
+      Home: 0, End: emojiSet.length - 1,
+      ArrowRight: index + 1, ArrowLeft: index - 1,
+      ArrowUp: index - row, ArrowDown: index + row,
+    };
+    if (!Object.hasOwn(targets, e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = (targets[e.key] + emojiSet.length) % emojiSet.length;
+    highlight(undefined);
+    tray.current?.querySelectorAll("button")[next]?.focus();
+  }
+  return (
+    <Popover open={open} onOpenChange={(next) => next ? show(true) : close()}>
+      <PopoverAnchor asChild>
+        <span
+          ref={anchor}
+          className="inline-flex touch-none select-none"
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            e.preventDefault();
+            e.stopPropagation();
+            last.current = e.key === "ArrowUp";
+            show(true);
+          }}
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            suppress.current = false;
+            const button = anchor.current?.querySelector("button");
+            if (!button || button.disabled || open) return;
+            button.setPointerCapture(e.pointerId);
+            const timer = window.setTimeout(() => {
+              if (!press.current) return;
+              press.current.held = true;
+              suppress.current = true;
+              show(true);
+            }, 400);
+            press.current = { pointer: e.pointerId, timer, held: false };
+          }}
+          onPointerMove={(e) => {
+            const current = press.current;
+            if (!current || current.pointer !== e.pointerId) return;
+            if (current.held) highlight(hit(e));
+            else if (!e.currentTarget.contains(document.elementFromPoint(e.clientX, e.clientY))) {
+              suppress.current = true;
+              clear();
+            }
+          }}
+          onPointerUp={(e) => {
+            const current = press.current;
+            if (!current || current.pointer !== e.pointerId) return;
+            if (current.held) pick(hit(e));
+            else clear();
+          }}
+          onLostPointerCapture={(e) => { if (press.current?.pointer === e.pointerId) close(); }}
+          onPointerCancel={close}
+          onClickCapture={(e) => {
+            if (suppress.current && e.detail) {
+              e.preventDefault();
+              e.stopPropagation();
+              suppress.current = false;
+            } else if (open) {
+              e.preventDefault();
+              e.stopPropagation();
+              close();
+            } else if (!toggle) show(true);
+          }}
+        >
+          {children({
+            "aria-haspopup": "menu",
+            "aria-expanded": open,
+            "aria-controls": open ? id : undefined,
+          })}
+        </span>
+      </PopoverAnchor>
+      <PopoverContent
+        asChild side="top" align="center" aria-label={label} className="overflow-hidden p-0"
+        onInteractOutside={(e) => {
+          if (anchor.current?.contains(e.target as Node)) e.preventDefault();
+          else restore.current = false;
+        }}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          restore.current = true;
+          if (!press.current?.held) {
+            tray.current?.querySelector<HTMLButtonElement>(last.current ? "button:last-child" : "button")?.focus();
+          }
+          last.current = false;
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          if (restore.current) anchor.current?.querySelector("button")?.focus({ preventScroll: true });
+        }}
+      >
+        <MenuSurface>
+          <div id={id} ref={tray} data-slot="menu-viewport" role="menu" aria-label={label}
+            className={cn(menuViewportStyles, "grid grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-1 overflow-auto overscroll-contain")}
+            onPointerLeave={() => highlight(undefined)}
+          >
+            {emojiSet.map(([value, name], index) => (
+              <button
+                key={value} type="button" role="menuitem" tabIndex={-1} aria-label={name}
+                data-reaction={value} data-highlighted={hovered === value || undefined}
+                onPointerMove={() => highlight(value)} onKeyDown={(e) => move(e, index)}
+                onClick={() => pick(value)}
+                className={cn(menuItemStyles, menuItemCorners, "justify-center not-first:mt-0")}
+              >
+                <span aria-hidden className={cn("text-body-lg motion-safe:transition-transform motion-safe:duration-(--ds-duration-fast) motion-safe:ease-tactile",
+                  hovered === value && "motion-safe:-translate-y-1",
+                )}>{value}</span>
+              </button>
+            ))}
+          </div>
+        </MenuSurface>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function EmojiPicker({
   label = "Choose emoji",
   inline,
@@ -178,6 +344,17 @@ function EmojiPicker({
   disabled?: boolean;
 }) {
   const defaults = useComponentClass("Emoji picker");
+  if (!inline && !categories?.length && !disabled) return (
+    <span data-slot="emoji-picker" className={cn("inline-flex", defaults)}>
+      <ReactionMenu label={label} onSelect={onSelect}>
+        {(props) => (
+          <Button variant="neutral" type="button" size="small" iconOnly mode="ghost" aria-label={label} {...props}>
+            {props["aria-expanded"] ? <X /> : <Smile />}
+          </Button>
+        )}
+      </ReactionMenu>
+    </span>
+  );
   const groups = categories?.length ? categories : [{ label, emoji: emojiSet }];
   const groupsWithItems = groups.map((group) => ({
     value: group.label,
@@ -216,6 +393,7 @@ function EmojiReactionButton({
   pressed,
   defaultPressed = false,
   onPressedChange,
+  onEmojiChange,
   disabled,
   readOnly,
 }: {
@@ -225,23 +403,35 @@ function EmojiReactionButton({
   count?: number;
   pressed?: boolean;
   defaultPressed?: boolean;
+  onEmojiChange?: (emoji: string) => void;
   onPressedChange?: (v: boolean) => void;
 }) {
   const defaults = useComponentClass("Emoji reaction button");
   const [active, react] = useControlState(pressed, defaultPressed, onPressedChange);
-  return (
+  const trigger = (props?: ReactionTrigger) => (
     <ToggleButton
+      {...props}
       disabled={disabled}
       aria-disabled={readOnly}
       pressed={active}
       onPressedChange={readOnly ? undefined : react}
       aria-label={"React " + emoji}
+      aria-description={String(count + Number(active))}
     >
       <span className={cn("inline-flex items-center gap-(--ds-space-1) tabular-nums", defaults)}>
-        {emoji}
-        <span>{count + Number(active)}</span>
+        <span key={emoji} className="motion-safe:animate-in">{emoji}</span>
+        <NumberValue value={count + Number(active)} animated />
       </span>
     </ToggleButton>
+  );
+  if (!onEmojiChange || disabled || readOnly) return trigger();
+  return (
+    <ReactionMenu label="Choose reaction" toggle onSelect={(next) => {
+      if (emoji !== next) onEmojiChange(next);
+      if (!active) react(true);
+    }}>
+      {trigger}
+    </ReactionMenu>
   );
 }
 

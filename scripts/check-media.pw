@@ -70,13 +70,16 @@ async current => {
     await main.getByText(/Microphone unavailable/).waitFor();
     await button(main,"Refresh microphones").click();await choose(main,"Microphone","Test microphone");
     await button(main,"Record").click();await checkWave(main.locator("[data-slot=voice-visualizer]"),2);
+    await main.locator('[data-voice-state="listening"]').waitFor();
     await button(main,"Stop recording").click();await main.getByText("Last recording").waitFor();
     const rec=main.locator("[data-slot=speech-input]");
     check(await p.evaluate(()=>window.testStream.getTracks().every(t=>t.readyState==="ended")),"Stream left active");
     await rec.locator("audio").evaluate(el=>el.muted=true);
     await button(rec,"Play").click();
     await p.waitForFunction(()=>document.querySelector("[data-slot=speech-input] audio").currentTime>0);
+    await rec.locator('[data-voice-state="speaking"]').waitFor();
     await button(rec,"Stop").click();
+    await rec.locator('[data-voice-state="idle"]').waitFor();
     await button(main,"Record").click();await button(main,"Stop recording").waitFor();
     await open("components/waveform");
     check(await p.evaluate(()=>window.testStream.getTracks().every(t=>t.readyState==="ended")),"Microphone cleanup");
@@ -88,6 +91,12 @@ async current => {
     check((await nav.boundingBox()).x < (await copy.boundingBox()).x,"Pager must precede Copy prompt");
     await nav.getByRole("button",{name:/^Next/}).click();
     await checkWave(main.locator("[data-slot=voice-visualizer]"),12);
+    const monitor=usage.locator("[data-slot=voice-visualizer]");
+    for(const state of ["Processing","Speaking","Idle","Listening"]){
+      await usage.getByRole("radio",{name:state,exact:true}).click();
+      check(await monitor.getAttribute("data-voice-state")===state.toLowerCase(),"Voice state "+state);
+      check(await monitor.locator("[data-wave-bar]").count()===(state==="Listening"?48:0),"Only listening has live levels");
+    }
     await open("components/all-components");
     for (const radius of [0, 16]) {
       await side.getByRole("radio",{name:"Radius "+radius+"px",exact:true}).click();

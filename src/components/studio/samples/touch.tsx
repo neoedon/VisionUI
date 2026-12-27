@@ -40,7 +40,7 @@ const panels = ["Home", "Explore", "Saved"].map((label, i) => {
   };
 });
 const limited = panels.map((item, i) => ({ ...item, disabled: i === 1 }));
-const choices = ["Small", "Medium", "Large"].map((label) => ({ label, value: label }));
+const choices = ["Small", "Medium", "Large", "Extra large", "2XL"].map((label) => ({ label, value: label }));
 function MultiWheel({ disabled = false }: { disabled?: boolean }) {
   return (
     <WheelPickerGroup label="Size and fit">
@@ -218,7 +218,10 @@ export const touchSamples = {
   "Wheel picker": {
     wide: true,
     usage: <WheelPicker label="Size" items={choices} defaultValue="Medium" />,
-    examples: [{ label: "Looping", content: <WheelPicker label="Size" items={choices} loop /> }],
+    examples: [
+      { label: "Looping", content: <WheelPicker label="Size" items={choices} loop /> },
+      { label: "Skip unavailable sizes", content: <WheelPicker label="Available size" items={choices.map((item) => ({ ...item, disabled: item.value === "Medium" }))} /> },
+    ],
   },
   "Wheel picker group": {
     wide: true,

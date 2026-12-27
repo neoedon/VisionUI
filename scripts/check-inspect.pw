@@ -118,11 +118,73 @@ async current => {
       const rect = document.querySelector("[data-inspect-tokens]")?.getBoundingClientRect();
       return rect && rect.top >= 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
     });
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await open("overview/alignment-lab", "Alignment lab");
+    if (await button.getAttribute("aria-pressed") !== "true") await button.click();
+    const sample = name => main.locator('[data-axis-sample="' + name + '"]');
+    const insets = panel.locator("[data-inspect-insets]");
+    const checkInsets = async (vertical, horizontal) => {
+      await insets.getByText(vertical, {exact:false}).first().waitFor();
+      await insets.getByText(horizontal, {exact:false}).first().waitFor();
+    };
+    const choose = async (label, value) => {
+      await main.getByRole("combobox", {name:label, exact:true}).click();
+      await page.getByRole("option", {name:value, exact:true}).click();
+    };
+    for (const zoom of ["100%", "400%"]) {
+      await choose("Zoom", zoom);
+      const toggle = sample("Switch").getByRole("switch");
+      await toggle.hover();
+      await panel.getByText("Switch · 40 × 24 px", {exact:true}).waitFor();
+      if (await toggle.evaluate(el => el.closest("[title]")?.getAttribute("title"))) {
+        throw Error("Native size tooltip overlaps Switch measurements");
+      }
+      await sample("Input").locator("input").hover();
+      await panel.getByText("布局实测", {exact:true}).waitFor();
+      await checkInsets("上 6 · 下 6 px", "左 12 · 右 12 px");
+      await insets.getByText("居中计算", {exact:true}).waitFor();
+      const bindings = panel.locator("[data-inspect-bindings]");
+      await bindings.getByText("关联 Token", {exact:true}).waitFor();
+      await bindings.locator('[data-inspect-property="height"]').filter({hasText:"--ds-size-sm"}).getByText("32px", {exact:true}).waitFor();
+      await page.keyboard.down("Control");
+      await bindings.locator('[data-inspect-property="line-height"]').filter({hasText:"--ds-text-body-sm--line-height"}).getByText("20px", {exact:true}).waitFor();
+      await page.keyboard.up("Control");
+      await sample("Copy button").hover();
+      await checkInsets("上 6 · 下 6 px", "左 12 · 右 16 px");
+      await panel.locator("[data-inspect-gap]").filter({hasText:"8 px · Icon → Text"}).waitFor();
+      await sample("Search field").hover();
+      await checkInsets("上 6 · 下 6 px", "左 12 · 右 12 px");
+      await panel.locator("[data-inspect-gap]").filter({hasText:"8 px · Icon → Input text area"}).waitFor();
+    }
+    await choose("Zoom", "100%");
+    await sample("Button group").getByText("Next", {exact:false}).hover();
+    await checkInsets("上 0 · 下 0 px", "左 0 · 右 0 px");
+    await panel.getByText("最底层", {exact:true}).waitFor();
+    const layers = panel.locator("[data-inspect-layers]");
+    await layers.getByText("内容层", {exact:true}).waitFor();
+    await layers.locator('[data-inspect-layer="1"]').getByText("1 · 按钮 · Back", {exact:true}).waitFor();
+    await layers.locator('[data-inspect-layer="2"]').getByText("2 · 按钮 · Next · 1", {exact:true}).waitFor();
+    await layers.locator('[data-inspect-layer="2.1"]').getByText("2.1 · 文字", {exact:true}).waitFor();
+    await overlay.locator('[data-inspect-box="2.1"]').waitFor();
+    await page.keyboard.down("Control");
+    await checkInsets("上 6 · 下 6 px", "左 16 · 右 16 px");
+    await page.keyboard.up("Control");
+    for (const direction of ["Horizontal", "Vertical"]) {
+      await main.locator('[aria-label="' + direction + '"]').click();
+      await sample("Button").scrollIntoViewIfNeeded();
+      const a = await sample("Button").boundingBox(), b = await sample("Segmented control").boundingBox();
+      const vertical = direction === "Vertical";
+      await page.mouse.move(vertical ? a.x + a.width/2 : (a.x+a.width+b.x)/2,
+        vertical ? (a.y+a.height+b.y)/2 : a.y+a.height/2);
+      await panel.locator("[data-inspect-gap]").filter({hasText:"16 px · Button → Segmented control"}).waitFor();
+    }
+    await page.keyboard.press("Escape");
+    await pressed(false);
     await open("foundations/color", "Color");
     await pressed(false);
     if (!await button.isDisabled()) throw Error("Inspect should be inactive outside previews");
     if (errors.length) throw Error(errors.join("; "));
-    return { shortcuts: ["I", "Escape", "Control", "Meta"], views: ["Components", "Patterns", "Pages"], errors };
+    return { shortcuts: ["I", "Escape", "Control", "Meta"], views: ["Components", "Patterns", "Pages", "Alignment lab"], errors };
   } finally {
     await ctx.close();
   }

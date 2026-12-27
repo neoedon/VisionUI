@@ -1,4 +1,5 @@
 import { formatHex, formatHex8, parse } from "culori";
+import { alignmentInspection, type AlignmentInspection } from "./alignment-inspect";
 import { bindings } from "@/design-system/catalog";
 
 // Keep the identity of the declaration. Equal RGB values or lengths do not
@@ -11,7 +12,7 @@ const properties = [
   "width", "height", "padding", "padding-inline", "padding-block", "gap",
 ];
 const paints = new Set(["background-color", "color", "border-color", "--tw-ring-color", "outline-color", "fill", "stroke"]);
-export type InspectionToken = { name: string; value: string; color?: string };
+export type InspectionToken = { property: string; name: string; value: string; color?: string };
 
 type Rule = { selector: string; media: MediaQueryList[]; order: number; rule: CSSStyleRule };
 type RuleIndex = {
@@ -72,11 +73,10 @@ function valueFor(style: CSSStyleDeclaration, property: string, name: string): I
     const color = parse(rendered);
     if (!color) return;
     const hex = color.alpha == null || color.alpha === 1 ? formatHex(color) : formatHex8(color);
-    return { name, value: hex.toUpperCase(), color: rendered };
+    return { property, name, value: hex.toUpperCase(), color: rendered };
   }
-  // A shadow is a list of layers, so only its name belongs in the compact view.
-  const value = property === "--tw-shadow" ? "" : property === "font-family" ? rendered.split(",")[0].replaceAll('"', "") : rendered;
-  return { name, value };
+  const value = property === "font-family" ? rendered.split(",")[0].replaceAll('"', "") : rendered;
+  return { property, name, value };
 }
 
 function ruleTokens(rule: CSSStyleRule, index: RuleIndex) {
@@ -161,8 +161,17 @@ export function inspectAt(point: Pointer, index: RuleIndex) {
   const scope = previewAt(hit);
   if (!scope || hit === scope && hit.matches("main")) return;
 
+  const rail = hit.closest("#alignment-lab [data-direction]");
+  if (rail) {
+    const layout = alignmentInspection(hit, point, rail);
+    if (!layout) return;
+    const element = point.deep && hit !== rail ? hit : layout.owner;
+    const bound = tokensFor(element, scope, index);
+    const tokens = layout.owner === rail ? bound.filter(t => ["gap", "column-gap", "row-gap"].includes(t.property)) : bound;
+    return { point: { ...point }, rect: layout.rect, tokens, layout };
+  }
   const read = (element: Element) => ({
-    point: { ...point }, rect: element.getBoundingClientRect(), tokens: tokensFor(element, scope, index),
+    layout: undefined as AlignmentInspection | undefined, point: { ...point }, rect: element.getBoundingClientRect(), tokens: tokensFor(element, scope, index),
   });
   // Nested icons and disabled controls often have pointer-events:none.
   // Probe only the cursor's branch, starting with the last painted child.

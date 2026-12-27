@@ -74,6 +74,36 @@ async current => {
     await search.waitFor({state:"hidden"});
     check(!await focused(model) && (await model.innerText()).trim() === "Detailed", "Tab leaves the picker without committing");
     check(await main.locator("[data-topic=examples]").getByRole("combobox", {name:"Model"}).last().isDisabled(), "Locked model");
+    await open("components/emoji-picker");
+    const smile=button(usage,"Choose emoji"),heart=p.getByRole("menuitem",{name:"Heart",exact:true});
+    await smile.press("Enter");
+    await heart.waitFor();
+    await p.keyboard.press("End");
+    check(await focused(p.getByRole("menuitem",{name:"Smile",exact:true})),"End of reaction grid");
+    await p.keyboard.press("Home");await p.keyboard.press("ArrowRight");
+    check(await focused(heart),"Move between reactions");
+    await p.keyboard.press("Escape");await heart.waitFor({state:"hidden"});
+    await p.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Choose emoji");
+    async function hold(target) {
+      await target.hover();await p.mouse.down();await heart.waitFor();
+    }
+    await hold(smile);await heart.hover();await p.mouse.up();
+    await usage.getByRole("status").getByText("❤️").waitFor();
+    await heart.waitFor({state:"hidden"});
+    await open("components/emoji-reaction-button");
+    const reaction=usage.getByRole("button");
+    const assertCount=async (count,pressed)=>{
+      check(await reaction.getAttribute("aria-pressed")===String(pressed) &&
+        await reaction.locator("[data-slot=number-roll] + span").textContent()===String(count),"Local reaction count "+count);
+    };
+    await reaction.click();await assertCount(4,true);
+    await hold(reaction);await heart.hover();await p.mouse.move(2,2);await p.mouse.up();
+    await heart.waitFor({state:"hidden"});await assertCount(4,true);
+    await hold(reaction);await heart.hover();await p.mouse.up();
+    await heart.waitFor({state:"hidden"});await assertCount(1,true);
+    await reaction.click();await assertCount(0,false);
+    await reaction.press("ArrowDown");await heart.waitFor();await p.keyboard.press("Home");await p.keyboard.press("Enter");
+    await heart.waitFor({state:"hidden"});await assertCount(4,true);
     await open("pages/chat");
     const message=main.getByRole("textbox",{name:"Message",exact:true});
     await button(main,"New conversation").click();

@@ -150,10 +150,14 @@ function Files({ limited = false, photos = false }: { limited?: boolean; photos?
     </Surface>
   );
 }
+function ReactionDemo() {
+  const [emoji, setEmoji] = React.useState("👍");
+  return <EmojiReactionButton emoji={emoji} count={emoji === "👍" ? 3 : 0} onEmojiChange={setEmoji} />;
+}
 function Suggest({ emoji = false }: { emoji?: boolean }) {
   const [result, set] = React.useState("");
   return (
-    <Surface>
+    <Surface flow={emoji ? "summary" : undefined}>
       {emoji ? <EmojiPicker onSelect={set} /> : <PromptSuggestion text="Summarize the brief" onSelect={set} />}
       <Typography role="status">{result || "Choose an option"}</Typography>
     </Surface>
@@ -348,8 +352,7 @@ export const messagingSamples = {
     examples: [{ label: "Disabled", content: <EmojiPicker disabled onSelect={() => {}} /> }],
   },
   "Emoji reaction button": {
-    wide: true,
-    usage: <EmojiReactionButton emoji="👍" count={3} />,
+    usage: <ReactionDemo />,
     examples: [
       { label: "Read only", content: <EmojiReactionButton emoji="🙌" count={12} readOnly /> },
       { label: "Already reacted", content: <EmojiReactionButton emoji="🎉" count={2} defaultPressed /> },

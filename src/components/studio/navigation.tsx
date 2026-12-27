@@ -25,7 +25,7 @@ const icons = {
 const foundationGroups: Scope[] = ["Color", ...sections.slice(1, -2), "All variables", "AI tokens", "Modified", ...sections.slice(-2)];
 const categories = {
   Brand: Object.keys(brandSections),
-  Overview: ["Showcase", "Color", "Typography", "Spacing", "Radius & elevation"],
+  Overview: ["Showcase", "Alignment lab", "Color", "Typography", "Spacing", "Radius & elevation"],
   Foundations: foundationGroups,
   Components: [componentIndex, ...componentNames],
   Patterns: ["All patterns", "Conversation queue", "Reply desk", "Case details", "Recording library", "Transcript review", "Recording preferences", "Forms & teams", "Data & charts", "Media", "Commerce", "Travel", "Booking", "Access request", "Contacts", "Project board", "Draft review", "Mobile check-in"],

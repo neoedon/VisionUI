@@ -1,0 +1,215 @@
+async page => {
+  const url = "http://127.0.0.1:3000/#overview/alignment-lab";
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const main = page.locator("main");
+  const canvas = main.getByRole("region", { name: "Aligned controls" });
+  const rail = canvas.locator("[data-direction]");
+  const select = label => main.getByRole("combobox", { name: label, exact: true });
+  const popup = page.locator('[role="listbox"]:visible');
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  page.setDefaultNavigationTimeout(30000);
+  const choose = async (label, value) => {
+    await select(label).click();
+    await popup.getByRole("option", { name: value, exact: true }).click();
+    await popup.waitFor({ state: "hidden" });
+  };
+  const geometry = async vertical => {
+    const data = await rail.evaluate((el, v) => {
+      const axis = el.querySelector("[data-alignment-axis]").getBoundingClientRect();
+      const samples = [...el.querySelectorAll("[data-axis-sample]:not([inert])")].map(node => node.getBoundingClientRect());
+      const origin = v ? axis.x : axis.y;
+      const gap = parseFloat(getComputedStyle(el).gap) * el.querySelector("svg").getScreenCTM().a;
+      return { count: samples.length,
+        error: Math.max(...samples.map(r => Math.abs((v ? r.x + r.width / 2 : r.y + r.height / 2) - origin))),
+        spacingError: Math.max(...samples.slice(1).map((r, i) => Math.abs((v ? r.top - samples[i].bottom : r.left - samples[i].right) - gap))) };
+    }, vertical);
+    check(data.count >= 3 && data.error < 0.1 && data.spacingError < 0.1, "Alignment " + JSON.stringify(data));
+    return data.count;
+  };
+  const guideTest = async vertical => {
+    const dir = vertical ? "vertical" : "horizontal";
+    const source = main.getByRole("button", { name: "Add " + dir + " guide" });
+    await source.scrollIntoViewIfNeeded();
+    await source.focus(); await page.keyboard.press("Tab"); await page.keyboard.press("Shift+Tab");
+    const edges = await source.evaluate(el => {
+      const s = getComputedStyle(el);
+      return { sides: ["Top","Right","Bottom","Left"].map(side =>
+        [s["border" + side + "Width"], s["border" + side + "Color"], s["border" + side + "Style"]].join(" ")),
+        width: parseFloat(s.borderTopWidth), focus: el.matches(":focus-visible"), inset: parseFloat(s.outlineOffset) };
+    });
+    check(new Set(edges.sides).size === 1 && edges.width >= 0.5 && edges.width <= 1 && edges.focus && edges.inset < 0,
+      "The ruler needs four equal borders and an inset keyboard outline");
+    const axis = await rail.locator("[data-alignment-axis]").boundingBox();
+    const src = await source.boundingBox(), region = await canvas.boundingBox();
+    const start = vertical ? { x: src.x + src.width / 2, y: region.y + 24 } : { x: src.x + src.width / 2, y: src.y + src.height / 2 };
+    const end = vertical ? { x: axis.x + 15, y: start.y } : { x: start.x, y: axis.y + 15 };
+    await page.mouse.move(start.x, start.y); await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 6 }); await page.mouse.up();
+    const handle = main.getByRole("slider", { name: new RegExp("^" + dir + " guide ") }).last();
+    await handle.waitFor();
+    check(Math.abs(Number(await handle.getAttribute("aria-valuenow")) - 15) <= 1, "Guide missed the pointer");
+    const line = main.locator("[data-manual-guide]").last();
+    const pos = await line.boundingBox();
+    check(Math.abs(vertical ? pos.x - end.x : pos.y - end.y) < 1, "Guide was drawn away from the pointer");
+    check(await line.evaluate(el => getComputedStyle(el).stroke !== getComputedStyle(document.querySelector("[data-alignment-axis]")).stroke), "Guide color matches axis");
+    const mirror = main.locator("[data-mirror-handle]").last();
+    const originalValue = Number(await handle.getAttribute("aria-valuenow"));
+    check(Number(await mirror.getAttribute("aria-valuenow")) === -originalValue, "Missing mirror about zero");
+    await mirror.press(vertical ? "ArrowRight" : "ArrowDown");
+    check(Number(await handle.getAttribute("aria-valuenow")) === originalValue - 1, "Mirror did not move its pair");
+    await mirror.press(vertical ? "ArrowLeft" : "ArrowUp");
+    await handle.focus(); await page.keyboard.press(vertical ? "ArrowRight" : "ArrowDown");
+    check(Math.abs(Number(await handle.getAttribute("aria-valuenow")) - 16) <= 1, "Guide keyboard movement failed");
+    await source.focus(); await page.keyboard.press("Enter");
+    check(await main.locator("[data-manual-guide]").count() === 2 && await main.locator("[data-mirror-guide]").count() === 1, "Center guide must be drawn once");
+    await main.getByRole("slider", { name: new RegExp("^" + dir + " guide ") }).last().press("Delete");
+    check(await main.locator("[data-manual-guide]").count() === 1, "Guide removal failed");
+  };
+  const zoomTest = async vertical => {
+    const sample = rail.locator('[data-axis-sample="Button"]');
+    const original = await sample.boundingBox();
+    const viewport = await canvas.boundingBox();
+    const center = box => vertical ? box.x + box.width / 2 : box.y + box.height / 2;
+    const line = main.locator("[data-manual-guide]").last();
+    const handle = main.locator("[data-guide-handle]").last();
+    const chooseZoom = value => choose("Zoom", value + "%");
+    const count = await geometry(vertical);
+    const offset = Number(await handle.getAttribute("aria-valuenow"));
+    for (const percent of [150, 200, 300, 400]) {
+      await chooseZoom(percent);
+      const scale = percent / 100;
+      const pattern = rail.locator("pattern");
+      if (await pattern.count()) {
+        const pitch = await pattern.evaluate(el => ({
+          step: el.width.baseVal.value,
+          screen: el.ownerSVGElement.getScreenCTM().a * el.width.baseVal.value,
+        }));
+        check(Math.abs(pitch.screen - pitch.step * scale) < 0.01, "Grid pitch missed canvas zoom");
+      }
+      const box = await sample.boundingBox();
+      check(Math.abs((await canvas.boundingBox()).height - viewport.height) < 1, "Zoom resized the viewport");
+      check(Math.abs(box.width - original.width * scale) < 0.1 && Math.abs(box.height - original.height * scale) < 0.1, "Sample magnification");
+      check(await geometry(vertical) === count, "Zoom changed the aligned sample count");
+      const axis = await rail.locator("[data-alignment-axis]").boundingBox();
+      const manual = await line.boundingBox();
+      check(Math.abs(center(manual) - center(axis) - offset * scale) < 0.5,
+        `Guide at ${center(manual)}, axis at ${center(axis)}, offset ${offset} at ${percent}%`);
+      const reflected = await main.locator("[data-mirror-guide]").last().boundingBox();
+      check(Math.abs(center(manual) + center(reflected) - 2 * center(axis)) < 0.5, "Pair lost its symmetry at zoom");
+      if (vertical) {
+        const port = await canvas.boundingBox();
+        check(axis.x >= port.x && axis.x <= port.x + port.width, "Zoom moved the vertical axis off screen");
+      }
+    }
+    await handle.press(vertical ? "ArrowRight" : "ArrowDown");
+    check(Number(await handle.getAttribute("aria-valuenow")) === offset + 1, "Zoom changed guide step");
+    await chooseZoom(100);
+    check(Math.abs((await sample.boundingBox()).height - original.height) < 0.1, "Zoom reset");
+  };
+  const menus = async (width) => {
+    // Exercise every visible Select on the canvas and in the lab controls.
+    const triggers = main.locator('button[role=combobox]:visible').filter({ visible: true });
+    for (const trigger of await triggers.all()) {
+      const id = await trigger.getAttribute("aria-label") || await trigger.evaluate(el => el.labels[0].textContent);
+      const key = id.toLowerCase().replaceAll(" ", "-");
+      await trigger.click();
+      const items = popup.getByRole("option");
+      check(await items.count() > 0 && await trigger.getAttribute("aria-expanded") === "true", id + " did not open");
+      const box = await popup.boundingBox(), viewport = page.viewportSize();
+      check(box.x >= -1 && box.y >= -1 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1, id + " menu clipped");
+      await page.screenshot({path: "alignment-" + width + "-" + key + "-pointer.png"});
+      // Re-select the current option so every following trigger remains in this size band.
+      await items.locator('xpath=self::*[@aria-selected="true" or @data-state="checked"]').first().click();
+      await popup.waitFor({state:"hidden"});
+      await trigger.focus(); await page.keyboard.press("Space");
+      await popup.waitFor(); await page.keyboard.press("End"); await page.keyboard.press("Home");
+      await page.screenshot({path: "alignment-" + width + "-" + key + "-keyboard.png"});
+      await page.keyboard.press("Escape"); await popup.waitFor({state:"hidden"});
+      check(await trigger.evaluate(el => document.activeElement === el), id + " lost focus");
+    }
+    const sort = main.getByRole("button", { name: "Sort order" });
+    await sort.click(); await page.getByRole("menuitem", {name:"Oldest"}).click();
+    check(await sort.textContent() === "Oldest", "Dropdown selection failed");
+    await sort.focus(); await page.keyboard.press("ArrowDown"); await page.getByRole("menuitem", {name:"Newest"}).waitFor();
+    await page.keyboard.press("Escape");
+  };
+  for (const [width, height] of [[1539, 1590], [390, 844]]) {
+    await page.setViewportSize({width, height}); await page.goto(url, {waitUntil:"domcontentloaded"});
+    await rail.waitFor(); await page.waitForFunction(() => document.querySelector('[data-axis-sample][inert]'));
+    await geometry(false);
+    const windowBox = await canvas.boundingBox();
+    check(windowBox.height >= (height - windowBox.y) * 0.8, "Canvas left unused space below the controls");
+    check(await rail.locator("pattern").getAttribute("width") === "4", "Default grid");
+    check(await canvas.evaluate(el => el.scrollWidth > el.clientWidth), "No horizontal overflow");
+    check(await main.locator("[data-ruler-axis]").count() === 2, "Expected a top and left ruler");
+    const zero = main.locator('[data-ruler-axis="y"] [data-ruler-value="0"]');
+    check(await zero.count() === 1, "Missing center zero on cross-axis");
+    const opacity = main.getByRole("slider", {name:"Grid opacity"});
+    const gridFill = rail.locator("svg > rect[fill-opacity]");
+    const gridWidth = () => rail.locator("pattern path").evaluate(el => getComputedStyle(el).strokeWidth);
+    const initialWidth = await gridWidth();
+    for (const [key, expected] of [["Home", 0], ["ArrowRight", 1], ["End", 100], ["ArrowLeft", 99]]) {
+      await opacity.press(key);
+      check(Number(await opacity.getAttribute("aria-valuenow")) === expected &&
+        Number(await gridFill.getAttribute("fill-opacity")) === expected / 100, "Grid opacity missed slider value");
+      check(await gridWidth() === initialWidth, "Grid opacity changed line width");
+    }
+    await menus(width);
+    await choose("Grid", "8 px");
+    check(await rail.locator("pattern").getAttribute("width") === "8", "Grid pitch");
+    const bg = await canvas.evaluate(el => getComputedStyle(el).backgroundColor);
+    await choose("Background", "Inverse");
+    check(await canvas.evaluate(el => getComputedStyle(el).backgroundColor) !== bg, "Background did not change");
+    await choose("Height range", "Exact height");
+    check(await rail.locator("[data-axis-sample]:not([inert])").evaluateAll(xs => new Set(xs.map(x => x.getBoundingClientRect().height)).size === 1), "Exact range");
+    await choose("Height range", "± 8 px");
+    for (const size of ["Medium", "X-small", "2X-small", "Small"]) {
+      await choose("Size",size); await geometry(false);
+    }
+    await guideTest(false); await zoomTest(false);
+    await choose("Grid", "Off");
+    check(!await rail.locator("pattern").count() && await main.locator("[data-manual-guide]").count() === 1, "Grid affected guides");
+    await main.locator('[aria-label="Vertical"]').click(); await geometry(true);
+    check(!await main.locator("[data-manual-guide]").count(), "Horizontal guides leaked into vertical");
+    await guideTest(true); await zoomTest(true);
+    await main.getByRole("button",{name:"Clear guides"}).click();
+    await main.locator('[aria-label="Horizontal"]').click();
+    check(await main.locator("[data-manual-guide]").count() === 1, "Horizontal guide was lost");
+    await main.getByRole("button",{name:"Clear guides"}).click();
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Document overflow");
+    await choose("Background","Canvas"); await choose("Grid","4 px");
+    check(await opacity.getAttribute("aria-valuenow") === "99", "Grid opacity was lost when re-enabling the grid");
+    check(!await main.locator("select:visible, input[list]:visible").count(), "Native menu visible");
+  }
+  // A touch on an SVG handle must continue dragging even when the finger pans.
+  const touch = await page.context().browser().newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    await touch.goto(url, {waitUntil:"domcontentloaded"});
+    const source = touch.getByRole("button", {name:"Add horizontal guide"});
+    const handle = touch.locator("[data-guide-handle]");
+    const center = async locator => {
+      const rect = await locator.boundingBox();
+      return {x: rect.x + rect.width / 2, y: rect.y + rect.height / 2};
+    };
+    const cdp = await touch.context().newCDPSession(touch);
+    const drag = async (from, to) => {
+      for (const [type, point] of [["touchStart", from], ["touchMove", to], ["touchEnd", null]]) {
+        await cdp.send("Input.dispatchTouchEvent", {type, touchPoints:point ? [{...point, id:1}] : []});
+      }
+    };
+    await source.waitFor();
+    await touch.getByRole("combobox", {name:"Zoom",exact:true}).click();
+    await touch.getByRole("option", {name:"200%",exact:true}).click();
+    const ruler = await center(source), origin = await center(touch.getByRole("region", {name:"Aligned controls"}));
+    await drag(ruler, {x:origin.x, y:origin.y - 16});
+    await handle.waitFor();
+    await drag(await center(handle), {x:origin.x, y:origin.y + 16});
+    check(Math.abs(Number(await handle.getAttribute("aria-valuenow")) - 8) <= 1, "Touch handle drag lost logical coordinates at 200%");
+    await drag(await center(handle), ruler);
+    await handle.waitFor({state:"detached"});
+  } finally { await touch.close(); }
+  check(!errors.length, errors.join("\n"));
+  return "Desktop and narrow axis geometry, available canvas height, zoom, size bands, backgrounds, grids, menus and manual guides verified";
+}

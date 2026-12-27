@@ -12,40 +12,94 @@ import { useFormReset } from "./form";
 import { Delete } from "lucide-react";
 
 type State<T> = { value?: T; defaultValue?: T; onValueChange?: (value: T) => void };
-type WheelItem = { label: string; value: string };
+type WheelItem = { label: string; value: string; disabled?: boolean };
 type WheelProps = State<string> & { label: string; items: readonly WheelItem[]; disabled?: boolean; loop?: boolean };
+
 function WheelPicker({ label, items, disabled = false, value, defaultValue, loop = false, onValueChange }: WheelProps) {
   const defaults = useComponentClass("Wheel picker");
-  const [selected, choose] = useControlState(value, defaultValue ?? items[0]?.value ?? "", onValueChange);
-  const cursor = Math.max(
-    0,
-    items.findIndex((v) => v.value === selected),
-  );
+  const first = items.findIndex((item) => !item.disabled);
+  const [selected, choose] = useControlState(value, defaultValue ?? items[first]?.value ?? "", onValueChange);
+  const match = items.findIndex((item) => item.value === selected && !item.disabled);
+  const cursor = match < 0 ? first : match;
   const count = items.length;
-  const start = React.useRef<{ y: number; index: number; moved: boolean }>(null);
+  const off = disabled || cursor < 0;
   const host = React.useRef<HTMLDivElement>(null);
-  const off = disabled || !count;
-  const at = React.useCallback(
-    (i: number) => (loop && count ? ((i % count) + count) % count : Math.max(0, Math.min(count - 1, i))),
-    [count, loop],
-  );
-  const go = React.useCallback(
-    (i: number) => {
-      const next = items[at(i)];
-      if (!off && next && next.value !== selected) choose(next.value);
-    },
-    [items, off, selected, choose, at],
-  );
+  const track = React.useRef<HTMLDivElement>(null);
+  const gesture = React.useRef<{ id: number; y: number; step: number; origin: number; moved: boolean } | null>(null);
+  const [drag, preview] = React.useState<number | null>(null);
+  const [moving, move] = React.useState(false);
+  const position = drag ?? cursor;
+  const center = Math.round(position);
+  const previous = React.useRef(center);
+  const destination = React.useRef<number | null>(null);
+  const wrap = React.useCallback((i: number) => loop && count ? ((i % count) + count) % count : i, [loop, count]);
+  const itemAt = (i: number) => items[wrap(i)];
+  function commit(index: number) {
+    const next = itemAt(index);
+    if (off || !next || next.disabled) return;
+    destination.current = index;
+    move(true);
+    if (next.value !== selected) choose(next.value);
+  }
+  function step(index: number, sign: number) {
+    if (off || gesture.current) return;
+    if (!loop) index = Math.max(0, Math.min(index, count - 1));
+    for (let n = 0; n < count; n++, index += sign) {
+      const item = itemAt(index);
+      if (!item || wrap(index) === cursor) return;
+      if (!item.disabled) return commit(index);
+    }
+  }
+  // Only the middle page is at rest. Neighbouring rows give the finger room
+  // to move without mounting a long date list or committing intermediate dates.
+  React.useLayoutEffect(() => {
+    const el = track.current!;
+    const middle = el.children[1] as HTMLElement;
+    const align = () => { el.scrollTop = middle.offsetTop; };
+    align();
+    const resize = new ResizeObserver(align);
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, []);
+  React.useLayoutEffect(() => {
+    const el = track.current!;
+    const home = (el.children[1] as HTMLElement).offsetTop;
+    const requested = destination.current;
+    destination.current = null;
+    const delta = (requested !== null && wrap(requested) === center ? requested : center) - previous.current;
+    previous.current = center;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (drag !== null) {
+      el.scrollTop = home + (reduce ? 0 : (drag - center) * home / 3);
+      return;
+    }
+    if (delta && moving && !reduce) el.scrollTop = home - Math.sign(delta) * home / 3;
+    const smooth = moving && !reduce && el.scrollTop !== home;
+    el.scrollTo({ top: home, behavior: smooth ? "smooth" : "instant" });
+    if (moving && !smooth) {
+      const frame = requestAnimationFrame(() => move(false));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [center, drag, moving, wrap]);
+  const handleWheel = React.useEffectEvent((e: WheelEvent) => {
+    if (off || document.activeElement !== host.current || !e.deltaY || e.ctrlKey || gesture.current) return;
+    e.preventDefault();
+    const sign = Math.sign(e.deltaY);
+    step(cursor + sign, sign);
+  });
   React.useEffect(() => {
     const el = host.current!;
-    const onWheel = (e: WheelEvent) => {
-      if (off || document.activeElement !== el || !e.deltaY) return;
-      e.preventDefault();
-      go(cursor + Math.sign(e.deltaY));
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [cursor, go, off]);
+    const wheel = (e: WheelEvent) => handleWheel(e);
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+  function cancel() {
+    gesture.current = null;
+    preview(null);
+    move(false);
+  }
+  const rows = [-1, 0, 1];
+  const row = "grid min-w-0 place-items-center rounded-md p-(--ds-space-1) tabular-nums wrap-anywhere";
   return (
     <div data-slot="wheel-picker" className="grid min-w-0 flex-1 content-start gap-(--ds-space-1) text-center">
       <Typography variant="caption">{label}</Typography>
@@ -57,66 +111,106 @@ function WheelPicker({ label, items, disabled = false, value, defaultValue, loop
         tabIndex={off ? -1 : 0}
         aria-valuemin={1}
         aria-valuemax={count || 1}
-        aria-valuenow={cursor + 1}
+        aria-valuenow={Math.max(cursor, 0) + 1}
         aria-valuetext={items[cursor]?.label ?? "Empty"}
         className={cn(
-          "grid min-w-0 touch-none grid-cols-1 grid-rows-3 gap-(--ds-space-1) rounded-lg text-ui-sm text-fg-muted select-none",
+          "relative grid min-w-0 touch-none grid-cols-1 grid-rows-3 gap-(--ds-space-1) rounded-lg text-ui-sm text-fg-muted select-none",
           off ? "cursor-default opacity-60" : "cursor-grab active:cursor-grabbing",
           focus,
           defaults,
         )}
         onPointerDown={(e) => {
-          if (off || e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          e.currentTarget.focus();
-          start.current = { y: e.clientY, index: cursor, moved: false };
+          if (off || !e.isPrimary || e.button !== 0) return;
+          const el = e.currentTarget;
+          el.focus({ preventScroll: true });
+          el.setPointerCapture(e.pointerId);
+          const height = el.children[1].getBoundingClientRect().top - el.children[0].getBoundingClientRect().top;
+          gesture.current = { id: e.pointerId, y: e.clientY, step: height, origin: cursor, moved: false };
         }}
         onPointerMove={(e) => {
-          const from = start.current;
-          if (!from || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          const delta = Math.round(((from.y - e.clientY) * 3) / e.currentTarget.clientHeight);
-          if (delta || from.moved) {
-            from.moved = true;
-            go(from.index + delta);
+          const from = gesture.current;
+          if (!from || from.id !== e.pointerId || off) return;
+          const distance = (from.y - e.clientY) / from.step;
+          if (!from.moved && Math.abs(distance) < 0.1) return;
+          from.moved = true;
+          const target = from.origin + distance;
+          preview(loop ? target : Math.max(0, Math.min(count - 1, target)));
+        }}
+        onPointerCancel={cancel}
+        onLostPointerCapture={() => { if (gesture.current) cancel(); }}
+        onPointerUp={(e) => {
+          const from = gesture.current;
+          if (!from || from.id !== e.pointerId) return;
+          gesture.current = null;
+          preview(null);
+          if (off || from.origin !== cursor) return;
+          if (!from.moved) {
+            const rect = e.currentTarget.children[1].getBoundingClientRect();
+            const sign = e.clientY < rect.top ? -1 : e.clientY > rect.bottom ? 1 : 0;
+            if (sign) step(cursor + sign, sign);
+            return;
+          }
+          const target = from.origin + (from.y - e.clientY) / from.step;
+          const bounded = loop ? target : Math.max(0, Math.min(count - 1, target));
+          // Search outwards from the finger, breaking ties in the drag direction.
+          const forward = target > from.origin;
+          const lower = forward ? Math.floor(bounded) : Math.ceil(bounded) - 1;
+          const fraction = bounded - lower;
+          const preferHigher = fraction > 0.5 || (fraction === 0.5 && forward);
+          for (let n = 0; n < count; n++) {
+            const left = lower - n, right = lower + 1 + n;
+            for (const index of preferHigher ? [right, left] : [left, right]) {
+              const item = itemAt(index);
+              if (item && !item.disabled) return commit(index);
+            }
           }
         }}
-        onPointerCancel={() => {
-          start.current = null;
-        }}
-        onPointerUp={(e) => {
-          const from = start.current;
-          start.current = null;
-          if (!from || from.moved) return;
-          const box = e.currentTarget.getBoundingClientRect();
-          go(cursor + Math.max(-1, Math.min(1, Math.floor(((e.clientY - box.top) * 3) / box.height) - 1)));
-        }}
         onKeyDown={(e) => {
-          const indices: Record<string, number> = {
-            Home: 0,
-            End: count - 1,
-            ArrowDown: cursor + 1,
-            ArrowUp: cursor - 1,
-            PageDown: cursor + 5,
-            PageUp: cursor - 5,
+          if (e.key === "Escape" && gesture.current) {
+            e.preventDefault();
+            cancel();
+            return;
+          }
+          const indices: Record<string, [number, number]> = {
+            Home: [0, 1], End: [count - 1, -1],
+            ArrowDown: [cursor + 1, 1], ArrowUp: [cursor - 1, -1],
+            PageDown: [cursor + 5, 1], PageUp: [cursor - 5, -1],
           };
           if (Object.hasOwn(indices, e.key)) {
             e.preventDefault();
-            go(indices[e.key]);
+            step(...indices[e.key]);
           }
         }}
       >
-        {[-1, 0, 1].map((offset) => (
-          <div
-            key={offset}
-            aria-hidden
-            className={cn(
-              "grid min-w-0 place-items-center rounded-md p-(--ds-space-1) tabular-nums wrap-anywhere",
-              offset === 0 && "bg-selected text-fg",
-            )}
-          >
-            {(loop ? items[at(cursor + offset)] : items[cursor + offset])?.label ?? (offset === 0 ? "—" : "")}
+        {rows.map((offset) => (
+          <div key={offset} aria-hidden className={cn(row, !offset && "bg-selected")}>
+            <span className="invisible">{itemAt(center + offset)?.label ?? "—"}</span>
           </div>
         ))}
+        <div
+          ref={track}
+          aria-hidden
+          data-slot="wheel-track"
+          className="pointer-events-none absolute inset-0 flex flex-col gap-[inherit] overflow-hidden mask-t-from-80% mask-b-from-80%"
+          onScrollEnd={() => { if (!gesture.current) move(false); }}
+        >
+          {rows.map((page) => (
+            <div key={page} className="grid h-full min-w-0 shrink-0 grid-cols-1 grid-rows-3 gap-[inherit]">
+              {rows.map((offset) => {
+                const distance = page * 3 + offset;
+                const item = itemAt(center + distance);
+                return (
+                  <div key={offset} className={cn(row,
+                    "motion-safe:transition-colors motion-safe:duration-(--ds-duration-normal) motion-safe:ease-tactile",
+                    !distance && "text-fg", item?.disabled && "text-fg-disabled line-through",
+                  )}>
+                    {(!page || moving || drag !== null) && (item?.label ?? (!distance ? "—" : ""))}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

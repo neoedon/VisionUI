@@ -74,7 +74,7 @@ export function WorkspaceSection({view,children}:React.PropsWithChildren<{view:V
   return <main aria-label={view.native?"Native preview":"Web preview"} data-platform={view.native?"native":"web"}
     className={cn("group/stage flex min-h-0 min-w-0 flex-1 flex-col lg:row-span-2 lg:grid lg:grid-cols-1 lg:grid-rows-subgrid",
       view.full && "fixed inset-0 z-40 block! bg-canvas",!view.full && "px-(--ds-space-3) pb-(--ds-space-3)")}>
-    {!view.full && <SectionHeader title={view.item} view={view} workspace />}
+    {!view.full && <SectionHeader title={view.item} view={view.tab === "Pages" || view.tab === "Patterns" ? view : undefined} workspace />}
     <div key={view.item} data-preview-scroll="" className="@container/viewport min-h-0 w-full min-w-0 flex-1 h-full">
       <div className={cn("mx-auto h-full min-h-0 w-full min-w-0",
       view.native && "@lg/viewport:w-4/5 @xl/viewport:w-2/3 @2xl/viewport:w-3/5 @3xl/viewport:w-1/2 @5xl/viewport:w-2/5 @7xl/viewport:w-1/3")}>

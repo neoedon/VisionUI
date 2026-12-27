@@ -174,11 +174,11 @@ export const messagingDocs = {
   "Emoji picker": {
     source: "composer",
     parts: ["EmojiPicker"],
-    description: "Choose an emoji by name or symbol.",
-    anatomy: "The shared Dropdown provides a keyboard accessible menu of common reactions.",
+    description: "Click the smile to open the picker, or hold and slide to an emoji. Release outside to cancel.",
+    anatomy: "Use the arrow keys to explore the grid, Enter to choose and Escape to close. Custom categories use Dropdown, and inline groups use Menu.",
     code: "<EmojiPicker onSelect={console.log}/>",
     customize: "Insert the returned character at the desired position.",
-    foundations: ["Spacing", "Radius", "Typography"],
+    foundations: ["Spacing", "Radius", "Typography", "Motion"],
     related: ["Dropdown", "Emoji reaction button"],
     api: [
       ["inline", "boolean", "false"],
@@ -191,11 +191,11 @@ export const messagingDocs = {
   "Emoji reaction button": {
     source: "composer",
     parts: ["EmojiReactionButton"],
-    description: "Add or remove a personal reaction.",
-    anatomy: "A ToggleButton combines the symbol and count.",
-    code: '<EmojiReactionButton emoji="👍" count={3}/>',
-    customize: "The base count excludes the current user.",
-    foundations: ["Spacing", "Radius", "Typography"],
+    description: "Click to toggle your reaction. Hold and slide, or press the down arrow to choose a different reaction.",
+    anatomy: "The selected reaction and its count update together. Releasing outside the menu leaves both unchanged.",
+    code: '<EmojiReactionButton emoji={emoji} count={emoji === "👍" ? 3 : 0} onEmojiChange={setEmoji} />',
+    customize: "Pass onEmojiChange to enable the picker. Supply the base count for the selected emoji, excluding the current user.",
+    foundations: ["Spacing", "Radius", "Typography", "Motion"],
     related: ["Toggle button", "Emoji picker"],
     api: [
       ["emoji", "string", "—"],
@@ -203,6 +203,8 @@ export const messagingDocs = {
       ["pressed", "boolean", "—"],
       ["defaultPressed", "boolean", "—"],
       ["onPressedChange", "(value) => void", "—"],
+      ["onEmojiChange", "(emoji) => void", "—"],
+      ["disabled / readOnly", "boolean", "—"],
     ],
   },
   "Chat attachment": {
