@@ -121,7 +121,12 @@ export function RevenueCard() {
   return (
     <Widget
       title="Revenue"
-      description={data.total}
+      description={
+        <Surface flow="row">
+          <Typography as="span" variant="value">{data.total}</Typography>
+          <Badge status={data.up ? "success" : "danger"} size="small">{data.delta}</Badge>
+        </Surface>
+      }
       action={
         <Tabs value={range} onValueChange={(v) => setRange(v as RevenueRange)}>
           <SegmentedList>
@@ -132,9 +137,6 @@ export function RevenueCard() {
         </Tabs>
       }
     >
-      <Badge status={data.up ? "success" : "danger"} size="small">
-        {data.delta}
-      </Badge>
       <BarChart label="Revenue by period" data={data.bars} format={formatThousands} max={data.max} />
     </Widget>
   );

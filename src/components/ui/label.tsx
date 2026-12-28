@@ -38,7 +38,7 @@ function FieldMessage({ className, hasError, ...props }: React.ComponentProps<"p
       data-slot="field-message"
       className={cn(
         "flex items-center gap-(--ds-space-2) text-body-xs text-fg-muted [&_svg]:size-4 [&_svg]:shrink-0",
-        hasError && "text-danger",
+        hasError && "text-danger-fg",
         className,
         defaults,
       )}

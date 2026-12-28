@@ -4,25 +4,66 @@ import * as React from "react";
 import installed from "@/lib/visionui-components.json";
 import { layerTokens, readComponentFile, resolveComponentClasses, type ComponentSettings, type LayerName } from "@/lib/component-options";
 
-// Installed components use the exported snapshot. The studio supplies the
-// active theme once for the whole workspace, including nested controls and portals.
-const initial = readComponentFile(installed) ?? {};
-const Classes = React.createContext(resolveComponentClasses(initial));
-const Settings = React.createContext<ComponentSettings>(initial);
-const Variables = React.createContext<Record<string, string> | undefined>(undefined);
+// Secondary actions and selector triggers share their surface. Keep the
+// selector's own focus, invalid, open and disabled rules on top.
+export const secondarySurfaces: Partial<Record<string, string>> = {
+  "astryx:neutral": "bg-control text-fg shadow-button hover:bg-control-hover",
+  "astryx:stone": "bg-transparent text-fg shadow-none ring-(length:--ds-stroke) ring-inset ring-line-strong hover:bg-hover",
+  "astryx:gothic": "bg-control text-fg shadow-none ring-transparent hover:bg-control-hover",
+  "astryx:matcha": "bg-primary-subtle-strong text-fg shadow-none ring-transparent hover:bg-hover",
+  "astryx:y2k": "bg-subtle text-fg shadow-none ring-(length:--ds-stroke) ring-inset ring-line-strong hover:bg-control-hover",
+  "astryx:butter": "bg-control text-fg shadow-primary ring-transparent hover:bg-control-hover",
+};
 
-export function ComponentDefaults({ settings, variables, children }: React.PropsWithChildren<{
+// Read the shipped preset on the very first render, including SSR and portals.
+// Accept original settings files without a preset. Never infer one from colors or names.
+function installation(file: unknown) {
+  if (file && typeof file === "object" && "preset" in file) {
+    if (!("version" in file) || file.version !== 1 || typeof file.preset !== "string" ||
+        !Object.hasOwn(secondarySurfaces, file.preset) || !("componentSettings" in file) ||
+        !("buttonShape" in file) || (file.buttonShape !== "pill" && file.buttonShape !== "match")) {
+      throw Error("Invalid VisionUI component preset");
+    }
+    const settings = readComponentFile(file.componentSettings);
+    if (!settings) throw Error("Invalid VisionUI component settings");
+    return { settings, preset: file.preset, pill: file.buttonShape === "pill" };
+  }
+  return { settings: readComponentFile(file) ?? {}, preset: undefined, pill: false };
+}
+
+const initial = installation(installed);
+const Classes = React.createContext(resolveComponentClasses(initial.settings));
+const Settings = React.createContext<ComponentSettings>(initial.settings);
+const Variables = React.createContext<Record<string, string> | undefined>(undefined);
+const Preset = React.createContext<string | undefined>(initial.preset);
+const Pill = React.createContext(initial.pill);
+
+export function ComponentDefaults({ settings, variables, preset, pill = false, children }: React.PropsWithChildren<{
   settings: ComponentSettings;
   variables?: Record<string, string>;
+  preset?: string;
+  pill?: boolean;
 }>) {
   const classes = React.useMemo(() => resolveComponentClasses(settings), [settings]);
   return (
     <Settings.Provider value={settings}>
       <Variables.Provider value={variables}>
-        <Classes.Provider value={classes}>{children}</Classes.Provider>
+        <Preset.Provider value={preset}>
+          <Pill.Provider value={pill}>
+            <Classes.Provider value={classes}>{children}</Classes.Provider>
+          </Pill.Provider>
+        </Preset.Provider>
       </Variables.Provider>
     </Settings.Provider>
   );
+}
+
+export function useComponentPreset() {
+  return React.useContext(Preset) ?? "";
+}
+
+export function usePillButtons() {
+  return React.useContext(Pill);
 }
 
 export function useComponentClass(part: keyof React.ContextType<typeof Classes>) {

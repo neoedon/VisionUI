@@ -1,0 +1,10 @@
+{
+  "kind": "pattern",
+  "children": [
+    {"component":"Surface","children":[
+      {"component":"Button","text":"Download standalone ZIP","props":{"size":"small"}},
+      {"component":"Typography","text":"Includes the selected theme, component styles and a working Next.js example."},
+      {"component":"Typography"}
+    ]}
+  ]
+}

@@ -20,7 +20,7 @@ function Swatch({ name, value, className }: { name: string; value: string; class
   const { copied, copy } = useCopy(1000);
   return (
     <Button type="button" variant="neutral" mode="ghost" layout="stack" size="small" onClick={() => copy(name)} className={className} tooltip={`Copy ${name}`}>
-      <ColorSwatch className="h-14 rounded-[inherit]" value={value} />
+      <ColorSwatch className="h-14 rounded-concentric-1" value={value} />
       <span className="truncate">{copied ? "Copied" : name}</span>
       <span className="truncate text-fg-muted">{value.startsWith("#") ? value : "alpha"}</span>
     </Button>

@@ -116,6 +116,7 @@ function DropZone({
         variant="neutral"
         mode={compact ? "ghost" : "outline"}
         iconOnly={compact}
+        className={compact ? undefined : "min-w-0 max-w-full whitespace-normal wrap-anywhere"}
         disabled={disabled}
         aria-label={label}
         tooltip={compact ? label : undefined}

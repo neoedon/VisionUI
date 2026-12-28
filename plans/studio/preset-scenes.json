@@ -1,0 +1,10 @@
+{
+  "kind": "pattern",
+  "children": [
+    {"component":"ToggleButtonGroup","children":[
+      {"component":"ToggleButton","text":"Report"},{"component":"ToggleButton","text":"Sign in"},
+      {"component":"ToggleButton","text":"Prompts"},{"component":"ToggleButton","text":"Course"}
+    ]},
+    {"component":"Typography"},{"component":"Button","text":"Open template","props":{"variant":"neutral","mode":"outline","size":"small"}}
+  ]
+}

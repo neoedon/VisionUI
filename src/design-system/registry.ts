@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { componentFile, type ComponentSettings } from "@/lib/component-options";
+import { installedComponents } from "./component-install";
+import { type ComponentSettings } from "@/lib/component-options";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type ThemeConfig, fontStylesheets } from "./config";
@@ -56,7 +57,7 @@ function parseCss(source: string): CssTree {
   return parseBlock();
 }
 
-export function registryItem(config: ThemeConfig, files: { path: string; type: string; content: string }[], components: ComponentSettings = {}) {
+export function registryItem(config: ThemeConfig, files: { path: string; type: string; content: string }[], components: ComponentSettings = {}, preset?: string) {
   // shadcn projects already declare the dark variant.
   const { "@theme inline": themeBlock, ...rules } = parseCss(tailwindTheme.replace(/@custom-variant[^;]*;/, ""));
   // Wildcard resets are dropped: an existing project keeps its Tailwind palette and only gains tokens.
@@ -80,11 +81,11 @@ export function registryItem(config: ThemeConfig, files: { path: string; type: s
       ...themeVariables(config),
     },
     css: rules,
-    docs: `VisionUI is installed. Add these font links to your document head:\n\n${fontLinks}\n`,
+    docs: `VisionUI is installed. Use the ${config.mode} mode on the document root. Add these font links to your document head:\n\n${fontLinks}\n`,
     files: [...files, {
       path: "lib/visionui-components.json",
       type: "registry:lib",
-      content: JSON.stringify(componentFile(components), null, 2),
+      content: JSON.stringify(installedComponents(config, components, preset), null, 2),
     }],
   };
 }

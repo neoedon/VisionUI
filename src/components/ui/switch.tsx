@@ -3,16 +3,18 @@
 import * as React from "react";
 import { Switch as SwitchPrimitive } from "radix-ui";
 import { clippedBorder, cn, focus } from "@/lib/utils";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useComponentPreset } from "./component-defaults";
 
 function Switch({ className, size = "default", ...props }: React.ComponentProps<typeof SwitchPrimitive.Root> & { size?: "default" | "sm" }) {
   const defaults = useComponentClass("Switch");
+  const square = useComponentPreset() === "astryx:y2k";
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
       data-size={size}
       className={cn(
         "group/switch peer inline-flex h-6 w-10 shrink-0 items-stretch rounded-full bg-track p-1",
+        square && "rounded-parent-sm",
         clippedBorder, "border-none forced-colors:border-solid forced-colors:border-line",
         "motion-safe:enabled:transition-colors motion-safe:enabled:duration-(--ds-duration-normal) ease-out",
         focus,
@@ -42,6 +44,7 @@ function Switch({ className, size = "default", ...props }: React.ComponentProps<
         data-slot="switch-thumb"
         className={cn(
           "pointer-events-none block flex-1 rounded-full bg-white shadow-sm dark:shadow-xs",
+          square && "rounded-concentric-1",
           clippedBorder, "border-none forced-colors:border-solid forced-colors:border-line",
           "group-disabled/switch:bg-track group-disabled/switch:shadow-none",
         )}

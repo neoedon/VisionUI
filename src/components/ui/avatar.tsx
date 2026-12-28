@@ -66,7 +66,7 @@ function AvatarFallback({ className, ...props }: React.ComponentProps<typeof Ava
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
-      className={cn("flex size-full min-h-min min-w-max items-center justify-center p-(--ds-space-1) whitespace-nowrap [font-family:inherit]", className)}
+      className={cn("flex size-full min-h-min min-w-max items-center justify-center p-(--ds-space-2) whitespace-nowrap [font-family:inherit]", className)}
       {...props}
     />
   );
@@ -97,7 +97,7 @@ function AvatarGroupCount({ className, ...props }: React.ComponentProps<"div">) 
   return (
     <div
       data-slot="avatar-group-count"
-      className={cn("relative flex size-8 min-h-min min-w-max shrink-0 items-center justify-center rounded-full bg-muted p-(--ds-space-1) text-ui-sm text-fg-muted ring-2 ring-line-inverse [&>svg]:size-4", className, defaults)}
+      className={cn("relative flex size-8 min-h-min min-w-max shrink-0 items-center justify-center rounded-full bg-muted p-(--ds-space-2) text-ui-sm text-fg-muted ring-2 ring-line-inverse [&>svg]:size-4", className, defaults)}
       {...props}
     />
   );

@@ -1,0 +1,11 @@
+{
+  "kind": "component",
+  "tokens": { "borderRadius": "--ds-radius-lg", "padding": "--ds-space-2" },
+  "children": [
+    { "component": "ItemCard", "children": [{ "component": "Button" }] },
+    { "component": "ListBox", "children": [{ "component": "Description" }] },
+    { "component": "ListView" },
+    { "component": "AvatarGroup", "children": [{ "component": "Avatar", "children": [{ "component": "AvatarFallback" }] }] },
+    { "component": "Badge" }
+  ]
+}

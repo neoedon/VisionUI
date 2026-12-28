@@ -1,0 +1,171 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg",
+    "fontSize": "--ds-text-body-sm",
+    "gap": "--ds-space-3",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    {
+      "component": "SearchField",
+      "text": "Search templates"
+    },
+    {
+      "component": "Kbd",
+      "text": "/"
+    },
+    {
+      "component": "ToggleButtonGroup",
+      "children": [
+        {
+          "component": "ToggleButton",
+          "text": "All"
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Templates"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "Stepper"
+                    },
+                    {
+                      "component": "Input"
+                    },
+                    {
+                      "component": "Avatar"
+                    },
+                    {
+                      "component": "AvatarFallback"
+                    },
+                    {
+                      "component": "Progress"
+                    },
+                    {
+                      "component": "ChatMessage"
+                    },
+                    {
+                      "component": "TrendChip"
+                    },
+                    {
+                      "component": "NumberValue"
+                    },
+                    {
+                      "component": "Switch"
+                    },
+                    {
+                      "component": "Separator"
+                    },
+                    {
+                      "component": "Label"
+                    },
+                    {
+                      "component": "Meter"
+                    },
+                    {
+                      "component": "ButtonGroup"
+                    }
+                  ]
+                },
+                {
+                  "component": "Badge"
+                },
+                {
+                  "component": "Typography"
+                },
+                {
+                  "component": "Link"
+                },
+                {
+                  "component": "Button",
+                  "text": "Preview",
+                  "props": {
+                    "variant": "neutral",
+                    "mode": "outline",
+                    "size": "small"
+                  }
+                },
+                {
+                  "component": "CopyButton"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "EmptyState"
+    },
+    {
+      "component": "Dialog",
+      "children": [
+        {
+          "component": "DialogTrigger",
+          "children": [
+            {
+              "component": "Button",
+              "text": "Reuse"
+            }
+          ]
+        },
+        {
+          "component": "DialogContent",
+          "children": [
+            {
+              "component": "DialogHeader"
+            },
+            {
+              "component": "DialogBody",
+              "children": [
+                {
+                  "component": "Typography",
+                  "text": "Components in this plan"
+                },
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "DialogClose",
+                      "children": [
+                        {
+                          "component": "Link",
+                          "text": "Component guide"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "CopyButton"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,296 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg",
+    "fontSize": "--ds-text-body-sm",
+    "gap": "--ds-space-3",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Label",
+          "text": "Theme preset"
+        },
+        {
+          "component": "Select",
+          "children": [
+            {
+              "component": "SelectTrigger",
+              "children": [
+                {
+                  "component": "SelectValue"
+                }
+              ]
+            },
+            {
+              "component": "SelectContent",
+              "children": [
+                {
+                  "component": "SelectGroup",
+                  "children": [
+                    {
+                      "component": "SelectLabel",
+                      "text": "My themes"
+                    },
+                    {
+                      "component": "SelectItem",
+                      "children": [
+                        {
+                          "component": "ColorSwatch"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "SelectGroup",
+                  "children": [
+                    {
+                      "component": "SelectLabel",
+                      "text": "Astryx"
+                    },
+                    {
+                      "component": "SelectItem",
+                      "children": [
+                        {
+                          "component": "ColorSwatch"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "CardTitle"
+                    },
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "Link"
+                    },
+                    {
+                      "component": "Button",
+                      "text": "Apply preset",
+                      "props": {
+                        "variant": "primary",
+                        "mode": "solid",
+                        "size": "small"
+                      }
+                    },
+                    {
+                      "component": "Button",
+                      "text": "Compare",
+                      "props": {
+                        "variant": "neutral",
+                        "mode": "ghost",
+                        "size": "small"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Table"
+        },
+        {
+          "component": "Button",
+          "text": "Clear selection",
+          "props": {
+            "variant": "neutral",
+            "mode": "outline",
+            "size": "small"
+          }
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "ColorSwatch"
+            },
+            {
+              "component": "Typography"
+            }
+          ]
+        },
+        {
+          "component": "Typography"
+        },
+        {
+          "component": "Button",
+          "text": "All presets",
+          "props": {
+            "variant": "neutral",
+            "mode": "outline",
+            "size": "small"
+          }
+        },
+        {
+          "component": "Link"
+        },
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "Widget",
+              "children": [
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "Badge"
+                    }
+                  ]
+                },
+                {
+                  "component": "BarChart"
+                }
+              ]
+            },
+            {
+              "component": "Card",
+              "children": [
+                {
+                  "component": "CardHeader",
+                  "children": [
+                    {
+                      "component": "CardTitle",
+                      "text": "Weekly report"
+                    },
+                    {
+                      "component": "CardDescription"
+                    }
+                  ]
+                },
+                {
+                  "component": "CardContent",
+                  "children": [
+                    {
+                      "component": "Form",
+                      "children": [
+                        {
+                          "component": "TextField"
+                        },
+                        {
+                          "component": "Label",
+                          "children": [
+                            {
+                              "component": "Switch"
+                            }
+                          ]
+                        },
+                        {
+                          "component": "ButtonGroup",
+                          "children": [
+                            {
+                              "component": "Button",
+                              "text": "Save preferences",
+                              "props": { "variant": "primary", "mode": "solid", "size": "small" }
+                            },
+                            {
+                              "component": "Button",
+                              "text": "Reset",
+                              "props": { "variant": "neutral", "mode": "outline", "size": "small" }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Surface",
+                      "children": [
+                        {
+                          "component": "Badge"
+                        },
+                        {
+                          "component": "Typography"
+                        },
+                        {
+                          "component": "Button",
+                          "text": "Edit preferences",
+                          "props": {
+                            "variant": "neutral",
+                            "mode": "outline",
+                            "size": "small"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Button",
+          "text": "Button",
+          "props": {
+            "variant": "neutral",
+            "mode": "outline",
+            "size": "small"
+          }
+        },
+        {
+          "component": "Button",
+          "text": "All templates",
+          "props": {
+            "variant": "neutral",
+            "mode": "outline",
+            "size": "small"
+          }
+        },
+        {
+          "component": "Button",
+          "text": "Open template",
+          "props": {
+            "variant": "neutral",
+            "mode": "outline",
+            "size": "small"
+          }
+        },
+        {
+          "component": "Typography"
+        }
+      ]
+    },
+    {
+      "component": "Dialog"
+    },
+    {
+      "component": "Link",
+      "text": "Theme presets"
+    }
+  ]
+}

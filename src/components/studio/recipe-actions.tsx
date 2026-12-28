@@ -3,37 +3,24 @@
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody } from "@/components/ui/dialog";
-import { Typography } from "@/components/ui/surface";
+import { Dialog, DialogClose, DialogTrigger, DialogContent, DialogHeader, DialogBody } from "@/components/ui/dialog";
+import { Surface, Typography } from "@/components/ui/surface";
+import { Link } from "@/components/ui/navigation";
+import { componentDocs, componentNames } from "@/design-system/component-docs";
 import { generatePrompt } from "@/design-system/prompt";
 import type { ProjectMode } from "@/design-system/workflow-guidance";
 import { validatePlan } from "@/design-system/ai-policy";
-import recordings from "../../../plans/studio/recording-workspace.json";
+import { templateParts, templates } from "@/design-system/template-catalog";
 import library from "../../../plans/studio/recording-library.json";
 import transcript from "../../../plans/studio/transcript-review.json";
 import preferences from "../../../plans/studio/recording-preferences.json";
-import support from "../../../plans/studio/customer-support.json";
 import queue from "../../../plans/studio/conversation-queue.json";
 import reply from "../../../plans/studio/reply-desk.json";
 import details from "../../../plans/studio/case-details.json";
-import type { View } from "./navigation";
+import { slug, type View } from "./navigation";
 import { useTheme } from "./theme-provider";
 
-const examples = new Map<
-  string,
-  {
-    plan:
-      | typeof queue
-      | typeof reply
-      | typeof details
-      | typeof support
-      | typeof library
-      | typeof transcript
-      | typeof preferences
-      | typeof recordings;
-    behavior: string;
-  }
->([
+const examples = new Map<string, { plan: object; behavior: string }>([
   [
     "Conversation queue",
     {
@@ -59,10 +46,7 @@ const examples = new Map<
     },
   ],
 ]);
-examples.set("Customer support", {
-  plan: support,
-  behavior: Array.from(examples.values(), (item) => item.behavior).join(" "),
-});
+const supportBehavior = Array.from(examples.values(), item => item.behavior).join(" ");
 const recordingRecipes = [
   {
     name: "Recording library",
@@ -84,15 +68,19 @@ const recordingRecipes = [
   },
 ];
 for (const entry of recordingRecipes) examples.set(entry.name, entry);
-examples.set("Recording workspace", {
-  plan: recordings,
-  behavior: recordingRecipes.map((entry) => entry.behavior).join(" "),
-});
+for (const entry of templates) {
+  const behavior = entry.name === "Customer support" ? supportBehavior
+    : entry.name === "Recording workspace" ? recordingRecipes.map(item => item.behavior).join(" ")
+    : entry.description;
+  examples.set(entry.name, { plan: entry.plan, behavior });
+}
 for (const { plan } of examples.values()) validatePlan(plan);
 
 export function RecipeActions({ view, kind }: { view: View; kind: "page" | "pattern" }) {
   const { config, components } = useTheme();
   const example = examples.get(view.item);
+  const parts = templateParts.get(view.item);
+  const guides = parts ? componentNames.filter(name => parts.has(componentDocs[name].parts[0])) : [];
   function prompt(project: ProjectMode = "auto") {
     const base = generatePrompt(config, components, { kind, name: view.item, native: view.native, project });
     if (!example) return base;
@@ -148,6 +136,14 @@ export function RecipeActions({ view, kind }: { view: View; kind: "page" | "patt
             {example && (
               <CopyButton text={() => JSON.stringify(example.plan, null, 2)} label="Copy JSON plan" size="small" />
             )}
+            {!!guides.length && <Surface flow="field">
+              <Typography variant="heading" as="h3">Components in this plan</Typography>
+              <Surface flow="row">
+                {guides.map(name => <DialogClose asChild key={name}>
+                  <Link href={"#components/" + slug(name) + (view.native ? "/native" : "")}>{name}</Link>
+                </DialogClose>)}
+              </Surface>
+            </Surface>}
           </DialogBody>
         </DialogContent>
       </Dialog>

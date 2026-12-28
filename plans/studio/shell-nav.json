@@ -1,0 +1,16 @@
+{
+  "kind": "page",
+  "children": [
+    {"component":"AppLayout","children":[
+      {"component":"Navbar","text":"Workspaces"},
+      {"component":"Surface","children":[{"component":"SearchField","text":"Find a document"},{"component":"Sidebar","text":"Documents"}]},
+      {"component":"Card","children":[
+        {"component":"CardHeader","children":[{"component":"CardTitle"},{"component":"CardDescription"}]},
+        {"component":"CardContent","children":[{"component":"Surface","children":[
+          {"component":"Typography"},{"component":"Label","text":"Review notes"},{"component":"Textarea"},{"component":"CopyButton"}
+        ]}]}
+      ]},
+      {"component":"EmptyState","children":[{"component":"Button","text":"Show all documents","props":{"variant":"neutral","mode":"outline","size":"small"}}]}
+    ]}
+  ]
+}

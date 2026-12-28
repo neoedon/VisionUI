@@ -377,10 +377,11 @@ function ItemCard({
       </Card>
     );
   return (
-    <Card data-slot="item-card" className={cn("grid min-w-0", selected && "bg-selected")}>
+    <Card data-slot="item-card" className={cn("grid min-w-0 rounded-lg", selected && "bg-selected")}>
       <Button
         type="button"
         layout="row"
+        className="rounded-[inherit]"
         mode="ghost"
         variant="neutral"
         aria-pressed={selected}

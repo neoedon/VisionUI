@@ -3,7 +3,15 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn, focus } from "@/lib/utils";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useComponentPreset } from "./component-defaults";
+
+const fieldSurfaces: Partial<Record<string, string>> = {
+  "astryx:stone": "shadow-none ring-line-strong",
+  "astryx:gothic": "rounded-2xl",
+  "astryx:matcha": "bg-subtle shadow-none rounded-lg",
+  "astryx:y2k": "shadow-none ring-line-strong",
+  "astryx:butter": "rounded-sm shadow-control",
+};
 
 const inputWrapper = cva(
   [
@@ -42,11 +50,14 @@ type InputProps = Omit<React.ComponentProps<"input">, "size"> &
 function Input({ className, wrapperClassName, size, hasError, leading, trailing, ...props }: InputProps) {
   const defaults = useComponentClass("Input");
   const text = useComponentClass("Input text");
+  const surface = fieldSurfaces[useComponentPreset()];
   if (props.type === "hidden") return <input {...props} />;
   const invalid = hasError ?? (props["aria-invalid"] === true || props["aria-invalid"] === "true" ? true : undefined);
   return (
     <div data-slot="input" className={cn(
       inputWrapper({ size, hasError: invalid }),
+      surface,
+      invalid && "ring-danger",
       !invalid && !props.disabled && "dark:ring-line-strong",
       wrapperClassName,
       defaults,
@@ -68,11 +79,13 @@ function Input({ className, wrapperClassName, size, hasError, leading, trailing,
 
 function useTextareaClasses(props:Pick<React.ComponentProps<"textarea">,"disabled"|"aria-invalid"|"className">) {
   const defaults = useComponentClass("Textarea");
+  const surface = fieldSurfaces[useComponentPreset()];
   return cn(
         "block min-h-24 w-full resize-none rounded-xl bg-field px-3 py-3 text-body-sm text-fg shadow-field",
         focus,
         "ring-(length:--ds-stroke) ring-inset ring-field-line transition duration-(--ds-duration-normal) ease-out placeholder:text-fg-subtle",
         "hover:ring-line-strong hover:placeholder:text-fg-muted focus:ring-line-focus!",
+        surface,
         props["aria-invalid"] !== true && props["aria-invalid"] !== "true" && (props.disabled ? "dark:ring-line" : "dark:ring-line-strong"),
         "aria-invalid:ring-danger aria-invalid:hover:ring-danger aria-invalid:focus:ring-danger!",
         props.className,

@@ -1,0 +1,96 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Sign in to your workspace"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Form",
+              "children": [
+                {
+                  "component": "TextField",
+                  "text": "Work email"
+                },
+                {
+                  "component": "FieldMessage"
+                },
+                {
+                  "component": "Button",
+                  "text": "Continue",
+                  "props": {
+                    "variant": "primary",
+                    "mode": "solid",
+                    "size": "medium"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "Form",
+              "children": [
+                {
+                  "component": "InputOTP",
+                  "text": "Verification code"
+                },
+                {
+                  "component": "FieldMessage"
+                },
+                {
+                  "component": "Button",
+                  "text": "Sign in",
+                  "props": {
+                    "variant": "primary",
+                    "mode": "solid",
+                    "size": "medium"
+                  }
+                },
+                {
+                  "component": "Button",
+                  "text": "Change email",
+                  "props": {
+                    "variant": "neutral",
+                    "mode": "outline",
+                    "size": "small"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "Surface",
+              "children": [
+                {
+                  "component": "Typography",
+                  "text": "Signed in for this preview."
+                },
+                {
+                  "component": "Button",
+                  "text": "Sign out",
+                  "props": {
+                    "variant": "neutral",
+                    "mode": "outline",
+                    "size": "medium"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

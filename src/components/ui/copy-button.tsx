@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { useComponentClass } from "./component-defaults";
 
@@ -36,12 +37,20 @@ function CopyButton({
   text,
   label = "Copy",
   iconOnly,
+  className,
   ...props
 }: { text: string | (() => string); label?: string } & Omit<React.ComponentProps<typeof Button>, "onClick">) {
   const defaults = useComponentClass("Copy button");
   const { copied, failed, copy } = useCopy();
   return (
-    <Button type="button" iconOnly={iconOnly} aria-label={iconOnly ? label : undefined} {...props} onClick={() => copy(typeof text === "function" ? text() : text)}>
+    <Button
+      type="button"
+      iconOnly={iconOnly}
+      aria-label={iconOnly ? label : undefined}
+      className={cn(!iconOnly && "min-w-0 max-w-full whitespace-normal wrap-anywhere", className)}
+      {...props}
+      onClick={() => copy(typeof text === "function" ? text() : text)}
+    >
       {copied ? <CheckIcon /> : <CopyIcon />}
       <span aria-live="polite" className={iconOnly ? "sr-only" : defaults}>
         {copied ? "Copied" : failed ? "Copy failed" : label}

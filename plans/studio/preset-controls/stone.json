@@ -1,0 +1,9 @@
+{
+  "kind": "component",
+  "tokens": {
+    "borderRadius": "--ds-radius-button", "borderWidth": "--ds-stroke", "borderColor": "--line-strong",
+    "backgroundColor": "--surface", "color": "--fg", "hoverBackground": "--hover", "boxShadow": "--ds-shadow-xs",
+    "fontFamily": "--ds-font-display"
+  },
+  "children": [{"component":"Card"}, {"component":"CardTitle"}, {"component":"Button"}, {"component":"SelectTrigger"}, {"component":"Input"}, {"component":"Textarea"}]
+}

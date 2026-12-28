@@ -11,13 +11,13 @@ import { workflowGuidance, type ProjectMode } from "./workflow-guidance";
 // AI consumers receive names and capabilities, never source values.
 export function generatePrompt(config: ThemeConfig, components: ComponentSettings = {}, target?: {
   kind: "page" | "pattern"; name: string; native: boolean; project?: ProjectMode;
-}) {
+}, preset?: string) {
   const task = target
     ? `Compose the ${systemName} ${target.name} ${target.kind} for the ${target.native ? "Native-sized React" : "Web"} preview. Return a JSON plan of kind "${target.kind}" with children. Validate with pnpm check:ai before use.`
     : 'Return a JSON plan only. Use kind "page" or "pattern" with children, or kind "component" with tokens and optional children. Validate with pnpm check:ai before use.';
   const settings = settingsPrompt(components);
   return `# ${systemName} — read-only design system
-Use the installed ${systemName} theme (${config.mode} mode). The maintainer owns all theme settings and raw values.
+Use the installed ${systemName} theme (${config.mode} mode).${preset ? " Preserve the installed " + preset + " component appearance and manual overrides." : ""} The maintainer owns all theme settings and raw values.
 ${aiContract.rules.map((rule) => "- " + rule).join("\n")}
 
 ${workflowGuidance(target?.project)}

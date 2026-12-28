@@ -30,3 +30,35 @@ jobs:
         with:
           name: visionui-verification
           path: output/playwright/verification
+
+  standalone-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [neutral, stone, gothic, matcha, butter, y2k]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Compare exported projects with Studio
+        env:
+          PARITY_THEME: ${{ matrix.theme }}
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/ -o /dev/null
+          pnpm check:standalone "$PARITY_THEME"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standalone-parity-${{ matrix.theme }}
+          path: output/playwright/standalone-regression

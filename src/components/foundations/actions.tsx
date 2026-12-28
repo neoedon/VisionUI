@@ -15,12 +15,40 @@ import { SegmentedList, SegmentedTrigger, Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/input";
 import { CopyButton } from "@/components/studio/copy-button";
 import { useTheme } from "@/components/studio/theme-provider";
-import { componentFile } from "@/lib/component-options";
+import { installedComponents } from "@/design-system/component-install";
+import { themePreset } from "@/design-system/theme-library";
+import { Surface, Typography } from "@/components/ui/surface";
 import { save } from "@/lib/download";
 import { Alert } from "@/components/ui/alert";
 import { muted } from "./controls";
 
 const formats = ["CSS", "Tailwind", "JSON", "AI rules"] as const;
+function StandaloneExport() {
+  const { theme } = useTheme();
+  const [status, setStatus] = React.useState<"ready" | "pending" | "error">("ready");
+  async function download() {
+    setStatus("pending");
+    try {
+      const { standaloneZip } = await import("@/design-system/standalone");
+      const data = await standaloneZip(theme);
+      save(new Blob([new Uint8Array(data)], { type: "application/zip" }), themeFilename(theme.name, theme.brandName) + ".zip");
+      setStatus("ready");
+    } catch {
+      setStatus("error");
+    }
+  }
+  return (
+    <Surface flow="field">
+      <Button size="small" disabled={status === "pending"} onClick={download}>
+        <Download /> {status === "pending" ? "Preparing project…" : "Download standalone ZIP"}
+      </Button>
+      <Typography variant="caption">Next.js project with {themePreset(theme)?.name ?? "default"} component styles,
+        your overrides, both modes, font links and a theme backup. Includes brand text and logos.</Typography>
+      {status === "error" && <Typography role="alert">Could not prepare the project. Check your connection and retry.</Typography>}
+    </Surface>
+  );
+}
+
 function ExportBody() {
   const { theme } = useTheme();
   const { config, components } = theme;
@@ -28,13 +56,14 @@ function ExportBody() {
   const filename = themeFilename(theme.name, theme.brandName);
   const css = generateThemeCss(config);
   const [text, file, description] = format === "JSON"
-    ? [themeJson(theme), filename + ".json", "Brand name, text, logos, both modes, Tailwind bindings and component settings."]
-    : format === "Tailwind" ? [`@import "tailwindcss";\n\n${css}\n\n${tailwindTheme}`, filename + ".theme.css", "CSS variables with the complete Tailwind v4 theme."]
-    : format === "AI rules" ? [generatePrompt(config, components), filename + "-ai.md", "Read-only component settings, allowed properties and component plans."]
-    : [css, filename + ".css", "Runtime variables for :root and .dark. Shared properties inherit from :root."];
+    ? [themeJson(theme), filename + ".json", "Studio backup with brand, preset and overrides. Components JSON is for the matching installed library."]
+    : format === "Tailwind" ? [`@import "tailwindcss";\n\n${css}\n\n${tailwindTheme}`, filename + ".theme.css", "Variables and Tailwind v4 bindings only. Use ZIP for component styles."]
+    : format === "AI rules" ? [generatePrompt(config, components, undefined, themePreset(theme)?.id), filename + "-ai.md", "Read-only component settings, allowed properties and component plans."]
+    : [css, filename + ".css", "Light and dark variables only. Use ZIP for component styles."];
   return (
     <>
       <DialogBody className="min-h-0 space-y-3 overflow-auto">
+        <StandaloneExport key={theme.id} />
         <Tabs value={format} onValueChange={setFormat}>
           <SegmentedList aria-label="Format">
             {formats.map((f) => <SegmentedTrigger key={f} value={f}>{f}</SegmentedTrigger>)}
@@ -43,7 +72,7 @@ function ExportBody() {
         <p className={muted}>{description}</p>
         {format === "JSON" && (
           <Button size="small" variant="neutral" mode="raised"
-            onClick={() => save(JSON.stringify(componentFile(components), null, 2), "visionui-components.json")}>
+            onClick={() => save(JSON.stringify(installedComponents(config, components, themePreset(theme)?.id), null, 2), "visionui-components.json")}>
             <Download /> Components JSON
           </Button>
         )}
@@ -66,7 +95,7 @@ export function ExportDialog() {
         <Button size="small" aria-label="Export" className="max-sm:w-8 max-sm:px-0!"><Download /><span className="max-sm:sr-only">Export</span></Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col">
-        <DialogHeader title="Export design system" description={<><strong className="wrap-anywhere">{theme.name}</strong> · Choose JSON to include branding and component settings.</>} />
+        <DialogHeader title="Export design system" description={<><strong className="wrap-anywhere">{theme.name}</strong> · Choose ZIP for a working project or a single file below.</>} />
         <ExportBody />
       </DialogContent>
     </Dialog>

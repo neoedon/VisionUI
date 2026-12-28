@@ -1,0 +1,96 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Set up your workspace"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Surface",
+              "children": [
+                {
+                  "component": "Stepper"
+                },
+                {
+                  "component": "Form",
+                  "children": [
+                    {
+                      "component": "TextField",
+                      "text": "Workspace name"
+                    },
+                    {
+                      "component": "RadioButtonGroup",
+                      "text": "Team"
+                    },
+                    {
+                      "component": "CheckboxGroup",
+                      "text": "Tools"
+                    },
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "Surface",
+                      "children": [
+                        {
+                          "component": "Button",
+                          "text": "Back",
+                          "props": {
+                            "variant": "neutral",
+                            "mode": "outline",
+                            "size": "small"
+                          }
+                        },
+                        {
+                          "component": "Button",
+                          "text": "Continue",
+                          "props": {
+                            "variant": "primary",
+                            "mode": "solid",
+                            "size": "small"
+                          }
+                        },
+                        {
+                          "component": "Button",
+                          "text": "Create workspace",
+                          "props": {
+                            "variant": "primary",
+                            "mode": "solid",
+                            "size": "small"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "Button",
+                  "text": "Start over",
+                  "props": {
+                    "variant": "neutral",
+                    "mode": "outline",
+                    "size": "small"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

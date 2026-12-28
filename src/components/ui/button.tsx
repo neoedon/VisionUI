@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn, focus } from "@/lib/utils";
 import { Tooltip } from "./tooltip";
-import { useControlFocus, useComponentClass } from "./component-defaults";
+import { secondarySurfaces, useComponentPreset, useControlFocus, useComponentClass, usePillButtons } from "./component-defaults";
 
 // The white button: raised off whatever it sits on by a fine ring and a crisp drop, not a border or a grey fill.
 const secondary = "bg-control text-fg shadow-button not-disabled:[&_svg]:text-fg-subtle hover:bg-control-hover";
@@ -114,9 +114,39 @@ function resolveButton({ variant, mode, size, iconOnly, flat }: ButtonVariantOpt
   };
 }
 
-/** Accepts the VisionUI API (variant/mode/size/iconOnly/flat) and the stock shadcn one (default, destructive, outline, secondary, ghost, link; default, xs, sm, lg, icon*). */
-function buttonVariants({ variant, mode, size, iconOnly, flat, className }: ButtonVariantOptions = {}) {
-  return buttonBase({ ...resolveButton({ variant, mode, size, iconOnly, flat }), class: className });
+/** Supports VisionUI and shadcn props. Layout rows keep their own geometry. */
+function buttonVariants(options: ButtonVariantOptions = {}, preset?: string, pill = false) {
+  const { className } = options;
+  const resolved = resolveButton(options);
+  const { variant = "primary", mode = "solid", size = "medium", iconOnly, flat } = resolved;
+  const secondaryMode = mode === "outline" || mode === "soft";
+  const label = !iconOnly && (mode === "solid" || secondaryMode);
+  const appearance = preset && variant !== "link" && cn(
+    !pill && preset === "astryx:neutral" && "rounded-xl",
+    !pill && preset === "astryx:gothic" && "rounded-2xl",
+    !pill && preset === "astryx:butter" && "rounded-sm",
+    label && (size === "medium" || size === "small") && preset === "astryx:matcha" && "px-(--ds-space-5)",
+    label && size === "medium" && preset === "astryx:butter" && "text-ui-md",
+    !flat && secondaryMode && variant === "neutral" && secondarySurfaces[preset],
+    !flat && secondaryMode && variant === "primary" && [
+      preset === "astryx:butter" && "shadow-primary",
+      (preset === "astryx:stone" || preset === "astryx:y2k") && "shadow-none ring-(length:--ds-stroke) ring-inset ring-line-strong",
+      (preset === "astryx:gothic" || preset === "astryx:matcha") && "shadow-none",
+    ],
+    !flat && variant === "primary" && mode === "solid" && [
+      preset === "astryx:stone" && "shadow-xs",
+      preset === "astryx:matcha" && "shadow-sm",
+      (preset === "astryx:gothic" || preset === "astryx:y2k") && "shadow-none",
+      "enabled:active:shadow-none",
+    ],
+    variant === "danger" && mode === "ghost" && "text-danger-fg",
+    variant === "danger" && mode === "solid" && [
+      "bg-danger-subtle text-danger-fg shadow-none enabled:active:shadow-none",
+      flat ? "hover:shadow-none" : "hover:shadow-control",
+      preset === "astryx:y2k" && "ring-(length:--ds-stroke) ring-inset ring-danger-line",
+    ],
+  );
+  return buttonBase({ ...resolved, class: [appearance, className] });
 }
 
 type ButtonProps = React.ComponentProps<"button"> &
@@ -129,6 +159,8 @@ type ButtonProps = React.ComponentProps<"button"> &
 function Button({ className, variant, mode, size, iconOnly, flat, asChild, layout, tooltip, ...props }: ButtonProps) {
   useControlFocus();
   const defaults = useComponentClass("Button");
+  const preset = useComponentPreset();
+  const pill = usePillButtons();
   const Comp = asChild ? Slot.Root : "button";
   const button = (
     <Comp
@@ -137,7 +169,7 @@ function Button({ className, variant, mode, size, iconOnly, flat, asChild, layou
       data-variant={variant}
       data-size={size}
       className={cn(
-        buttonVariants({ variant, mode, size, iconOnly, flat }),
+        buttonVariants({ variant, mode, size, iconOnly, flat }, layout ? undefined : preset, pill),
         "data-pointer-focus:focus-visible:outline-none",
         variant === "neutral" && mode === "ghost" && "aria-pressed:bg-selected",
         layout && layout !== "rail" && "h-auto min-w-0 text-left whitespace-normal [overflow-wrap:anywhere] max-md:h-auto",
@@ -148,6 +180,8 @@ function Button({ className, variant, mode, size, iconOnly, flat, asChild, layou
         layout === "stack" && "flex-col items-stretch justify-start p-(--ds-space-1) text-fg has-[>svg:first-child]:pl-(--ds-space-1)",
         className,
         defaults,
+        // Swatch stacks are inset panels. A pill would put their corner labels outside the fill.
+        layout === "stack" && "rounded-parent-2xl",
       )}
       {...props}
     />

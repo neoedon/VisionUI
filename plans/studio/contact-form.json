@@ -1,0 +1,97 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Contact the team"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Form",
+              "children": [
+                {
+                  "component": "TextField",
+                  "text": "Your name"
+                },
+                {
+                  "component": "TextField",
+                  "text": "Work email"
+                },
+                {
+                  "component": "RadioButtonGroup",
+                  "text": "Topic"
+                },
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "Label",
+                      "text": "Message"
+                    },
+                    {
+                      "component": "Textarea"
+                    },
+                    {
+                      "component": "FieldMessage"
+                    }
+                  ]
+                },
+                {
+                  "component": "Button",
+                  "text": "Review message",
+                  "props": {
+                    "variant": "primary",
+                    "mode": "solid",
+                    "size": "medium"
+                  }
+                }
+              ]
+            },
+            {
+              "component": "Surface",
+              "children": [
+                {
+                  "component": "Typography"
+                },
+                {
+                  "component": "CopyButton"
+                },
+                {
+                  "component": "Button",
+                  "text": "Edit message",
+                  "props": {
+                    "variant": "neutral",
+                    "mode": "outline",
+                    "size": "small"
+                  }
+                },
+                {
+                  "component": "Button",
+                  "text": "Start over",
+                  "props": {
+                    "variant": "neutral",
+                    "mode": "outline",
+                    "size": "small"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

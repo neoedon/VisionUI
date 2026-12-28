@@ -1,9 +1,18 @@
 import { SearchField } from "@/components/ui/field-controls";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ToggleButtonGroup, ToggleButton } from "@/components/ui/button-group";
+import { Kbd } from "@/components/ui/misc";
+import { Link } from "@/components/ui/navigation";
+import { CopyButton } from "@/components/ui/copy-button";
+import { EmptyState, Surface } from "@/components/ui/surface";
+import { matchingTemplates, templateGroups } from "@/design-system/template-catalog";
+import { TemplateSample } from "./template-examples";
 import * as React from "react";
 import { RecipeActions } from "./recipe-actions";
 import { cn } from "@/lib/utils";
-import type { View } from "./navigation";
+import type { Navigate, View } from "./navigation";
 
 // The first row participates in the desktop workspace grid. A phone preview
 // and stacked panes have independent rows. The second row scrolls with the first.
@@ -45,13 +54,14 @@ function SectionHeader({ title, view, workspace }: { title: string; view?: View;
   return (
     <header className={cn("flex w-full flex-wrap items-center justify-between gap-(--ds-space-2) self-center", workspace && "max-lg:py-(--ds-space-2)")}>
       <h2 className="text-heading-5 text-fg">{title}</h2>
-      {view && <RecipeActions view={view} kind={view.tab === "Pages" ? "page" : "pattern"} />}
+      {view && <RecipeActions view={view} kind={view.tab === "Pages" || view.tab === "Templates" ? "page" : "pattern"} />}
     </header>
   );
 }
 
-export function DocSection({ id, title, description, children, className, view }: {
+export function DocSection({ id, title, description, children, className, view, search }: {
   view?: View;
+  search?: React.ReactNode;
   id: string;
   title: string;
   description?: string;
@@ -60,7 +70,7 @@ export function DocSection({ id, title, description, children, className, view }
 }) {
   return (
     <section id={id} className={cn(workspaceRows, className)}>
-      <SectionHeader title={title} view={view} />
+      {search ?? <SectionHeader title={title} view={view} />}
       <div className={cn(workspaceBody, "gap-(--ds-space-5) pt-(--ds-space-5)")}>
         {description && <p className="max-w-2xl text-body-md text-fg-muted">{description}</p>}
         {children}
@@ -93,16 +103,51 @@ export function SubHeading({ children, hint }: { children: React.ReactNode; hint
   );
 }
 
-export function Specimen({ label, children, className, bodyClassName, backdrop }: {
-  label?: string; children: React.ReactNode; className?: string; bodyClassName?: string; backdrop?: React.ReactNode;
-}) {
-  const content = <div className={cn("min-w-0 overflow-x-auto p-(--ds-space-5)", bodyClassName)}>{children}</div>;
+export { Specimen } from "./preview-background";
+
+export function TemplateBrowser({ navigate }: { navigate: Navigate }) {
+  const [query, search] = React.useState("");
+  const [group, filter] = React.useState("");
+  const results = matchingTemplates(query, group);
   return (
-    <Card className={cn("min-w-0 overflow-hidden", className)}>
-      {label && (
-        <div className="px-(--ds-space-5) py-(--ds-space-4) text-ui-sm text-fg-muted">{label}</div>
-      )}
-      {backdrop ? <div className="relative isolate min-w-0">{backdrop}{content}</div> : content}
-    </Card>
+    <DocSection id="templates" title="Templates" search={
+      <WorkspaceSearch title="All templates" count={results.length} query={query} onChange={search}
+        label="Search templates" shortcut={<Kbd>/</Kbd>}
+        onSearch={() => {
+          const key = query.trim().toLowerCase();
+          const first = results.find(template => template.name.toLowerCase() === key) ?? results[0];
+          if (key && first) navigate("Templates", first.name);
+        }} />
+    }>
+      <ToggleButtonGroup type="single" aria-label="Template category" value={group || "All"}
+        onValueChange={value => filter(value === "All" ? "" : value)}>
+        {["All", ...templateGroups].map(label => <ToggleButton key={label} value={label}>{label}</ToggleButton>)}
+      </ToggleButtonGroup>
+      {!results.length && <EmptyState title="No matching templates" description="Try a template, category or component name."
+        action={<Button variant="neutral" mode="outline" size="small"
+          onClick={() => { filter(""); search(""); }}>Show all templates</Button>} />}
+      <Surface flow="columns">
+        {results.map(template => (
+          <Card key={template.name}>
+            <CardContent>
+              <Surface flow="section">
+                <Surface flow="split">
+                  <CardTitle role="heading" aria-level={3}>{template.name}</CardTitle>
+                  <Badge status="neutral" variant="outline">{template.group}</Badge>
+                </Surface>
+                <TemplateSample name={template.name} />
+                <CardDescription>{template.description}</CardDescription>
+                <Surface flow="row">
+                  <Button size="small" mode="outline" variant="neutral" aria-label={"Preview " + template.name}
+                    onClick={() => navigate("Templates", template.name)}>Preview</Button>
+                  <CopyButton text={() => JSON.stringify(template.plan, null, 2)} label="Copy JSON" size="small" mode="ghost" variant="neutral" />
+                  {template.reference && <Link external href={"https://astryx.atmeta.com/playground?template=" + template.reference}>Astryx</Link>}
+                </Surface>
+              </Surface>
+            </CardContent>
+          </Card>
+        ))}
+      </Surface>
+    </DocSection>
   );
 }

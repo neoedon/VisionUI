@@ -1,0 +1,13 @@
+{
+  "kind": "page",
+  "children": [
+    {"component":"Form","children":[
+      {"component":"TextField","text":"New task"},
+      {"component":"Surface","children":[
+        {"component":"ButtonGroup","children":[{"component":"Button","text":"Add task","props":{"size":"small"}},{"component":"Button","text":"Undo","props":{"variant":"neutral","mode":"outline","size":"small"}}]},
+        {"component":"Typography"}
+      ]}
+    ]},
+    {"component":"Progress"},{"component":"Kanban"}
+  ]
+}

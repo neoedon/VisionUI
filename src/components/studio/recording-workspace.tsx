@@ -651,7 +651,7 @@ export function RecordingWorkspace({ view }: { view: View }) {
           label: view.full ? "返回 Vision UI" : "展开案例",
           active: !!view.full,
           toggle: () => {
-            window.history.pushState(null, "", "#pages/recording-workspace" + (view.full ? "" : "/full"));
+            window.history.pushState(null, "", (view.legacyPages ? "#pages/recording-workspace" : "#templates/recording-workspace") + (view.full ? "" : "/full"));
             window.dispatchEvent(new Event("studio:navigate"));
           },
         }

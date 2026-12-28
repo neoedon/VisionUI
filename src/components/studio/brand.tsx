@@ -60,14 +60,14 @@ function BrandColors() {
   const tile = (key: string, title: string, tone: string, hint?: string) => (
     <Button type="button" variant="neutral" mode="ghost" layout="stack" size="small" tooltip={`Copy var(--${key})`} onClick={() => { setLast(key); copy(`var(--${key})`); }}
       className="flex-1">
-      <span className={cn("flex min-w-0 flex-1 flex-col justify-between gap-(--ds-space-6) rounded-[inherit] p-(--ds-space-4)", tone)}>
+      <span className={cn("flex min-w-0 flex-1 flex-col justify-between gap-(--ds-space-6) rounded-concentric-1 p-(--ds-space-4)", tone)}>
         <span className="flex w-full items-start justify-between gap-(--ds-space-1)">
           <span className="grid gap-(--ds-space-1)">{title}{hint && <span className="text-body-xs">{hint}</span>}</span>
           {copied && last === key ? <Check /> : <Copy className="invisible group-hover:visible group-focus-visible:visible" />}
         </span>
         <span className="grid w-full gap-(--ds-space-1) font-mono text-body-xs">
-          <span className="truncate">--{key}</span>
-          <span className="truncate">{copied && last === key ? "Copied" : colors[key]}</span>
+          <span>--{key}</span>
+          <span>{copied && last === key ? "Copied" : colors[key]}</span>
         </span>
       </span>
     </Button>
@@ -362,7 +362,7 @@ function Assets() {
         <FieldMessage>PNG, JPG, WebP or SVG up to {logoLimitMB} MB. Uploads are saved as PNGs in this browser and included in the theme JSON.</FieldMessage>
       </div>
       <Group title="Theme files" action={<ExportDialog />}>
-        <Note title="Foundations">Choose JSON to back up your brand name, text, logos, colors, typography and component settings. CSS and Tailwind exports include the theme variables.</Note>
+        <Note title="Foundations">Download the standalone ZIP to run your theme and components together. Choose JSON for a Studio backup. CSS and Tailwind files only include styles and bindings.</Note>
       </Group>
       <Group title="Resources">
         <Card><CardContent className="flex flex-wrap gap-(--ds-space-3)">

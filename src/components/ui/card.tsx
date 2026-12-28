@@ -3,14 +3,24 @@
 import * as React from "react";
 import { cn, surfaceClasses } from "@/lib/utils";
 import { Divider } from "./misc";
-import { useComponentClass } from "./component-defaults";
+import { useComponentClass, useComponentPreset } from "./component-defaults";
 
 function Card({ className, media, ...props }: React.ComponentProps<"div"> & { media?: boolean }) {
   const defaults = useComponentClass("Card");
+  const preset = useComponentPreset();
+  const surface = cn(
+    "min-w-0 rounded-2xl bg-surface shadow-sm",
+    preset === "astryx:neutral" && "shadow-md",
+    preset === "astryx:stone" && "shadow-xs",
+    preset === "astryx:gothic" && "rounded-3xl shadow-md",
+    preset === "astryx:matcha" && "rounded-3xl",
+    preset === "astryx:y2k" && "shadow-none ring-inset ring-(length:--ds-stroke) ring-line-strong",
+    preset === "astryx:butter" && "rounded-md shadow-md",
+  );
   return (
     <div
       data-slot="card"
-      className={surfaceClasses("min-w-0 rounded-2xl bg-surface shadow-sm", defaults, cn(media && "overflow-hidden", className))}
+      className={surfaceClasses(surface, defaults, cn(media && "overflow-hidden", className))}
       {...props}
     />
   );
@@ -51,7 +61,14 @@ function CardHeader({ className, icon, title, description, action, children, ...
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-title" className={cn("text-ui-md text-fg", className)} {...props} />;
+  const preset = useComponentPreset();
+  const display = preset === "astryx:gothic" || preset === "astryx:matcha" || preset === "astryx:y2k";
+  return <div data-slot="card-title" className={cn(
+    "text-ui-md text-fg",
+    preset && "font-display",
+    display && "text-heading-6",
+    className,
+  )} {...props} />;
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {

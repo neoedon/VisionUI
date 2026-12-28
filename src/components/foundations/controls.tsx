@@ -14,6 +14,7 @@ import { Slider } from "@/components/ui/slider";
 import { SegmentedList, SegmentedTrigger, Tabs } from "@/components/ui/tabs";
 import { FontSelect, ShadowSection } from "@/components/studio/customizer";
 import { useTheme } from "@/components/studio/theme-provider";
+import { presetById } from "@/design-system/theme-presets";
 import { Label } from "@/components/ui/label";
 import { Tile, TileGroup } from "@/components/ui/tile-group";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -50,13 +51,17 @@ export function MetricControl({ name }: { name: string }) {
 }
 
 function Shade({ name, mode }: { name: string; mode: Mode }) {
-  const { config, update } = useTheme();
+  const { theme, config, update } = useTheme();
+  const baseline = presetById(theme.id)?.config ?? defaultConfig;
   const primary = name === "primary";
-  const hasEdit = primary ? (mode === "dark" ? !!config.primaryDark : config.primary !== defaultConfig.primary) : name in config.colors[mode];
+  const key = mode === "dark" ? "primaryDark" : "primary";
+  const initial = baseline.colors[mode][name];
+  const hasEdit = primary ? config[key] !== baseline[key] : config.colors[mode][name] !== initial;
   const change = (hex?: string) => {
-    if (primary) return update(mode === "light" ? { primary: hex ?? defaultConfig.primary } : { primaryDark: hex ?? null });
+    if (primary) return update({ [key]: hex ?? baseline[key] });
     const colors = { ...config.colors[mode] };
-    if (hex) colors[name] = hex;
+    const value = hex ?? initial;
+    if (value) colors[name] = value;
     else delete colors[name];
     update({ colors: { ...config.colors, [mode]: colors } });
   };

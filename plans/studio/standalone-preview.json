@@ -1,0 +1,12 @@
+{
+  "kind": "page",
+  "children": [
+    { "component": "Surface", "children": [
+      { "component": "Link", "text": "All previews" },
+      { "component": "Typography", "text": "Components" },
+      { "component": "Surface", "children": [{ "component": "Link" }] },
+      { "component": "Typography", "text": "Templates" },
+      { "component": "Surface", "children": [{ "component": "Link" }] }
+    ] }
+  ]
+}

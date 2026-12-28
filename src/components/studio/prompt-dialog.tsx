@@ -3,6 +3,7 @@
 import * as React from "react";
 import { BookOpenIcon, CopyIcon, LinkIcon, SparklesIcon, TerminalIcon } from "lucide-react";
 import { fontStylesheets } from "@/design-system/config";
+import { themePreset } from "@/design-system/theme-library";
 import { generatePrompt } from "@/design-system/prompt";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
@@ -13,10 +14,10 @@ import { useTheme } from "./theme-provider";
 type Tab = "prompt" | "skill" | "install";
 
 export function PromptDialog({ children, defaultTab = "prompt" }: { children: React.ReactNode; defaultTab?: Tab }) {
-  const { config, components, shareUrl, installCommand, skillCommand } = useTheme();
+  const { theme, config, components, shareUrl, installCommand, skillCommand } = useTheme();
   // Stays on "prompt" until opened: the commands read window, which doesn't exist on the server.
   const [tab, setTab] = React.useState<string>("prompt");
-  const prompt = React.useMemo(() => generatePrompt(config, components), [config, components]);
+  const prompt = React.useMemo(() => generatePrompt(config, components, undefined, themePreset(theme)?.id), [config, components, theme]);
   const share = useCopy();
   const fontLinks = React.useMemo(() => fontStylesheets(config).map((href) => `<link rel="stylesheet" href="${href}" />`).join("\n"), [config]);
   const command = tab === "install" ? installCommand() : tab === "skill" ? skillCommand() : "";
@@ -41,7 +42,7 @@ export function PromptDialog({ children, defaultTab = "prompt" }: { children: Re
             </SegmentedList>
             <TabsContent value="skill">
               <div className="h-[50vh] space-y-4 overflow-auto">
-                <p className="text-body-sm text-fg-muted">Run this in your project to add the system as an agent skill. It uses the settings you have now.</p>
+                <p className="text-body-sm text-fg-muted">Run this in your project to add the system as an agent skill. Keep the installed components and settings file together. {config.mode === "dark" ? "Apply the dark class to the document root." : "Use a document root without the dark class."}</p>
                 <pre className="overflow-x-auto rounded-xl bg-subtle p-4 font-mono text-body-xs whitespace-pre-wrap break-all text-fg-muted ring-1 ring-inset ring-line">{command}</pre>
                 <ul className="list-disc space-y-2 pl-5 text-body-sm text-fg-muted">
                   <li>Saves the same rules as the prompt to <code className="font-mono">.claude/skills/visionui/SKILL.md</code>.</li>
@@ -53,7 +54,7 @@ export function PromptDialog({ children, defaultTab = "prompt" }: { children: Re
             </TabsContent>
             <TabsContent value="install">
               <div className="h-[50vh] space-y-4 overflow-auto">
-                <p className="text-body-sm text-fg-muted">Run this in a shadcn/ui project. It uses the settings you have now.</p>
+                <p className="text-body-sm text-fg-muted">Run this in a shadcn/ui project. Keep the installed components and settings file together. {config.mode === "dark" ? "Apply the dark class to the document root." : "Use a document root without the dark class."}</p>
                 <pre className="overflow-x-auto rounded-xl bg-subtle p-4 font-mono text-body-xs whitespace-pre-wrap break-all text-fg-muted ring-1 ring-inset ring-line">{command}</pre>
                 <ul className="list-disc space-y-2 pl-5 text-body-sm text-fg-muted">
                   <li>Adds your tokens, type, shadows and fonts to your global CSS.</li>

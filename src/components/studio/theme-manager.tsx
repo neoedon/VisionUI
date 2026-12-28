@@ -2,9 +2,20 @@
 
 import * as React from "react";
 import { Check, ChevronsUpDown, CloudOff, Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import Image from "next/image";
+import { Link } from "@/components/ui/navigation";
+import { Table } from "@/components/ui/table";
+import { Surface, Typography } from "@/components/ui/surface";
+import { presetIndex, presetReferences, type PresetReference } from "@/design-system/preset-references";
+import { DocSection } from "./section";
+import type { Navigate } from "./navigation";
 import { ColorSwatch } from "@/components/color-swatch";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { TemplateExample } from "./template-examples";
+import { ToggleButton, ToggleButtonGroup } from "@/components/ui/button-group";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import WeeklyReport from "./weekly-report";
+import { RevenueCard } from "./pattern-gallery";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
@@ -201,10 +212,129 @@ export function ThemeManager({ className }: { className?: string }) {
           })}
         </DialogBody>
         <DialogFooter className="shrink-0 flex-wrap gap-(--ds-space-2)">
+          <DialogClose asChild><Link href="#themes/all-presets">Theme presets</Link></DialogClose>
           <ImportTheme onImport={() => requestAnimationFrame(() => lastRow.current?.scrollIntoView({ block: "nearest" }))} />
           <ThemeEditor onCreate={() => setOpen(false)} />
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function typePair({ fontDisplay, fontSans }: SavedTheme["config"]) {
+  return fontDisplay === fontSans ? fontSans : fontDisplay + " · " + fontSans;
+}
+
+const scenes = [
+  { label: "Report", template: "" },
+  { label: "Sign in", template: "Login card" },
+  { label: "Prompts", template: "Prompt library" },
+  { label: "Course", template: "Course detail" },
+];
+
+// Keep the same mounted example when the user changes the surrounding preset.
+function PresetPreview({ preset, navigate }: { preset: PresetReference; navigate: Navigate }) {
+  const { theme, config } = useTheme();
+  const [scene, changeScene] = React.useState(scenes[0]);
+  return (
+    <DocSection id="themes" title={preset.name}>
+      <Surface flow="split">
+        <Surface flow="row">
+          <ColorSwatch value={swatch(theme)} label="Primary color" />
+          <Typography variant="label">{theme.name} · {config.mode === "dark" ? "Dark" : "Light"}</Typography>
+          <Typography variant="muted">{typePair(config)}</Typography>
+        </Surface>
+        <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Themes", presetIndex)}>All presets</Button>
+      </Surface>
+      <Surface flow="split">
+        <ToggleButtonGroup type="single" aria-label="Theme preview" value={scene.label}
+          onValueChange={label => {
+            const next = scenes.find(option => option.label === label);
+            if (next) changeScene(next);
+          }}>
+          {scenes.map(({ label }) => <ToggleButton key={label} value={label}>{label}</ToggleButton>)}
+        </ToggleButtonGroup>
+        {scene.template && <Button variant="neutral" mode="outline" size="small"
+          onClick={() => navigate("Templates", scene.template)}>Open template</Button>}
+      </Surface>
+      {scene.template ? <TemplateExample name={scene.template} /> : (
+        <Surface flow="columns">
+          <RevenueCard />
+          <WeeklyReport />
+        </Surface>
+      )}
+      <Surface flow="split">
+        <Surface flow="row">
+          <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Components", "Button")}>Button</Button>
+          <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Templates", preset.template)}>{preset.template}</Button>
+          <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Templates")}>All templates</Button>
+        </Surface>
+        <Link external href={"https://astryx.atmeta.com/themes?theme=" + preset.name.toLowerCase()}>View original on Astryx</Link>
+      </Surface>
+    </DocSection>
+  );
+}
+
+export function ThemeReferences({ item, navigate, native }: { item: string; navigate: Navigate; native: boolean }) {
+  const [compare, choose] = React.useState<string[]>([]);
+  const { theme, themes } = useTheme();
+  const current = presetReferences.find(preset => preset.name === item);
+  if (current) return <PresetPreview preset={current} navigate={navigate} />;
+  const comparing = compare.length === 2;
+  const shown = comparing ? presetReferences.filter(preset => compare.includes(preset.name)) : presetReferences;
+  const settings = (preset: PresetReference) => themes.find(draft => draft.id === preset.id)?.config ?? preset.config;
+  return (
+    <DocSection id="themes" title="Theme presets">
+      <Surface flow="split">
+        <Typography variant="muted">{comparing ? "Compare presets" : compare.length ? "Choose one more preset to compare."
+          : "Apply an Astryx preset across the studio or select two to compare."}</Typography>
+        {compare.length > 0 && <Button size="small" mode="outline" variant="neutral" onClick={() => choose([])}>Clear selection</Button>}
+      </Surface>
+      <Surface flow="columns">
+        {shown.map(preset => {
+          const selected = compare.includes(preset.name);
+          const active = theme.id === preset.id;
+          return (
+            <Card key={preset.id}>
+              <CardContent>
+                <Surface flow="section">
+                  <Link action href={"#themes/" + preset.name.toLowerCase() + (native ? "/native" : "")}
+                    aria-label={"Apply " + preset.name + " preset"}>
+                    <Image src={preset.image} alt="" unoptimized />
+                  </Link>
+                  <Surface flow="field">
+                    <CardTitle role="heading" aria-level={3}>{preset.name}</CardTitle>
+                    <Typography variant="caption">{typePair(settings(preset))}</Typography>
+                  </Surface>
+                  <Surface flow="row">
+                    <Button size="small" variant={active ? "primary" : "neutral"} mode={active ? "solid" : "outline"}
+                      aria-label={(active ? "Preview " : "Use ") + preset.name} onClick={() => navigate("Themes", preset.name)}>
+                      {active ? "Active · Preview" : "Apply preset"}
+                    </Button>
+                    <Button size="small" mode="ghost" variant="neutral" aria-pressed={selected}
+                      aria-label={"Compare " + preset.name}
+                      onClick={() => choose(list => selected ? list.filter(name => name !== preset.name) : [...list, preset.name])}>
+                      {selected ? "Selected" : "Compare"}
+                    </Button>
+                  </Surface>
+                </Surface>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </Surface>
+      {comparing && <Table layout="reference" label="Compare presets"
+        rows={shown} rowKey={preset => preset.name} columns={[
+          { key: "theme", header: "Preset", cell: preset => preset.name },
+          { key: "fonts", header: "Typefaces", cell: preset => typePair(settings(preset)) },
+          { key: "primary", header: "Primary", cell: preset => {
+            const config = settings(preset);
+            return primaryFor(config, config.mode);
+          } },
+          { key: "shape", header: "Buttons", cell: preset => settings(preset).buttonShape === "pill" ? "Pill" : "Match radius" },
+          { key: "mode", header: "Mode", cell: preset => settings(preset).mode === "dark" ? "Dark" : "Light" },
+          { key: "template", header: "Suggested template", cell: preset => preset.template },
+        ]} />}
+    </DocSection>
   );
 }

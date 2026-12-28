@@ -15,19 +15,48 @@ import { Switch } from "@/components/ui/switch";
 // The two page plans are checked with pnpm check:ai. Only the reviewed component tree renders.
 export function ProfileSample() {
   const directoryId = React.useId();
+  const [saved, save] = React.useState({ name: "Sam Kim", about: "Product design", listed: false });
+  const [draft, edit] = React.useState(saved);
+  const [message, report] = React.useState("");
+  const name = React.useRef<HTMLInputElement>(null);
+  const dirty = saved.name !== draft.name || saved.about !== draft.about || saved.listed !== draft.listed;
+  function change(next: typeof draft) {
+    report("");
+    edit(next);
+  }
+  function submit() {
+    if (!draft.name.trim()) {
+      report("Enter a display name.");
+      name.current?.focus();
+      return;
+    }
+    const next = { ...draft, name: draft.name.trim() };
+    save(next);
+    edit(next);
+    report("Saved in this preview.");
+  }
   return (
     <>
       <Card>
         <CardHeader>
           <CardTitle>Public profile</CardTitle>
-          <CardDescription>Choose how teammates see you in the workspace.</CardDescription>
+          <CardDescription role="status" id={directoryId + "-status"}>{message || "Choose how teammates see you in the workspace."}</CardDescription>
         </CardHeader>
-        <CardContent><Label>Display name</Label><Input /></CardContent>
-        <CardContent><Label>About you</Label><Textarea /></CardContent>
+        <CardContent>
+          <Label htmlFor={directoryId + "-name"}>Display name</Label>
+          <Input id={directoryId + "-name"} ref={name} value={draft.name} required
+            aria-invalid={!!message && !draft.name.trim()} aria-describedby={directoryId + "-status"}
+            onChange={event => change({ ...draft, name: event.target.value })} />
+        </CardContent>
+        <CardContent>
+          <Label htmlFor={directoryId + "-about"}>About you</Label>
+          <Textarea id={directoryId + "-about"} value={draft.about}
+            onChange={event => change({ ...draft, about: event.target.value })} />
+        </CardContent>
         <CardDivider />
         <CardFooter>
-          <Button variant="primary">Save changes</Button>
-          <Button variant="neutral" mode="ghost">Cancel</Button>
+          <Button variant="primary" disabled={!dirty} onClick={submit}>Save changes</Button>
+          <Button variant="neutral" mode="ghost" disabled={!dirty} onClick={() => change(saved)}>Cancel</Button>
         </CardFooter>
       </Card>
       <Card>
@@ -35,7 +64,7 @@ export function ProfileSample() {
           <CardTitle>Discoverability</CardTitle>
           <CardDescription>Let other teams find your profile.</CardDescription>
         </CardHeader>
-        <CardFooter><Switch id={directoryId} /><Label htmlFor={directoryId}>Show in directory</Label></CardFooter>
+        <CardFooter><Switch id={directoryId} checked={draft.listed} onCheckedChange={listed => change({ ...draft, listed })} /><Label htmlFor={directoryId}>Show in directory</Label></CardFooter>
       </Card>
     </>
   );

@@ -1,0 +1,9 @@
+{
+  "kind": "component",
+  "tokens": {
+    "backgroundColor": "--danger-subtle", "color": "--danger-fg", "borderColor": "--danger-line",
+    "borderWidth": "--ds-stroke", "boxShadow": "--ds-shadow-control", "hoverBackground": "--hover",
+    "padding": "--ds-space-1", "focusColor": "--line-focus"
+  },
+  "children": [{"component":"Button","props":{"variant":"danger","mode":"solid"}}]
+}

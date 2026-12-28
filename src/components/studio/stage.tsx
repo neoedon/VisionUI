@@ -25,7 +25,12 @@ import Image from "next/image";
 import viaim from "./viaim-logo.svg";
 import { RecordingWorkspace } from "./recording-workspace";
 import { CustomerSupport } from "./customer-support";
-import { DocSection, WorkspaceSection } from "./section";
+import { DocSection, TemplateBrowser, WorkspaceSection } from "./section";
+
+import { TemplateExample } from "./template-examples";
+import { templateIndex } from "@/design-system/template-catalog";
+import { ThemeReferences } from "./theme-manager";
+import { presetIndex } from "@/design-system/preset-references";
 
 function Overview({ item }: { item: string }) {
   if (item === "Color") return <Colors />;
@@ -71,12 +76,17 @@ function Content({ view, navigate, entries }: { view: View; navigate: Navigate; 
     case "Foundations": return <Library entries={entries} scope={item as Scope} />;
     case "Components": return <ComponentsShowcase view={view} navigate={navigate} />;
     case "Patterns": return <PatternSamples view={view} />;
+    case "Themes": return <ThemeReferences item={item} native={view.native} navigate={navigate} />;
+    case "Templates": {
+      if (item === templateIndex) return <TemplateBrowser navigate={navigate} />;
+      return <DocSection id="templates" title={item} view={view}><TemplateExample name={item} /></DocSection>;
+    }
     case "Pages":
-  if (item === "Chat") return <DocSection id="pages" title={item} view={view}><ChatPage /></DocSection>;
+    if (item === "Chat") return <DocSection id="pages" title={item} view={view}><ChatPage /></DocSection>;
     if (item === "Email") return <DocSection id="pages" title={item} view={view}><Mailbox /></DocSection>;
-  if (item === "Finances") return <DocSection id="pages" title={item} view={view}><Finances /></DocSection>;
-  if (item === "Crypto wallet") return <DocSection id="pages" title={item} view={view}><Portfolio /></DocSection>;
-  if (item === "Fitness") return <DocSection id="pages" title={item} view={view}><Fitness /></DocSection>;
+    if (item === "Finances") return <DocSection id="pages" title={item} view={view}><Finances /></DocSection>;
+    if (item === "Crypto wallet") return <DocSection id="pages" title={item} view={view}><Portfolio /></DocSection>;
+    if (item === "Fitness") return <DocSection id="pages" title={item} view={view}><Fitness /></DocSection>;
     if (item === "CRM" || item === "Dashboard") return (
       <DocSection id="pages" title={item} view={view}>
         {item === "CRM" ? <Contacts page /> : <Dashboard />}
@@ -167,7 +177,7 @@ export function Stage({ view, navigate, entries }: { view: View; navigate: Navig
   return (
     <main aria-label={view.tab === "Brand" ? "Brand" : native ? "Native preview" : "Web preview"} data-platform={native ? "native" : "web"}
       className={cn("group/stage min-h-0 min-w-0 flex-1 lg:row-span-2", !native && "lg:grid lg:grid-cols-1 lg:grid-rows-subgrid", native && "@container/viewport p-(--ds-space-3) lg:pb-(--ds-space-6)")}>
-      <Viewport key={view.tab + view.item} native={native}>
+      <Viewport key={view.tab === "Themes" && view.item !== presetIndex ? "Themes" : view.tab + view.item} native={native}>
         <Content view={view} navigate={navigate} entries={entries} />
       </Viewport>
     </main>

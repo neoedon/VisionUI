@@ -1,0 +1,5 @@
+{
+  "kind": "component",
+  "tokens": {"padding": "--ds-space-5","gap":"--ds-space-5","backgroundColor":"--canvas"},
+  "children":[{"component":"Surface"},{"component":"Card"},{"component":"Typography"},{"component":"Link"}]
+}

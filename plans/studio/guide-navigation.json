@@ -1,0 +1,123 @@
+{
+  "kind": "component",
+  "tokens": {
+    "color": "--fg",
+    "fontSize": "--ds-text-body-sm",
+    "gap": "--ds-space-3",
+    "padding": "--ds-space-3",
+    "focusColor": "--line-focus"
+  },
+  "children": [
+    {
+      "component": "MorphTabs",
+      "children": [
+        {
+          "component": "Surface",
+          "text": "Overview"
+        },
+        {
+          "component": "Surface",
+          "text": "Properties"
+        },
+        {
+          "component": "Surface",
+          "text": "Accessibility"
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Best practices"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Typography"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "SearchField"
+        },
+        {
+          "component": "Table"
+        },
+        {
+          "component": "Select"
+        },
+        {
+          "component": "Input"
+        },
+        {
+          "component": "Button",
+          "text": "Save changes",
+          "props": {
+            "variant": "primary",
+            "mode": "solid",
+            "size": "medium"
+          }
+        },
+        {
+          "component": "Badge"
+        },
+        {
+          "component": "CopyButton"
+        },
+        {
+          "component": "CodeBlock"
+        },
+        {
+          "component": "Checkbox"
+        },
+        {
+          "component": "FieldMessage"
+        },
+        {
+          "component": "Link"
+        },
+        {
+          "component": "Label"
+        },
+        {
+          "component": "SelectTrigger",
+          "children": [
+            {
+              "component": "SelectValue"
+            }
+          ]
+        },
+        {
+          "component": "SelectContent",
+          "children": [
+            {
+              "component": "SelectItem"
+            }
+          ]
+        },
+        {
+          "component": "EmptyState"
+        },
+        {
+          "component": "ButtonGroup"
+        }
+      ]
+    }
+  ]
+}

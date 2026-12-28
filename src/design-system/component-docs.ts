@@ -1,3 +1,4 @@
+import { guidance } from "./docs/guidance";
 import { formsDocs } from "./docs/forms";
 import { colorsDocs } from "./docs/colors";
 import { menusDocs } from "./docs/menus";
@@ -475,6 +476,7 @@ export function componentPrompt(name: ComponentName, mode: Mode, native: boolean
     doc.description,
     "Use the installed " + mode + " theme in the " + (native ? "Native-sized React preview" : "Web preview") + ".",
     doc.anatomy,
+    ...guidance[name],
     ...(Object.keys(components).length ? [settingsPrompt(components)] : []),
     ...aiContract.rules,
     workflowGuidance(),

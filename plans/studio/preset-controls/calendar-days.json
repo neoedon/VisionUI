@@ -1,0 +1,9 @@
+{
+  "kind": "component",
+  "tokens": { "borderRadius": "--ds-radius-sm", "padding": "--ds-space-1" },
+  "children": [
+    { "component": "Calendar", "props": { "view": "month" } },
+    { "component": "RangeCalendar" },
+    { "component": "Button", "props": { "size": "small" } }
+  ]
+}

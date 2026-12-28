@@ -1,0 +1,9 @@
+{
+  "kind": "component",
+  "tokens": { "padding": "--ds-space-1" },
+  "children": [
+    { "component": "DropZone", "children": [{ "component": "Button", "props": { "size": "small" } }] },
+    { "component": "RichTextEditor" },
+    { "component": "CopyButton", "children": [{ "component": "Button" }] }
+  ]
+}

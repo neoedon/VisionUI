@@ -1,0 +1,9 @@
+{
+  "kind": "component",
+  "tokens": {
+    "boxShadow": "--ds-shadow-md", "borderRadius": "--ds-radius-xl",
+    "backgroundColor": "--control", "hoverBackground": "--control-hover",
+    "color": "--fg", "fontFamily": "--ds-font-display"
+  },
+  "children": [{"component":"Card"}, {"component":"CardTitle"}, {"component":"Button"}, {"component":"Badge"}]
+}

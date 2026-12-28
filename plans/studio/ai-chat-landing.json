@@ -1,0 +1,49 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Typography",
+          "text": "How can I help with your meeting?"
+        },
+        {
+          "component": "ChatConversation"
+        },
+        {
+          "component": "PromptInput"
+        },
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "PromptSuggestion",
+              "text": "Summarize the meeting"
+            },
+            {
+              "component": "PromptSuggestion",
+              "text": "List action items"
+            },
+            {
+              "component": "PromptSuggestion",
+              "text": "Draft a follow-up"
+            }
+          ]
+        },
+        {
+          "component": "FieldMessage"
+        },
+        {
+          "component": "Button",
+          "text": "New chat",
+          "props": {
+            "variant": "neutral",
+            "mode": "outline",
+            "size": "small"
+          }
+        }
+      ]
+    }
+  ]
+}

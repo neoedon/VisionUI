@@ -4,7 +4,7 @@ import * as React from "react";
 import { ChevronRight, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
-import { brandSections, Navigation, useStudioView, type BrandTab, type Navigate, type StudioTab } from "@/components/studio/navigation";
+import { brandSections, Navigation, useStudioView, workspaceName, type BrandTab, type Navigate, type StudioTab } from "@/components/studio/navigation";
 import { isComponentName } from "@/design-system/component-docs";
 import { Stage } from "@/components/studio/stage";
 import { ThemeManager } from "@/components/studio/theme-manager";
@@ -100,7 +100,7 @@ export function FoundationStudio({ initialTab = "Foundations" }: { initialTab?: 
           <div inert={view.full} className="flex shrink-0 items-center justify-between gap-(--ds-space-2) px-(--ds-space-3) lg:hidden">
             <DialogTrigger asChild>
               <Button variant="neutral" mode="ghost" ref={navigationToggle} aria-label="Navigation" size="small" className="h-auto min-w-0 shrink py-(--ds-space-2)">
-                <Menu /><span className="hidden sm:contents">{view.tab}<ChevronRight /></span>
+                <Menu /><span className="hidden sm:contents">{workspaceName(view.tab)}<ChevronRight /></span>
                 <span className="min-w-0 text-left whitespace-normal [overflow-wrap:anywhere]">{view.item}</span>
               </Button>
             </DialogTrigger>

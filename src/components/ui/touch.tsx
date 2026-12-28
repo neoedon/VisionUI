@@ -445,6 +445,7 @@ type PanelProps = {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
 };
+type MorphTabsProps = PanelProps & { fitContent?: boolean };
 function Panels({
   label,
   items,
@@ -452,8 +453,9 @@ function Panels({
   defaultValue,
   onValueChange,
   swipe,
+  fitContent,
   defaults,
-}: PanelProps & { swipe?: boolean; defaults?: string }) {
+}: MorphTabsProps & { swipe?: boolean; defaults?: string }) {
   const enabled = items.filter((item) => !item.disabled);
   const [selected, change] = useControlState(value, defaultValue ?? enabled[0]?.value ?? "", onValueChange);
   const current = enabled.find((it) => it.value === selected) ?? enabled[0];
@@ -468,7 +470,7 @@ function Panels({
       onValueChange={change}
       className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
     >
-      <SegmentedList aria-label={label}>
+      <SegmentedList aria-label={label} className={fitContent ? "w-fit max-w-full justify-self-start" : undefined}>
         {items.map((it) => (
           <SegmentedTrigger
             key={it.value}
@@ -476,8 +478,9 @@ function Panels({
             disabled={it.disabled}
             aria-label={it.label}
             className={cn(
-              !swipe &&
-                "transition-[flex-grow] duration-(--ds-duration-normal) data-[state=active]:grow-2 motion-reduce:transition-none",
+              fitContent
+                ? "max-w-max px-(--ds-space-3)"
+                : !swipe && "transition-[flex-grow] duration-(--ds-duration-normal) data-[state=active]:grow-2 motion-reduce:transition-none",
             )}
           >
             {it.icon}
@@ -495,7 +498,7 @@ function Panels({
     </Tabs>
   );
 }
-function MorphTabs(props: PanelProps) {
+function MorphTabs(props: MorphTabsProps) {
   return <Panels {...props} defaults={useComponentClass("Morph tabs")} />;
 }
 function SwipeableTabs(props: PanelProps) {

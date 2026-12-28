@@ -1,0 +1,40 @@
+{
+  "kind": "component",
+  "tokens": {
+    "padding": "--ds-space-1",
+    "borderWidth": "--ds-stroke",
+    "color": "--fg-inverse",
+    "borderColor": "--neutral-line",
+    "backgroundColor": "--inverse"
+  },
+  "children": [
+    {
+      "component": "Badge",
+      "props": {
+        "status": "neutral",
+        "variant": "solid"
+      }
+    },
+    {
+      "component": "Badge",
+      "props": {
+        "status": "neutral",
+        "variant": "outline"
+      }
+    },
+    {
+      "component": "Badge",
+      "props": {
+        "status": "neutral",
+        "variant": "tint"
+      }
+    },
+    {
+      "component": "Badge",
+      "props": {
+        "status": "neutral",
+        "variant": "soft"
+      }
+    }
+  ]
+}

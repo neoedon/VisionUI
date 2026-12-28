@@ -1,0 +1,51 @@
+{
+  "kind": "component",
+  "tokens": {
+    "padding": "--ds-space-1",
+    "borderWidth": "--ds-stroke",
+    "color": "--highlight-fg",
+    "borderColor": "--highlight-line",
+    "backgroundColor": "--highlight-subtle"
+  },
+  "children": [
+    {
+      "component": "Badge",
+      "props": {
+        "status": "highlight",
+        "variant": "solid"
+      }
+    },
+    {
+      "component": "Badge",
+      "props": {
+        "status": "highlight",
+        "variant": "outline"
+      }
+    },
+    {
+      "component": "Badge",
+      "props": {
+        "status": "highlight",
+        "variant": "tint"
+      }
+    },
+    {
+      "component": "Badge",
+      "props": {
+        "status": "highlight",
+        "variant": "soft"
+      }
+    },
+    {
+      "component": "Alert",
+      "children": [
+        {
+          "component": "AlertTitle"
+        },
+        {
+          "component": "AlertDescription"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "pattern",
+  "children": [
+    {"component":"Surface","children":[{"component":"Link"},{"component":"Typography"},{"component":"CopyButton"}]},
+    {"component":"Calendar","props":{"view":"month"}},
+    {"component":"Label","text":"Review notes"},{"component":"Textarea"},{"component":"CopyButton","text":"Copy review"},
+    {"component":"ButtonGroup","children":[{"component":"Button","text":"Try another example","props":{"size":"small","variant":"neutral","mode":"outline"}}]}
+  ]
+}

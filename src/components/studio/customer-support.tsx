@@ -385,7 +385,7 @@ export function CustomerSupport({ view, mark }: { view: View; mark?: React.React
   ];
   const prompt = row.device === "RecDot" ? templates(t)[1] : templates(t)[0];
   const changeSize = () => {
-    window.history.pushState(null, "", "#pages/customer-support" + (view.full ? "" : "/full"));
+    window.history.pushState(null, "", (view.legacyPages ? "#pages/customer-support" : "#templates/customer-support") + (view.full ? "" : "/full"));
     window.dispatchEvent(new Event("studio:navigate"));
   };
   return (

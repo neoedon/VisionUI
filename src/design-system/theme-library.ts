@@ -3,11 +3,12 @@ import { readBrandCopy, type BrandCopy, type BrandField } from "./brand-copy";
 import { componentId, componentsFromId } from "./component-settings";
 import { configId, decodeConfig, defaultConfig, migrateStoredConfig, sanitizeConfig, type ThemeConfig } from "./config";
 import { systemName } from "./guidelines";
+import { presetById } from "./theme-presets";
 import { isLogo, readLogos, type LogoSlot, type ThemeLogos } from "./theme-logos";
 
 export type Snapshot = { config: ThemeConfig; components: ComponentSettings; brandName: string; brandCopy: BrandCopy; logos?: ThemeLogos };
 type Publication = { url: string; time: string };
-export type SavedTheme = Snapshot & { id: string; name: string; published?: Publication };
+export type SavedTheme = Snapshot & { id: string; name: string; preset?: string; published?: Publication };
 type Library = { activeId: string; themes: SavedTheme[] };
 type History = { past: Snapshot[]; future: Snapshot[] };
 
@@ -23,6 +24,17 @@ function initialLibrary(): Library {
 
 export function activeTheme({ themes, activeId }: Library) {
   return themes.find((t) => t.id === activeId)!;
+}
+
+// A draft owns its history. Only the public recipe key travels with copies.
+export function themePreset(theme: SavedTheme) {
+  return presetById(theme.id) ?? (theme.preset ? presetById(theme.preset) : undefined);
+}
+
+function presetMetadata(value: unknown) {
+  if (value === undefined) return {};
+  if (typeof value !== "string" || !presetById(value)) throw Error("Unknown component preset");
+  return { preset: value };
 }
 
 function nameKey(name: string) {
@@ -61,13 +73,14 @@ function availableName(themes: SavedTheme[], base: string) {
   }
 }
 
-function newTheme(name: string, { config, components, brandName, brandCopy, logos }: Snapshot): SavedTheme {
+type PortableTheme = Snapshot & { preset?: string };
+function newTheme(name: string, { config, components, brandName, brandCopy, logos, preset }: PortableTheme): SavedTheme {
   // randomUUID requires a secure origin. The studio can also run on a LAN.
   const id = crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join("-");
-  return { id, name, config, components, brandName, brandCopy, logos };
+  return { id, name, config, components, brandName, brandCopy, logos, ...presetMetadata(preset) };
 }
 
-function append(library: Library, name: string, settings: Snapshot): Library {
+function append(library: Library, name: string, settings: PortableTheme): Library {
   const theme = newTheme(name, settings);
   return { activeId: theme.id, themes: [...library.themes, theme] };
 }
@@ -119,7 +132,7 @@ function readThemeExport(raw: string, filename: string) {
   const config = readConfig(data.config, true);
   const components = legacy && data.componentSettings === undefined ? {} : readComponents(data.componentSettings);
   // Local IDs, publications and generated tokens/bindings never come from the file.
-  return { name: name.trim(), config, components, ...readBrand(data) };
+  return { name: name.trim(), config, components, ...presetMetadata(data.preset), ...readBrand(data) };
 }
 
 function readLibrary(raw: string) {
@@ -141,7 +154,7 @@ function readLibrary(raw: string) {
       migrated = true;
     }
     themes.push({
-      id, name: name.trim(), ...readBrand(item), config: readConfig(item.config),
+      id, name: name.trim(), ...presetMetadata(item.preset), ...readBrand(item), config: readConfig(item.config),
       components, published: publication(published),
     });
     ids.add(id);
@@ -180,11 +193,13 @@ function fromLink(library: Library, hash: string) {
   if (!config) return;
   const components = componentsFromId(params.get("c"));
   if (!components) return;
+  const preset = params.get("p") ?? undefined;
+  if (preset !== undefined && (!presetById(preset) || params.getAll("p").length !== 1)) return;
   const id = configId(config);
   const settings = componentId(components);
-  const match = library.themes.find((t) => configId(t.config) === id && componentId(t.components) === settings);
+  const match = library.themes.find((t) => themePreset(t)?.id === preset && configId(t.config) === id && componentId(t.components) === settings);
   if (match) return { ...library, activeId: match.id };
-  return append(library, availableName(library.themes, "Shared theme"), { ...defaults, config, components });
+  return append(library, availableName(library.themes, "Shared theme"), { ...defaults, config, components, preset });
 }
 
 // A single storage entry commits the active ID and every part of its draft together.
@@ -326,11 +341,29 @@ export function createThemeStore() {
     },
     selectTheme(id: string) {
       const { library } = state;
-      if (library.activeId !== id && library.themes.some((t) => t.id === id)) save({ ...library, activeId: id });
+      if (library.activeId === id) return;
+      let themes = library.themes;
+      if (!themes.some((theme) => theme.id === id)) {
+        const preset = presetById(id);
+        if (!preset) return;
+        // Keep identity and component choices. An existing name never identifies a preset.
+        const draft = {
+          ...snapshot(), id, name: availableName(themes, preset.name),
+          config: readConfig(preset.config, true),
+        };
+        themes = [...themes, draft];
+      }
+      if (state.storageError && presetById(id)) {
+        // A bookmarked preset must not replace unreadable local data.
+        state = { ...state, library: { activeId: id, themes }, ...noHistory };
+        emit();
+        return;
+      }
+      save({ activeId: id, themes });
     },
     createTheme(name: string, copyCurrent: boolean) {
       if (!name.trim() || nameTaken(state.library.themes, name)) return;
-      save(append(state.library, name.trim(), copyCurrent ? snapshot() : defaults));
+      save(append(state.library, name.trim(), copyCurrent ? { ...snapshot(), preset: themePreset(activeTheme(state.library))?.id } : defaults));
     },
     importTheme(raw: string, filename: string): SavedTheme | "invalid" | "storage" {
       let parsed;

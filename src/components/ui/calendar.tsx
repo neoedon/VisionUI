@@ -390,7 +390,7 @@ function DateGrid(props: GridProps) {
                             aria-disabled={blocked || readOnly || undefined}
                             tabIndex={!leaving && cursor === day ? 0 : -1}
                             className={cn(
-                              "h-(--ds-size-sm) min-h-min w-(--ds-size-sm) max-w-full min-w-min p-(--ds-space-1) focus-visible:z-10 @max-3xs/calendar:w-full",
+                              "h-(--ds-size-sm) min-h-min w-(--ds-size-sm) max-w-full min-w-min rounded-sm p-(--ds-space-1) focus-visible:z-10 @max-3xs/calendar:w-full",
                               markers && "flex-col gap-0",
                               !picked && !blocked && "text-fg",
                               inside && "bg-primary-subtle",

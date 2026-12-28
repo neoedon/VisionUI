@@ -4,11 +4,51 @@ import * as React from "react";
 import { Contrast } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, focus } from "@/lib/utils";
-import { ColorSwatch } from "@/components/color-swatch";
+import { ColorSwatch } from "@/components/ui/color-swatch";
+import { Card } from "@/components/ui/card";
+import { componentSamples } from "./component-samples";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ComponentName } from "@/design-system/component-docs";
 import { semanticTokens, type TokenMap } from "@/design-system/tokens";
 import { useTheme } from "./theme-provider";
+
+export function SampleHost({ name, children }: React.PropsWithChildren<{ name: ComponentName }>) {
+  const { host: Host } = componentSamples[name];
+  return Host ? <Host>{children}</Host> : children;
+}
+
+export function Preview({ name, compact = false }: { name: ComponentName; compact?: boolean }) {
+  const { usage, wide } = componentSamples[name];
+  return (
+    <div className={cn("flex min-w-0 flex-1 items-center justify-center text-body-sm",
+      compact ? "py-(--ds-space-2)" : "py-(--ds-space-8)")}>
+      <div className={cn("min-w-0", wide && "w-full", wide === true && !compact && "@xl/stage:w-2/3 @3xl/stage:w-1/2")}>
+        {compact ? <SampleHost name={name}>{usage}</SampleHost> : usage}
+      </div>
+    </div>
+  );
+}
+
+export function Specimen({ label, children, className, bodyClassName, backdrop }: {
+  label?: string; children: React.ReactNode; className?: string; bodyClassName?: string; backdrop?: React.ReactNode;
+}) {
+  const content = <div className={cn("min-w-0 overflow-x-auto p-(--ds-space-5)", bodyClassName)}>{children}</div>;
+  return (
+    <Card className={cn("min-w-0 overflow-hidden", className)}>
+      {label && (
+        <div className="px-(--ds-space-5) py-(--ds-space-4) text-ui-sm text-fg-muted">{label}</div>
+      )}
+      {backdrop ? <div className="relative isolate min-w-0">{backdrop}{content}</div> : content}
+    </Card>
+  );
+}
+
+// Keep the named container when the example is mounted without the Studio shell.
+export function PreviewStage({ children, workspace }: React.PropsWithChildren<{ workspace?: boolean }>) {
+  return <div data-preview-stage="" className={workspace
+    ? "fixed inset-0 @container/viewport bg-canvas"
+    : "@container/stage grid min-w-0 grid-cols-1 self-start gap-(--ds-space-5)"}>{children}</div>;
+}
 
 const choices = {
   theme: "Follow theme",

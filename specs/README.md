@@ -22,7 +22,7 @@ Native select is a form field built from the shared Label, Select and feedback c
 
 ## Booking and Schedule
 
-Open **Patterns → Booking** or **Pages → Schedule**. Enter the two times for a single date or turn on **Across dates** and choose both dates in the calendar. Both clocks support typing and hour and minute menus. The default menu step is 15 minutes. Typed times accept any valid minute.
+Open **Patterns → Booking** or **Templates → Schedule**. Enter the two times for a single date or turn on **Across dates** and choose both dates in the calendar. Both clocks support typing and hour and minute menus. The default menu step is 15 minutes. Typed times accept any valid minute.
 
 The two independent entries under **Date & time** are Time range picker and Date and time range picker. A named range submits `.start` and `.end` with local `HH:mm` values or local `YYYY-MM-DDTHH:mm` timestamps respectively. The end must follow the start. A session can start when another ends. A session ending at midnight occupies only the preceding days. Schedule lists the occupied part on each day. Changes stay in the mounted example.
 

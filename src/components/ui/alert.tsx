@@ -17,25 +17,25 @@ const icons = {
 
 const alertVariants = cva("flex w-full items-start gap-3 rounded-xl p-4 text-body-sm [&>svg]:size-5 [&>svg]:shrink-0", {
   variants: {
-    variant: { solid: "text-white", soft: "text-fg", outline: "bg-floating text-fg shadow-md" },
+    variant: { solid: "ring-inset ring-(length:--ds-stroke)", soft: "text-fg", outline: "bg-floating text-fg shadow-md" },
     status: { success: "", danger: "", warning: "", info: "", highlight: "" },
   },
   compoundVariants: [
-    { variant: "solid", status: "success", class: "bg-success" },
-    { variant: "solid", status: "danger", class: "bg-danger" },
-    { variant: "solid", status: "warning", class: "bg-warning" },
-    { variant: "solid", status: "info", class: "bg-info" },
-    { variant: "solid", status: "highlight", class: "bg-highlight" },
-    { variant: "soft", status: "success", class: "bg-success-subtle [&>svg]:text-success" },
-    { variant: "soft", status: "danger", class: "bg-danger-subtle [&>svg]:text-danger" },
-    { variant: "soft", status: "warning", class: "bg-warning-subtle [&>svg]:text-warning" },
-    { variant: "soft", status: "info", class: "bg-info-subtle [&>svg]:text-info" },
-    { variant: "soft", status: "highlight", class: "bg-highlight-subtle [&>svg]:text-highlight" },
-    { variant: "outline", status: "success", class: "[&>svg]:text-success" },
-    { variant: "outline", status: "danger", class: "[&>svg]:text-danger" },
-    { variant: "outline", status: "warning", class: "[&>svg]:text-warning" },
-    { variant: "outline", status: "info", class: "[&>svg]:text-info" },
-    { variant: "outline", status: "highlight", class: "[&>svg]:text-highlight" },
+    { variant: "solid", status: "success", class: "bg-success-subtle text-success-fg ring-success-line" },
+    { variant: "solid", status: "danger", class: "bg-danger-subtle text-danger-fg ring-danger-line" },
+    { variant: "solid", status: "warning", class: "bg-warning-subtle text-warning-fg ring-warning-line" },
+    { variant: "solid", status: "info", class: "bg-info-subtle text-info-fg ring-info-line" },
+    { variant: "solid", status: "highlight", class: "bg-highlight-subtle text-highlight-fg ring-highlight-line" },
+    { variant: "soft", status: "success", class: "bg-success-subtle [&>svg]:text-success-fg" },
+    { variant: "soft", status: "danger", class: "bg-danger-subtle [&>svg]:text-danger-fg" },
+    { variant: "soft", status: "warning", class: "bg-warning-subtle [&>svg]:text-warning-fg" },
+    { variant: "soft", status: "info", class: "bg-info-subtle [&>svg]:text-info-fg" },
+    { variant: "soft", status: "highlight", class: "bg-highlight-subtle [&>svg]:text-highlight-fg" },
+    { variant: "outline", status: "success", class: "[&>svg]:text-success-fg" },
+    { variant: "outline", status: "danger", class: "[&>svg]:text-danger-fg" },
+    { variant: "outline", status: "warning", class: "[&>svg]:text-warning-fg" },
+    { variant: "outline", status: "info", class: "[&>svg]:text-info-fg" },
+    { variant: "outline", status: "highlight", class: "[&>svg]:text-highlight-fg" },
   ],
   defaultVariants: { variant: "soft", status: "info" },
 });
@@ -103,7 +103,7 @@ function Alert({
       <Icon />
       <div className="flex flex-1 flex-col gap-(--ds-space-2)">
         {title && <AlertTitle>{title}</AlertTitle>}
-        {children && <AlertDescription className={resolvedVariant === "solid" ? "text-white/90" : undefined}>{children}</AlertDescription>}
+        {children && <AlertDescription className={resolvedVariant === "solid" ? "text-inherit" : undefined}>{children}</AlertDescription>}
       </div>
       {dismiss}
     </div>
@@ -125,7 +125,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
     <div
       data-slot="alert-description"
       className={cn(
-        "col-start-1 grid justify-items-start gap-(--ds-space-2) text-body-sm text-fg-muted group-has-[>svg]/alert:col-start-2 group-data-[variant=solid]/alert:text-white/90",
+        "col-start-1 grid justify-items-start gap-(--ds-space-2) text-body-sm text-fg-muted group-has-[>svg]/alert:col-start-2 group-data-[variant=solid]/alert:text-inherit",
         className,
       )}
       {...props}

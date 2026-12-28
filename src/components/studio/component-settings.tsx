@@ -15,12 +15,12 @@ import { slug } from "./navigation";
 import { useTheme } from "./theme-provider";
 
 // On stacked panes the controls can cover the preview. Keep a visible example in
-// place and reveal Usage only when no live example is visible.
+// place and reveal the current tab’s first sample when necessary.
 function revealSample() {
   const viewport = document.querySelector("[data-preview-scroll]");
   if (!viewport) return;
   const bounds = viewport.getBoundingClientRect();
-  const samples = viewport.querySelectorAll("[data-topic=usage] > :last-child, [data-topic=examples] > :not(:first-child)");
+  const samples = viewport.querySelectorAll(":is([data-topic=usage], [data-topic=try-it], [data-topic=live-preview]) > :last-child, [data-topic=examples] > :not(:first-child)");
   for (const sample of samples) {
     const rect = sample.getBoundingClientRect();
     if (rect.top >= bounds.top && rect.bottom <= bounds.bottom) return;

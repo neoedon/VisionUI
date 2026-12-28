@@ -23,7 +23,7 @@ export function Palette({ onPick }: { onPick: (name: string) => void }) {
     <div className="grid grid-cols-3 gap-3 @xl/stage:grid-cols-6">
       {["danger", "warning", "caution", "success", "info", "highlight"].map((key) => (
         <Button key={key} variant="neutral" mode="ghost" size="small" layout="stack" onClick={() => onPick(key)} tooltip={`Inspect --${key}`}>
-          <span className="flex h-24 flex-col overflow-hidden rounded-[inherit]">
+          <span className="flex h-24 flex-col overflow-hidden rounded-concentric-1">
             <span className="flex-1" style={{ background: colors[key] }} />
             <span className="flex h-6">{["subtle", "line", "fg"].map((suffix) =>
               <span key={suffix} className="flex-1" style={{ background: colors[key + "-" + suffix] }} />)}</span>

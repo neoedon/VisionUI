@@ -5,7 +5,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDownIcon, ChevronUpIcon, type LucideIcon } from "lucide-react";
 import { cn, focus, menuFocus } from "@/lib/utils";
 import { Separator } from "./separator";
-import { useControlFocus, useComponentClass, useLayerPlacement } from "./component-defaults";
+import { secondarySurfaces, useComponentPreset, useControlFocus, useComponentClass, useLayerPlacement } from "./component-defaults";
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
@@ -25,6 +25,8 @@ function SelectTrigger({ className, children, indicator: Indicator = ChevronDown
 }) {
   useControlFocus();
   const defaults = useComponentClass("Select");
+  const preset = useComponentPreset();
+  const invalid = props["aria-invalid"] === true || props["aria-invalid"] === "true";
   const size = sizeProp in stockSizes ? stockSizes[sizeProp as keyof typeof stockSizes] : sizeProp;
   return (
     <SelectPrimitive.Trigger
@@ -44,6 +46,10 @@ function SelectTrigger({ className, children, indicator: Indicator = ChevronDown
         size === "medium" && "h-(--ds-size-control) rounded-lg pr-3 pl-3 max-md:h-(--ds-size-touch)",
         size === "small" && "h-(--ds-size-sm) rounded-md pr-3 pl-3",
         size === "xsmall" && "h-(--ds-size-xs) rounded-md pr-3 pl-2",
+        !invalid && !props.disabled && secondarySurfaces[preset],
+        preset && "disabled:bg-subtle disabled:text-fg-disabled disabled:shadow-none",
+        preset === "astryx:butter" && "rounded-sm",
+        preset === "astryx:gothic" && "rounded-2xl",
         className,
         defaults,
       )}
@@ -90,12 +96,15 @@ function MenuSurface({ className, ref, anchored, ...props }: React.ComponentProp
     const root = host.current;
     if (!root || index === menuCorners.length - 1) return;
     const check = () => {
-      const items = root.querySelectorAll<HTMLElement>('[role=option], [role^=menuitem]');
+      const items = root.querySelectorAll<HTMLElement>('[role=option], [role^=menuitem], [data-slot=menu-viewport] > [role=status]');
       for (const item of items) {
         if (!item.offsetHeight) continue;
         const css = getComputedStyle(item);
-        const diameter = parseFloat(css.borderTopLeftRadius) * 2;
-        if (diameter > Math.min(parseFloat(css.height), parseFloat(css.width))) {
+        const radius = parseFloat(css.borderTopLeftRadius);
+        // Tall multiline options can fit the diameter while their text still crosses the curve.
+        const x = Math.max(0, radius - parseFloat(css.paddingLeft));
+        const y = Math.max(0, radius - parseFloat(css.paddingTop));
+        if (radius * 2 > Math.min(parseFloat(css.height), parseFloat(css.width)) || Math.hypot(x, y) > radius) {
           setIndex(index + 1);
           return;
         }

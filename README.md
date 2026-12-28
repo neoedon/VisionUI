@@ -6,11 +6,21 @@ VisionUI extends [Cards](https://cards.uidesigncourse.com) with a [Foundations e
 
 [Brand](http://127.0.0.1:3000/) and [Foundations](http://127.0.0.1:3000/foundations) open the same editor. Pick a workspace and a category on the left. Brand has General, Guide and Assets. Other sections support Web and Native, a phone-sized browser preview. The right panel edits the same theme used by the preview, navigation, dialogs and controls.
 
+### Guides, templates and themes
+
+Start on [Button → Properties](http://127.0.0.1:3000/#components/button/properties). Each component has Overview, Properties and Accessibility tabs. Use the arrow keys or Home and End to move between tabs. Share a tab, section or individual example. **Try in Properties** opens the same example. Button, Input, Badge and Calendar support local edits and validated JSON. **Copy review** captures manual accessibility checks and notes for the current preview. **Used in templates** links to working examples. Open **Reuse** in a template to find the corresponding component guides.
+
+[All templates](http://127.0.0.1:3000/#templates/all-templates) groups the 12 original pages and eight interactive examples in ten categories. Try [Kanban board](http://127.0.0.1:3000/#templates/kanban-board), [Course detail](http://127.0.0.1:3000/#templates/course-detail), [Prompt library](http://127.0.0.1:3000/#templates/prompt-library) or [Shell nav](http://127.0.0.1:3000/#templates/shell-nav). Search by task, category or component, press Enter to preview a match, or copy the JSON plan. Existing `#pages/…` links still work.
+
+Choose a preset in [Themes](http://127.0.0.1:3000/#themes/all-presets) or use **Style → Theme preset** while viewing a component or template. The studio switches to the same editable theme everywhere. Switch presets within the report, sign-in form, prompt library or course to compare the same data and interaction state. Comparing two presets in the catalog leaves the active theme unchanged.
+
+The first selection creates a separate local draft with the current brand and component choices. Later selections reopen that draft, including any edits. Reset theme restores the preset’s visual settings and keeps the current mode. Deleting a preset draft leaves the built-in preset available for a fresh start. The [Butter bookmark](http://127.0.0.1:3000/#themes/butter) selects Butter on opening. See the [integration notes and review guide in Chinese](specs/astryx.md) for source references, coverage and next steps.
+
 ### New projects and existing products
 
-Open [Pages → Customer support](http://127.0.0.1:3000/#pages/customer-support) and expand the workspace to try the sample conversations. **Reuse** offers separate instructions for new builds and migrations. The support page and its three patterns also provide validated JSON plans. See the [review and test guide](specs/customer-support.md) for the design decisions, local demo limits and verification steps.
+Open [Templates → Customer support](http://127.0.0.1:3000/#templates/customer-support) and expand the workspace to try the sample conversations. **Reuse** offers separate instructions for new builds and migrations. The support page and its three patterns also provide validated JSON plans. See the [review and test guide](specs/customer-support.md) for the design decisions, local demo limits and verification steps.
 
-Open [Pages → Recording workspace](http://127.0.0.1:3000/#pages/recording-workspace) to review a bilingual recording, edit a transcript, compare copy options and recover a draft from trash. The [recording review guide](specs/recording-workspace.md) links the three reusable patterns and documents how to test media continuity, focus return and saved preferences.
+Open [Templates → Recording workspace](http://127.0.0.1:3000/#templates/recording-workspace) to review a bilingual recording, edit a transcript, compare copy options and recover a draft from trash. The [recording review guide](specs/recording-workspace.md) links the three reusable patterns and documents how to test media continuity, focus return and saved preferences.
 
 ### Local themes
 
@@ -34,11 +44,19 @@ The library lives in this browser under `visionui:themes`. Tabs on the same orig
 
 Each [component preview](http://127.0.0.1:3000/#components/all-components) has a background menu next to the details arrow. **Follow theme** shows a light or dark checkerboard. Choosing **Light**, **Dark**, **Light grid** or **Dark grid** keeps that background fixed when you change modes. The choice applies to the component's overview, Usage and Examples in both Web and Native previews. This tab remembers it separately for each theme across reloads. The sample keeps its own styles. Changing the backdrop leaves history, exports and prompts untouched.
 
-[Components](http://127.0.0.1:3000/#components/input) lets you set defaults for each component. The studio saves only changed fields for each theme. Tabs on the same origin receive updates. The same defaults apply across the workspace, including Brand, Foundations, editor controls, dialogs, nested components, Patterns and Pages in Web and Native. Undo and Redo cover both component edits and theme edits. Reset in the component panel clears that component. Reset theme leaves component choices intact.
+[Components](http://127.0.0.1:3000/#components/input) lets you set defaults for each component. The studio saves only changed fields for each theme. Tabs on the same origin receive updates. The same defaults apply across the workspace, including Brand, Foundations, editor controls, dialogs, nested components, Patterns and Templates in Web and Native. Undo and Redo cover both component edits and theme edits. Reset in the component panel clears that component. Reset theme leaves component choices intact.
 
 [Kbd](http://127.0.0.1:3000/#components/kbd) has separate **Horizontal padding** and **Vertical padding** controls. The defaults are two spacing steps on each side and one above and below. Existing files and links with a single Kbd `Padding` setting apply that value to both axes.
 
-Use **Export JSON** in a component panel for that component, or **Export → JSON → Components JSON** for the full `visionui-components.json` file. The full theme JSON also includes this file under `componentSettings`. The file contains a version and a `components` object keyed by component and field name. Omitted fields use the built-in defaults. In an installed VisionUI library a maintainer can replace `lib/visionui-components.json` with the full export, or merge a single component into its `components` object. CSS and Tailwind exports contain the theme only.
+### Standalone export
+
+Open **Export → Download standalone ZIP**. Unzip it in a new directory, run `pnpm install --frozen-lockfile --ignore-scripts` and `pnpm dev`. The project includes the same Weekly report example, UI sources, component settings, fonts linked from the document head, light and dark CSS, initial mode and a Studio backup. Keep `theme.json` private if it contains brand assets. The project runs without a Studio server. The root layout loads `public/visionui-theme.css` verbatim to preserve the precision of translucent colors. Keep that stylesheet link when integrating the exported UI. Match the font files, mode, content width and browser when comparing renders.
+
+Open `/preview` in the exported project to browse the same component examples and templates as Studio. Deep links include `/preview#components/button` and `/preview#templates/recording-workspace`. The preview displays the exported brand name and mark. Before publishing a project without the gallery, remove `src/app/preview` and its link from the home page.
+
+**Export → JSON** and the library download both preserve the public preset key, manual choices and brand data. A copy or import gets its own draft ID. Legacy exports without a key use the original component defaults. Theme names never select styling. A shared URL or install command includes the public preset key when present.
+
+**Export → JSON → Components JSON** is the installation file for the matching version of `lib/visionui-components.json`. Presets wrap the original validated settings file under `componentSettings` alongside `preset` and `buttonShape`. Non-preset installations keep the original settings format. **Export JSON** in an individual component panel exports only its overrides. CSS and Tailwind downloads omit the React component behavior.
 
 **Copy prompt** on a component, pattern or page includes the live settings as read-only context. **Connect AI** includes the prompt, skill and install command for the current snapshot. **Publish** saves a theme and component snapshot in this browser. Copy its link to share it with someone who can reach this host. A localhost link stays on this machine. Publishing does not deploy a site.
 
@@ -133,6 +151,16 @@ See the [library scope and review checklist](specs/README.md) for interactive ch
 Run `playwright-cli run-code --filename scripts/check-preview-backgrounds.pw` to exercise the background menus on all registered previews, including mode changes, manual overrides, reset and reload.
 
 Run `playwright-cli run-code --filename scripts/check-component-reuse.pw` to compare the shared component examples with their uses in the toolbar, settings, dialogs, patterns and pages. Run `playwright-cli run-code --filename scripts/check-segmented-layout.pw` to check Web and Native labels at nine viewport widths with four combinations of type scale, spacing and icon size.
+
+### Standalone visual regression
+
+With a built Studio running locally, run `pnpm exec playwright install chromium` and `pnpm check:standalone`. Set `STUDIO_ORIGIN` to use another Studio URL. To run one complete theme locally, use e.g. `pnpm check:standalone matcha`. GitHub Actions runs all six themes on pushes and pull requests.
+
+Each theme has four cases covering Light and Dark with both preset defaults and manual radius, spacing, type scale, Button shape, font family and type style. Each case downloads a ZIP through Studio, installs its locked dependencies in a fresh directory, starts the project, and compares every registered component and template against Studio at the same preview width. It also checks the theme stylesheet and the primary button in four interaction states. The test requires access to the configured web fonts.
+
+The gate requires identical RGB pixels, element geometry and computed styles. A copy of the [Matcha software-rendering investigation](tests/fixtures/matcha-light-app-layout/验收记录.md) preserves the two original images and six RGB pairs. Reproducing exactly that signature on the default Light App layout triggers a second full-frame comparison using the normal Chromium compositor. That second image must match exactly. For other pixel-only differences, the runner retains the initial images and repeats the affected pages in a fresh browser. Those pages must be pixel-identical. Geometry, computed-style and runtime failures block the run. Reports, actual RGB differences and paired screenshots appear under `output/playwright/standalone-regression/run-*` and in the CI artifacts.
+
+To reproduce one configuration, run `pnpm check:standalone matcha --case=light-default`. The CI matrix always runs all four configurations for each theme.
 
 ## Where things live
 

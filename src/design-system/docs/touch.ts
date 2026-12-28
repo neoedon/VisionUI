@@ -170,6 +170,7 @@ export const touchDocs = {
     api: [
       ["label", "string", "—"],
       ["items", "Panel[]", "—"],
+      ["fitContent", "boolean", "false"],
       ["value", "string", "—"],
       ["defaultValue", "string", "—"],
       ["onValueChange", "(value) => void", "—"],

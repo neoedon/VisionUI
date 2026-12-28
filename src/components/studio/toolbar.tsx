@@ -170,7 +170,7 @@ function InspectControl({ view, available }: { view: View; available: boolean })
   return (
     <>
       <Tooltip content={available ? <span className="flex items-center gap-(--ds-space-2)">Inspect <Kbd>I</Kbd></span>
-        : "Inspect is available in Alignment lab, Components, Patterns and Pages"}>
+        : "Inspect is available in Alignment lab, Components, Patterns and Templates"}>
         <span className="inline-flex">
           <ToggleButton aria-label="Inspect" aria-keyshortcuts="I" size="small" iconOnly disabled={!available}
             pressed={enabled} onPressedChange={setEnabled}>
@@ -222,7 +222,7 @@ export function Toolbar({ view, navigate, togglePanel, panelVisible }: {
   const { config, brandName, mark, update, reset, canRedo, canUndo, redo, undo } = useTheme();
   const dark = config.mode === "dark";
   const modeName = dark ? "Light" : "Dark";
-  const inspectable = (view.tab === "Overview" && view.item === "Alignment lab") || view.tab === "Components" || view.tab === "Patterns" || view.tab === "Pages";
+  const inspectable = (view.tab === "Overview" && view.item === "Alignment lab") || view.tab === "Components" || view.tab === "Patterns" || view.tab === "Pages" || view.tab === "Templates";
   React.useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       // Synthetic keydown events may have no key, including events from SVG controls.

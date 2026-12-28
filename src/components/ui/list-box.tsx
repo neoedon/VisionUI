@@ -110,7 +110,7 @@ function Options({
         preview ? "relative max-h-96" : "max-h-64",
       )}
     >
-      {!items.length && <Description role="status">{emptyText}</Description>}
+      {!items.length && <Description role="status" className={cn("p-2", menuItemCorners)}>{emptyText}</Description>}
       {before > 0 && <div aria-hidden style={{ height: before }} />}
       {items.slice(start, end).map((item, offset) => {
         const index = start + offset;
