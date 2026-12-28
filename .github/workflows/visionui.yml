@@ -24,6 +24,7 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl -fsS --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/ -o /dev/null
           pnpm check:delivery
+          CHROME_CHANNEL=chromium node tests/product-templates.mjs
           pnpm check:browser
       - uses: actions/upload-artifact@v4
         if: always()

@@ -159,6 +159,7 @@ const components: Record<string, Record<string, readonly string[]>> = {
   Navbar: {},
   Sidebar: {},
   AppLayout: {},
+  Artboard: {},
   Resizable: {},
   SplitView: {},
   FileTree: {},

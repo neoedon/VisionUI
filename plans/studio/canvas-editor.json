@@ -1,0 +1,116 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "Typography"
+            },
+            {
+              "component": "Button"
+            },
+            {
+              "component": "LinkButton"
+            }
+          ]
+        },
+        {
+          "component": "AppLayout",
+          "children": [
+            {
+              "component": "Artboard"
+            },
+            {
+              "component": "Card",
+              "children": [
+                {
+                  "component": "CardHeader",
+                  "children": [
+                    {
+                      "component": "CardTitle"
+                    }
+                  ]
+                },
+                {
+                  "component": "CardContent",
+                  "children": [
+                    {
+                      "component": "Surface",
+                      "children": [
+                        {
+                          "component": "Button"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "Card",
+              "children": [
+                {
+                  "component": "CardHeader",
+                  "children": [
+                    {
+                      "component": "CardTitle"
+                    }
+                  ]
+                },
+                {
+                  "component": "CardContent",
+                  "children": [
+                    {
+                      "component": "TextField"
+                    },
+                    {
+                      "component": "NumberField"
+                    },
+                    {
+                      "component": "InlineSelect"
+                    },
+                    {
+                      "component": "Label",
+                      "children": [
+                        {
+                          "component": "Checkbox"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "Button"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "TextField"
+            },
+            {
+              "component": "Button"
+            },
+            {
+              "component": "LinkButton"
+            },
+            {
+              "component": "DropZone"
+            },
+            {
+              "component": "FieldMessage"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

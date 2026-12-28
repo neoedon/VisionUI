@@ -160,6 +160,7 @@ Registered components and approved props:
   "Navbar": {},
   "Sidebar": {},
   "AppLayout": {},
+  "Artboard": {},
   "Resizable": {},
   "SplitView": {},
   "FileTree": {},

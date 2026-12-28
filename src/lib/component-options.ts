@@ -116,6 +116,7 @@ const tray = [field("Tray", "backgroundColor", { "--tray": "bg-tray", "--subtle"
 
 // Keep action pairs, disabled states and focus rings under component control.
 export const fields = {
+  "Artboard": [radius],
   "Map": [gap, radius],
   "Fab": [gap, padding],
   "Morph button": [family, type],

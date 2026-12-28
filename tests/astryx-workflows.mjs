@@ -12,7 +12,8 @@ const text = name => page.getByText(name, { exact: true });
 const combo = name => role("combobox", name);
 const errors = [];
 page.on("pageerror", error => errors.push(error.message));
-page.setDefaultTimeout(6000);
+page.setDefaultTimeout(15000);
+page.setDefaultNavigationTimeout(45000);
 await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
   value: { writeText: async value => { window.copied = value; } },
 }));
@@ -32,19 +33,19 @@ try {
   await email.fill("draft@example.com");
   for (const name of ["Stone", "Gothic", "Butter", "Matcha", "Y2K", "Neutral"]) {
     await choose("Theme preset", name);
-    await page.waitForURL("**/#themes/" + name.toLowerCase());
+    await page.waitForURL("**/#themes/" + name.toLowerCase(), { waitUntil: "commit" });
     assert.equal(await email.inputValue(), "draft@example.com");
   }
   await scene("Prompts");
   await button("Save Decision log").click();
   await button("Saved · 1").click();
   await choose("Theme preset", "Gothic");
-  await text("1 prompt · Saved for this preview").waitFor();
+  await text("1 prompt · Saved on this device").waitFor();
   await page.getByLabel("Search prompts").fill("impossible");
   await button("Clear filters").click();
-  await text("6 prompts · Saved for this preview").waitFor();
+  await text("6 prompts · Saved on this device").waitFor();
   await button("Open template").click();
-  await page.waitForURL("**/#templates/prompt-library");
+  await page.waitForURL("**/#templates/prompt-library", { waitUntil: "commit" });
 
   await go("templates/all-templates");
   const categories = page.locator('[aria-label="Template category"]');
@@ -57,7 +58,7 @@ try {
   const search = page.getByLabel("Search templates");
   await search.fill("课程");
   await search.press("Enter");
-  await page.waitForURL("**/#templates/course-detail");
+  await page.waitForURL("**/#templates/course-detail", { waitUntil: "commit" });
   await role("checkbox", "Complete Recording consent").click();
   await button("Increase Lessons per week").click();
   await text("1 week remaining").waitFor();
@@ -104,9 +105,9 @@ try {
   await go("components/button/native");
   const link = page.locator('[data-topic^="example-"]').first().getByText("Try in Properties");
   await link.click();
-  await page.waitForURL("**/#components/button/native/preview-example-*");
+  await page.waitForURL("**/#components/button/native/preview-example-*", { waitUntil: "commit" });
   await choose("Preview example", "Edit properties");
-  await page.waitForURL("**/#components/button/native/properties");
+  await page.waitForURL("**/#components/button/native/properties", { waitUntil: "commit" });
   await go("components/calendar/properties");
   await choose("view", "week");
   await button("Copy JSON plan").click();

@@ -18,6 +18,8 @@ import { Progress } from "@/components/ui/misc";
 import { NumberStepper } from "@/components/ui/number-field";
 import { EmptyState, Surface, Typography } from "@/components/ui/surface";
 
+import { textList, textMap, useTemplateDocument } from "./template-store";
+
 const lessons = [
   ["Recording consent", "Write a short recording notice. Explain where the file goes and how each participant can stop the recording."],
   ["Speaker labels", "Take a transcript with two unknown speakers. Rename one speaker and check that only their turns change."],
@@ -26,7 +28,9 @@ const lessons = [
 ] as const;
 
 export function CourseDetail() {
-  const [done, complete] = React.useState<string[]>([]);
+  const [done, complete] = useTemplateDocument("course-progress", [], textList);
+  const [worksheet, writeWorksheet] = useTemplateDocument("course-workbook", {}, textMap);
+  const fieldId = React.useId();
   const [pace, setPace] = React.useState(2);
   const remaining = lessons.filter(([name]) => !done.includes(name));
   const weeks = Math.ceil(remaining.length / pace);
@@ -45,6 +49,9 @@ export function CourseDetail() {
                 <AccordionTrigger>{name}{done.includes(name) ? " · Done" : ""}</AccordionTrigger>
                 <AccordionContent>
                   <Typography>{exercise}</Typography>
+                  <Label htmlFor={fieldId + name.replaceAll(" ","-")}>Exercise response</Label>
+                  <Textarea id={fieldId + name.replaceAll(" ","-")} value={worksheet[name] ?? ""} placeholder="Record your findings and evidence"
+                    onChange={e => writeWorksheet({ ...worksheet, [name]: e.target.value })} />
                   <Label><Checkbox checked={done.includes(name)} aria-label={"Complete " + name}
                     onCheckedChange={checked => complete(current => checked === true
                       ? [...current, name] : current.filter(item => item !== name))} />Mark complete</Label>
@@ -65,6 +72,8 @@ export function CourseDetail() {
             <Typography variant="label">Lessons per week</Typography>
             <NumberStepper label="Lessons per week" value={pace} min={1} max={lessons.length} onValueChange={setPace} />
             <Typography role="status">{estimate}</Typography>
+            <CopyButton label="Copy workbook" size="small" disabled={!Object.values(worksheet).some(v => v.trim())}
+              text={() => lessons.filter(([name]) => worksheet[name]?.trim()).map(([name]) => name + "\n" + worksheet[name]).join("\n\n")} />
             <CopyButton label="Copy study plan" size="small" text={() => [
               "Designing for speech", estimate, ...remaining.map(([name], i) => "Week " + (Math.floor(i / pace) + 1) + " · " + name),
             ].join("\n")} />
@@ -87,11 +96,13 @@ const prompts = [
 export function PromptLibrary() {
   const [query, search] = React.useState("");
   const [category, choose] = React.useState("All");
-  const [saved, save] = React.useState<string[]>([]);
+  const [saved, save] = useTemplateDocument("saved-prompts", [], textList);
+  const [custom, setCustom] = useTemplateDocument("custom-prompts", {}, textMap);
+  const [editing, setEditing] = React.useState<string>();
   const [onlySaved, filter] = React.useState(false);
   const results = prompts.filter(([group, title, body]) =>
     (category === "All" || group === category) && (!onlySaved || saved.includes(title)) &&
-    [group, title, body].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+    [group, title, custom[title] || body].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <Surface flow="section">
       <SearchField aria-label="Search prompts" placeholder="Search prompts" value={query} onValueChange={search} />
@@ -102,7 +113,7 @@ export function PromptLibrary() {
         </ToggleButtonGroup>
         <ToggleButton pressed={onlySaved} onPressedChange={filter}>Saved · {saved.length}</ToggleButton>
       </Surface>
-      <Typography variant="caption" role="status">{results.length} {results.length === 1 ? "prompt" : "prompts"} · Saved for this preview</Typography>
+      <Typography variant="caption" role="status">{results.length} {results.length === 1 ? "prompt" : "prompts"} · Saved on this device</Typography>
       {!results.length ? <EmptyState title="No matching prompts" description="Try another search or include unsaved prompts."
         action={<Button variant="neutral" mode="outline" size="small" onClick={() => {
           search(""); choose("All"); filter(false);
@@ -114,10 +125,14 @@ export function PromptLibrary() {
                 <Surface flow="row"><Badge variant="tint" status="neutral">{group}</Badge></Surface>
                 <CardTitle>{title}</CardTitle>
               </CardHeader>
-              <CardContent><Typography>{body}</Typography></CardContent>
+              <CardContent>{editing === title ? <Surface flow="field"><Label htmlFor="prompt-edition">Prompt instructions</Label>
+                <Textarea id="prompt-edition" value={custom[title] ?? body} onChange={e => setCustom({...custom,[title]:e.target.value})}/>
+                <Button size="small" variant="neutral" mode="outline" onClick={() => { const next={...custom}; delete next[title]; setCustom(next); }}>Restore original</Button>
+              </Surface> : <Typography>{custom[title] ?? body}</Typography>}</CardContent>
               <CardFooter>
                 <ButtonGroup>
-                  <CopyButton size="small" label="Copy" aria-label={"Copy " + title} text={body} />
+                  <CopyButton size="small" label="Copy" aria-label={"Copy " + title} text={custom[title] ?? body} />
+                  <Button size="small" variant="neutral" mode="outline" onClick={()=>setEditing(editing===title?undefined:title)}>{editing===title?"Done":"Customize"}</Button>
                   <ToggleButton pressed={saved.includes(title)} aria-label={"Save " + title}
                     onPressedChange={checked => save(list => checked ? [...list, title] : list.filter(entry => entry !== title))}>
                     {saved.includes(title) ? "Saved" : "Save"}
@@ -143,7 +158,8 @@ const documents = [
 export function ShellNav() {
   const [group, change] = React.useState("Product");
   const [selection, select] = React.useState<Record<string, string>>({});
-  const [notes, write] = React.useState<Record<string, string>>({});
+  const [notes, write] = useTemplateDocument("document-drafts", {}, textMap);
+  const [reviews, fileReview] = useTemplateDocument("filed-reviews", {}, textMap);
   const [query, search] = React.useState("");
   const input = React.useId();
   const matches = documents.filter(item => item.group === group &&
@@ -171,6 +187,9 @@ export function ShellNav() {
             <Label htmlFor={input}>Review notes</Label>
             <Textarea id={input} key={doc.value} placeholder="Add notes for this document" value={notes[doc.value] ?? ""}
               onChange={event => write({ ...notes, [doc.value]: event.target.value })} />
+            {reviews[doc.value] && <Surface tone="subtle"><Typography variant="label">Filed review</Typography><Typography>{reviews[doc.value]}</Typography></Surface>}
+            <Button size="small" disabled={!notes[doc.value]?.trim() || reviews[doc.value]===notes[doc.value]?.trim()}
+              onClick={() => fileReview({...reviews,[doc.value]:notes[doc.value].trim()})}>File review</Button>
             <CopyButton key={"copy-" + doc.value} size="small" label="Copy review" disabled={!notes[doc.value]?.trim()}
               text={() => [doc.label, notes[doc.value]].join("\n")} />
           </Surface>
@@ -182,35 +201,40 @@ export function ShellNav() {
 }
 
 const stages = ["Planned", "In review", "Done"];
-const initialTasks = [
-  { id: "labels", title: "Review speaker labels", stage: stages[0] },
-  { id: "playback", title: "Test offline playback", stage: stages[1] },
-  { id: "copy", title: "Approve release notes", stage: stages[2] },
+const initialTasks: {id:string;title:string;stage:string;note?:string}[] = [
+  { id: "labels", title: "Review speaker labels", note: "Maya · Transcript QA", stage: stages[0] },
+  { id: "playback", title: "Test offline playback", note: "Sam · Mobile release", stage: stages[1] },
+  { id: "copy", title: "Approve release notes", note: "Alex · Documentation", stage: stages[2] },
 ];
 
+function validTasks(value: unknown): value is typeof initialTasks {
+  return Array.isArray(value) && value.every(t => t && typeof t.id === "string" && typeof t.title === "string" && stages.includes(t.stage) && (t.note === undefined || typeof t.note === "string"));
+}
 export function KanbanBoard() {
   const [title, edit] = React.useState("");
-  const [history, setHistory] = React.useState([initialTasks]);
-  const next = React.useRef(0);
-  const tasks = history[history.length - 1];
+  const [tasks, storeTasks] = useTemplateDocument("release-board", initialTasks, validTasks);
+  const [history, setHistory] = React.useState<(typeof initialTasks)[]>([]);
+  const [owner, setOwner] = React.useState("");
   const done = tasks.filter(item => item.stage === stages[2]).length;
   function commit(updated: typeof initialTasks) {
-    setHistory(list => [...list, updated]);
+    setHistory(list => [...list.slice(-49),tasks]);
+    storeTasks(updated);
   }
   return (
     <Surface flow="section">
       <Form onValidSubmit={() => {
         if (!title.trim()) return;
-        commit([...tasks, { id: "task-" + ++next.current, title: title.trim(), stage: stages[0] }]);
+        commit([...tasks, { id: crypto.randomUUID(), title: title.trim(), stage: stages[0], note: owner.trim() || "Unassigned" }]);
         edit("");
       }}>
         <TextField label="New task" placeholder="What needs to happen?" value={title}
           onChange={event => edit(event.target.value)} />
+        <TextField label="Assignee or team" value={owner} onChange={e=>setOwner(e.target.value)} />
         <Surface flow="split">
           <ButtonGroup>
             <Button type="submit" size="small" disabled={!title.trim()}>Add task</Button>
-            <Button type="button" size="small" variant="neutral" mode="outline" disabled={history.length === 1}
-              onClick={() => setHistory(list => list.slice(0, -1))}>Undo</Button>
+            <Button type="button" size="small" variant="neutral" mode="outline" disabled={!history.length}
+              onClick={() => { storeTasks(history[history.length-1]); setHistory(list=>list.slice(0,-1)); }}>Undo</Button>
           </ButtonGroup>
           <Typography role="status" variant="muted">{done} of {tasks.length} done</Typography>
         </Surface>

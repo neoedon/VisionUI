@@ -1,13 +1,13 @@
 {
   "sources": {
     "src/app/globals.css": "db996546f5c63a06c44ad9c0bea37ac6ed56dee93a98c4f85843e4de71c44651",
-    "src/design-system/ai-policy.ts": "b7b0679d25d10f862b0b1c105af4aef025986390b5c842220db9e79c052dba24",
+    "src/design-system/ai-policy.ts": "4909d40964d98096439b9cbe3d906dff098b57e03b23a924b85b62f7f152504b",
     "src/design-system/catalog.ts": "86c2157cd3509d658398a692e7e62aaa94dd628f456b38728a32414264df7fae",
     "src/design-system/config.ts": "b8b994fd7b3ef3f7a802fd4f415eb6d3bf54ed63f47e9d7edfa314dcf861b883",
     "src/design-system/foundation-values.ts": "fbaa441c5766d84bea9d422de88dca2c3b28b8e63af0fd0f5c084af5d02d864b",
     "src/design-system/tokens.ts": "0856435cd8274a6e93c7799af0db98580573d2dd48fbf067c6a0f5bae3b63cae",
     "src/design-system/theme.ts": "2c7f771044a24efb8b4189491e533b4d3b08e005f0a1659e1a25e5990164295b",
-    "src/lib/component-options.ts": "ecfc5ff0cd0514df66bed9dc299fbbd5d605148c85d68a1b3057937696361964",
+    "src/lib/component-options.ts": "b80ce4d159661ef52bde0666dfff126194e5067e755ebe0fd5864187d5013196",
     "src/lib/visionui-components.json": "9d679cf10ced08c4928f62ddb8bddbe4c05afdc62828ab340bfe73898aa062cc"
   },
   "browser": [

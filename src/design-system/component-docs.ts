@@ -36,7 +36,7 @@ export const componentGroups = {
   "Data tables": ["Table", "Data grid", "Cell select", "Cell slider", "Cell switch", "Cell color picker"],
   "Charts": ["Area chart", "Bar chart", "Line chart", "Composed chart", "Live chart", "Pie chart", "Radial chart", "Radar chart", "Stacked meter", "Widget", "Chart tooltip", "Chart indicator", "Chart crosshair"],
   "Collections": ["Text", "Pressable feedback", "Menu", "List group", "List view", "Item card", "Item card group", "File tree", "Carousel", "Kanban"],
-  "Workspace": ["Navbar", "Sidebar", "App layout", "Floating TOC", "Resizable", "Split view"],
+  "Workspace": ["Artboard", "Navbar", "Sidebar", "App layout", "Floating TOC", "Resizable", "Split view"],
   "Writing": ["Copy button", "Code block", "Markdown", "Rich text editor", "Drop zone"],
   "Messaging": ["Prompt input", "Prompt suggestion", "Model selector", "Emoji picker", "Emoji reaction button", "Chat attachment", "Chat source", "Chat message actions", "Chat message", "Chat list view", "Chat conversation", "Chat loader", "Text shimmer"],
   "Task feedback": ["Agent progress", "Chain of thought", "Reasoning", "Chat tool", "Approval card"],

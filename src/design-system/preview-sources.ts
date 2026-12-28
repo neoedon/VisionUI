@@ -8,13 +8,13 @@ import { systemMark } from "./guidelines";
 const examples = [
   "access-request", "brand-image", "chat", "component-samples", "concentric-corners", "customer-support",
   "data-workspace", "inbox", "page-samples", "preview-background", "recording-workspace", "reports",
-  "sample-audio", "scheduling", "support-patterns", "template-examples", "workflow-templates",
+  "sample-audio", "scheduling", "support-patterns", "template-examples", "workflow-templates", "canvas-editor", "checkout-wizard",
   ...["audio", "charts", "colors", "data", "dates", "display", "forms", "maps", "menus", "messaging", "touch", "workspaceKit"]
     .map(file => "samples/" + file),
 ];
 export const previewInputs = [
   ...examples.map(name => "src/components/studio/" + name + ".tsx"),
-  ...["recording-model", "reply-preview", "sample-colors", "sample-route", "support-model"]
+  ...["print-edition", "template-store", "recording-model", "reply-preview", "sample-colors", "sample-route", "support-model"]
     .map(name => "src/components/studio/" + name + ".ts"),
   ...["config", "foundation-values", "guidelines", "theme", "tokens"].map(name => "src/design-system/" + name + ".ts"),
   "src/components/studio/viaim-logo.svg",

@@ -5,6 +5,7 @@ import type { ComponentName } from "../component-docs";
 type Guidance = [practice: string, semantics: string, interaction: string];
 
 export const guidance: Record<ComponentName, Guidance> = {
+  Artboard: ["Keep the print dimensions stable across preview widths and keep selection marks out of exports.", "Give the print a name and expose each layer in the inspector.", "Move a selected layer with arrow keys and verify hidden or locked layers stay in place."],
   Button: [
     "Use one primary action per decision. Name the outcome, such as “Save draft”. Use a link for a destination and confirm irreversible actions.",
     "The accessible name should include the visible label. Give icon-only actions a name that still makes sense without the tooltip.",

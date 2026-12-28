@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { Archive, Bookmark, Inbox } from "lucide-react";
+import { Artboard } from "@/components/ui/artboard";
+import { firstEdition } from "../print-edition";
 import { Switch } from "@/components/ui/switch";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Button } from "@/components/ui/button";
@@ -220,6 +222,8 @@ function Contents({ label }: { label: string }) {
 }
 
 export const workspaceKitSamples = {
+  Artboard: { wide: true, usage: <Artboard artwork={firstEdition} />,
+    examples: [{ label: "Single ink plate", content: <Artboard artwork={{ ...firstEdition, layers: firstEdition.layers.filter(layer => layer.kind === "type") }} /> }] },
   Text: {
     wide: true,
     usage: <Text>Review the invitation before sharing.</Text>,

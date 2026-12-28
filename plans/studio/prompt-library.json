@@ -1,17 +1,106 @@
 {
   "kind": "page",
   "children": [
-    {"component":"SearchField","text":"Search prompts"},
-    {"component":"Surface","children":[
-      {"component":"ToggleButtonGroup","children":[{"component":"ToggleButton"}]},
-      {"component":"ToggleButton","text":"Saved"}
-    ]},
-    {"component":"Typography"},
-    {"component":"Surface","children":[{"component":"Card","children":[
-      {"component":"CardHeader","children":[{"component":"Badge","props":{"variant":"tint","status":"neutral"}},{"component":"CardTitle"}]},
-      {"component":"CardContent","children":[{"component":"Typography"}]},
-      {"component":"CardFooter","children":[{"component":"ButtonGroup","children":[{"component":"CopyButton"},{"component":"ToggleButton","text":"Save"}]}]}
-    ]}]},
-    {"component":"EmptyState","children":[{"component":"Button","text":"Clear filters","props":{"variant":"neutral","mode":"outline","size":"small"}}]}
+    {
+      "component": "SearchField",
+      "text": "Search prompts",
+      "children": [
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "Label"
+            },
+            {
+              "component": "Textarea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "ToggleButtonGroup",
+          "children": [
+            {
+              "component": "ToggleButton"
+            }
+          ]
+        },
+        {
+          "component": "ToggleButton",
+          "text": "Saved"
+        }
+      ]
+    },
+    {
+      "component": "Typography"
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "Badge",
+                  "props": {
+                    "variant": "tint",
+                    "status": "neutral"
+                  }
+                },
+                {
+                  "component": "CardTitle"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Typography"
+                }
+              ]
+            },
+            {
+              "component": "CardFooter",
+              "children": [
+                {
+                  "component": "ButtonGroup",
+                  "children": [
+                    {
+                      "component": "CopyButton"
+                    },
+                    {
+                      "component": "ToggleButton",
+                      "text": "Save"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "EmptyState",
+      "children": [
+        {
+          "component": "Button",
+          "text": "Clear filters",
+          "props": {
+            "variant": "neutral",
+            "mode": "outline",
+            "size": "small"
+          }
+        }
+      ]
+    }
   ]
 }

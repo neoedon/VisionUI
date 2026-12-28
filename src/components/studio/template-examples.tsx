@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CheckboxGroup, RadioButtonGroup } from "@/components/ui/choice-group";
 import { PromptInput, PromptSuggestion } from "@/components/ui/composer";
 import { CopyButton } from "@/components/ui/copy-button";
+import { LinkButton } from "@/components/ui/navigation";
 import { InputOTP, TextField } from "@/components/ui/field-controls";
 import { Form } from "@/components/ui/form";
 import { Input, Textarea } from "@/components/ui/input";
@@ -18,14 +19,21 @@ import { ChatConversation, type Message } from "@/components/ui/messaging";
 import { Surface, Typography } from "@/components/ui/surface";
 import { Stepper } from "@/components/ui/tags";
 
+import { useTemplateDocument } from "./template-store";
+import { CanvasEditor } from "./canvas-editor";
+import { CheckoutWizard } from "./checkout-wizard";
+import { Artboard } from "@/components/ui/artboard";
+import { firstEdition } from "./print-edition";
 import { CourseDetail, KanbanBoard, PromptLibrary, ShellNav } from "./workflow-templates";
 
 function LoginCard() {
   const [step, move] = React.useState<"email" | "code" | "signed-in">("email");
   const [email, changeEmail] = React.useState("maya@example.com");
+  const [session, signIn] = useTemplateDocument("demo-session", "", (v): v is string => typeof v === "string");
   const [code, enter] = React.useState("");
   const [failed, fail] = React.useState(false);
   function reset() {
+    signIn("");
     move("email");
     enter("");
     fail(false);
@@ -37,15 +45,15 @@ function LoginCard() {
         <CardDescription>Local demo. Use the sample email and code. No email will be sent.</CardDescription>
       </CardHeader>
       <CardContent>
-        {step === "email" && (
+        {!session && step !== "code" && (
           <Form key="email" onValidSubmit={() => move("code")}>
             <TextField type="email" label="Work email" required value={email} onChange={e => changeEmail(e.target.value)} />
             <Button type="submit">Continue</Button>
           </Form>
         )}
-        {step === "code" && (
+        {!session && step === "code" && (
           <Form key="code" onValidSubmit={() => {
-            if (code === "246810") move("signed-in");
+            if (code === "246810") { signIn(email); move("signed-in"); }
             else fail(true);
           }}>
             <InputOTP label="Verification code" required value={code}
@@ -56,9 +64,10 @@ function LoginCard() {
             <Button type="button" size="small" variant="neutral" mode="outline" onClick={reset}>Change email</Button>
           </Form>
         )}
-        {step === "signed-in" && (
+        {!!session && (
           <Surface flow="section">
-            <Typography role="status">Signed in as {email} for this preview.</Typography>
+            <Typography role="status">Local workspace session for {session}.</Typography>
+            <LinkButton href="#templates/shell-nav">Open document workspace</LinkButton>
             <Button variant="neutral" mode="outline" onClick={reset}>Sign out</Button>
           </Surface>
         )}
@@ -77,23 +86,48 @@ const emptyContact = { name: "", email: "", topic: topics[0].value, message: "" 
 function ContactForm() {
   const [draft, edit] = React.useState(emptyContact);
   const [review, show] = React.useState(false);
+  const [record, setRecord] = React.useState<{ id: string; body: string }>();
+  const [notice, report] = React.useState("");
+  const route = draft.topic === "Support" ? "Product support" : draft.topic === "Partnership" ? "Partnerships" : "Product specialists";
+  const requestKey = "visionui.contact.last-request.v1";
+  function reopen() {
+    try {
+      const item = JSON.parse(localStorage.getItem(requestKey) ?? "null");
+      if (item && typeof item.id === "string" && typeof item.body === "string") { setRecord(item); report(""); }
+      else report("There is no saved request on this device.");
+    } catch { report("The saved request could not be opened."); }
+  }
   const [error, warn] = React.useState(false);
   const id = React.useId();
   const message = React.useRef<HTMLTextAreaElement>(null);
   const summary = [draft.topic, draft.name.trim() + " · " + draft.email, draft.message.trim()].join("\n\n");
+  if (record) return <Card><CardHeader><CardTitle>Request prepared</CardTitle>
+    <CardDescription>{record.id} · Ready to hand off</CardDescription></CardHeader><CardContent><Surface flow="stack">
+      {record.body.split("\n\n").map((part,i) => <Typography key={i}>{part}</Typography>)}
+      <Surface flow="row"><LinkButton href={"data:text/plain;charset=utf-8," + encodeURIComponent(record.id+"\n"+record.body)}
+        download={record.id + ".txt"}>Download request</LinkButton><CopyButton label="Copy request" text={record.body}/>
+        <Button variant="neutral" mode="outline" onClick={() => { setRecord(undefined); edit(emptyContact); show(false); report(""); }}>New request</Button></Surface>
+      <FieldMessage role="status">{notice || "Local record. Share the downloaded request with your team."}</FieldMessage>
+    </Surface></CardContent></Card>;
   return (
     <Card>
       <CardHeader>
         <CardTitle>{review ? "Review your message" : "Contact the team"}</CardTitle>
-        <CardDescription>Prepare a message to copy. This preview keeps your draft in memory.</CardDescription>
+        <CardDescription>Prepare a request for the right team. Review it, then save a copy for handoff.</CardDescription>
       </CardHeader>
       <CardContent>
         {review ? (
           <Surface flow="section">
-            <Typography variant="heading">{draft.topic}</Typography>
+            <Typography variant="heading">{draft.topic}</Typography><Typography variant="muted">Assigned team · {route}</Typography>
             <Typography>{draft.name} · {draft.email}</Typography>
             {draft.message.trim().split("\n").map((line, index) => <Typography key={index}>{line}</Typography>)}
             <Surface flow="row">
+              <Button onClick={() => {
+                const item = { id: "REQ-" + crypto.randomUUID().slice(0,8).toUpperCase(), body: route + "\n\n" + summary };
+                try { localStorage.setItem(requestKey,JSON.stringify(item)); report("Request saved on this device."); }
+                catch { report("Device storage unavailable. Download your request to keep it."); }
+                setRecord(item);
+              }}>Save request</Button>
               <CopyButton label="Copy message" text={() => summary} size="small" />
               <Button size="small" variant="neutral" mode="outline" onClick={() => show(false)}>Edit message</Button>
               <Button size="small" variant="neutral" mode="ghost"
@@ -113,12 +147,15 @@ function ContactForm() {
               onValueChange={topic => edit({ ...draft, topic })} />
             <Surface flow="field">
               <Label htmlFor={id}>Message</Label>
+              <Typography variant="caption">{draft.topic === "Support" ? "Include what you expected, what happened and the device involved." : draft.topic === "Partnership" ? "Describe the collaboration and your proposed timeline." : "Tell us about your team and the workflow you want to evaluate."}</Typography>
               <Textarea id={id} ref={message} value={draft.message} aria-invalid={error} aria-required
                 aria-describedby={error ? id + "-error" : undefined}
                 onChange={e => { edit({ ...draft, message: e.target.value }); warn(false); }} />
               {error && <FieldMessage id={id + "-error"} role="alert" hasError>Enter a message before reviewing.</FieldMessage>}
             </Surface>
-            <Button type="submit">Review message</Button>
+            <Surface flow="row"><Button type="submit">Review message</Button>
+              <Button type="button" variant="neutral" mode="outline" onClick={reopen}>Open last request</Button></Surface>
+            <FieldMessage role="status">{notice}</FieldMessage>
           </Form>
         )}
       </CardContent>
@@ -148,6 +185,9 @@ function FormWizard() {
           {complete ? (
             <Surface flow="field">
               <Typography role="status">{name.trim()} is ready for {team}. Enabled tools include {features.join(", ")}.</Typography>
+              <LinkButton href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify({workspace:name.trim(),team,tools:features},null,2))}
+                download="workspace-setup.json">Download workspace setup</LinkButton>
+              <Button size="small" variant="neutral" mode="outline" onClick={()=>move(0)}>Edit configuration</Button>
               <Button size="small" mode="outline" variant="neutral"
                 onClick={() => { move(0); rename(""); select(teams[0].value); choose([]); }}>Start over</Button>
             </Surface>
@@ -178,11 +218,15 @@ function FormWizard() {
   );
 }
 
+const meetingNotes = "Decision: Keep the playback bar visible while reviewing a transcript.\nMaya: Update the transcript by Tuesday.\nSam: Test playback at mobile widths on Wednesday.";
 const suggestions = ["Summarize the meeting", "List action items", "Draft a follow-up"];
 function ChatLanding() {
   const [text, edit] = React.useState("");
   const [messages, update] = React.useState<(Message & { id: string })[]>([]);
   const input = React.useRef<HTMLTextAreaElement>(null);
+  const [source, changeSource] = React.useState(meetingNotes);
+  const [editingSource, editSource] = React.useState(false);
+  const notesId = React.useId();
   return (
     <Surface flow="group">
       {messages.length ? (
@@ -196,11 +240,15 @@ function ChatLanding() {
       <Surface flow="section">
         <PromptInput value={text} onValueChange={edit} inputRef={input} label="Ask about the review"
           attachments={false} placeholder="Ask about the review…" onSend={({ text }) => {
-            const answer = /action|task|owner/i.test(text)
-              ? "Maya will update the transcript by Tuesday. Sam will check the mobile layout on Wednesday."
-              : /follow|email|mail/i.test(text)
-                ? "Thanks for joining the review. We agreed to keep the recording controls visible during playback. Please send feedback by Wednesday."
-                : "The team chose a persistent playback bar. Maya will revise the transcript and Sam will review the mobile layout.";
+            const lines = source.split("\n").map(line => line.trim()).filter(Boolean);
+            const actions = lines.filter(line => /^(action|todo|task)\b|^(?!decision:)[^:]+:/i.test(line));
+            const words = text.toLowerCase().split(/\W+/).filter(word => word.length > 3);
+            const matching = lines.filter(line => words.some(word => line.toLowerCase().includes(word)));
+            const answer = !lines.length ? "Add meeting notes first." : /action|task|owner/i.test(text)
+              ? actions.join("\n") || "No assigned actions found. Label an action with its owner in the notes."
+              : /follow|email|mail/i.test(text) ? ["Thanks for joining the review.", ...lines].join("\n")
+              : /summari[sz]e|summary/i.test(text) ? lines.slice(0,5).join("\n")
+              : matching.join("\n") || "No matching passage. Try a name or term from the notes.";
             update(previous => [...previous, { id: String(previous.length), author: "You", text, outgoing: true },
               { id: String(previous.length + 1), author: "Assistant", text: answer }]);
           }} />
@@ -209,10 +257,15 @@ function ChatLanding() {
             onSelect={value => { edit(value); input.current?.focus(); }} />)}
         </Surface>
         <Surface flow="split">
-          <FieldMessage>Sample meeting and replies. Messages stay in this preview.</FieldMessage>
+          <FieldMessage>Answers are extracted locally from your meeting notes.</FieldMessage>
+          <Button size="small" variant="neutral" mode="outline" onClick={()=>editSource(!editingSource)}>{editingSource?"Close notes":"Edit source notes"}</Button>
+          {!!messages.length && <CopyButton size="small" label="Copy latest answer" text={String(messages[messages.length-1].text)} />}
           {!!messages.length && <Button size="small" variant="neutral" mode="outline"
             onClick={() => { update([]); edit(""); input.current?.focus(); }}>New chat</Button>}
         </Surface>
+        {editingSource && <Surface flow="field"><Label htmlFor={notesId}>Meeting notes</Label>
+          <Textarea id={notesId} value={source} onChange={e=>changeSource(e.target.value)} />
+          <FieldMessage>Use one decision or named action per line.</FieldMessage></Surface>}
       </Surface>
     </Surface>
   );
@@ -220,6 +273,8 @@ function ChatLanding() {
 
 export function TemplateExample({ name }: { name: string }) {
   switch (name) {
+    case "Canvas editor": return <CanvasEditor />;
+    case "Checkout wizard": return <CheckoutWizard />;
     case "AI chat landing": return <ChatLanding />;
     case "Login card": return <LoginCard />;
     case "Contact form": return <ContactForm />;
@@ -234,6 +289,10 @@ export function TemplateExample({ name }: { name: string }) {
 
 // A small, non-interactive excerpt keeps the gallery light and responds to theme changes.
 export function TemplateSample({ name }: { name: string }) {
+  if (name === "Canvas editor") return <Artboard artwork={firstEdition} />;
+  if (name === "Checkout wizard") return <Surface tone="subtle"><Typography variant="label">Field Supply</Typography>
+    <Typography variant="heading">Order summary</Typography><Typography>Monitor headphones + field notebook</Typography>
+    <Surface flow="split"><Typography>2 items</Typography><Typography variant="metric">$146.00</Typography></Surface></Surface>;
   if (name === "Kanban board" || name === "Course detail") {
     const course = name === "Course detail";
     return (

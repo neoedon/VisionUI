@@ -88,6 +88,26 @@
                   }
                 }
               ]
+            },
+            {
+              "component": "Surface",
+              "children": [
+                {
+                  "component": "Typography"
+                },
+                {
+                  "component": "LinkButton"
+                },
+                {
+                  "component": "CopyButton"
+                },
+                {
+                  "component": "Button"
+                },
+                {
+                  "component": "FieldMessage"
+                }
+              ]
             }
           ]
         }

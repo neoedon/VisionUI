@@ -283,7 +283,7 @@ async function run(preset) {
   const buttons = page.locator('main button[aria-label^="Preview "]');
   await buttons.first().waitFor();
   const templates = await buttons.evaluateAll((nodes) => nodes.map((e) => e.getAttribute("aria-label").slice(8)));
-  if (templates.length !== 20) throw Error(templates.join(", "));
+  if (templates.length !== 22) throw Error(templates.join(", "));
   const routes = [
     ...templates.map((name) => ["templates", name]),
     ...componentNames.map((name) => ["components", name]),

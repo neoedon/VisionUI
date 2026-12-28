@@ -42,6 +42,20 @@
             "mode": "outline",
             "size": "small"
           }
+        },
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "CopyButton"
+            },
+            {
+              "component": "Label"
+            },
+            {
+              "component": "Textarea"
+            }
+          ]
         }
       ]
     }

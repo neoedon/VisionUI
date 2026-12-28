@@ -1,6 +1,15 @@
 import type { ComponentDoc } from "../component-docs";
 
 export const workspaceKitDocs = {
+  Artboard: {
+    source: "artboard", parts: ["Artboard"],
+    description: "Edit a print document in its own coordinate space.",
+    anatomy: "A scaled canvas displays ordered layers. A selection outline follows the active layer and stays out of the print export.",
+    code: '<Artboard artwork={{ name: "Blank print", width: 960, height: 560, paper: 16777215, layers: [] }} />',
+    customize: "Supply artwork, select from a layer list and commit a new position on pointer release or arrow key.",
+    foundations: ["Color"], related: ["Number field", "Toolbar"],
+    api: [["artwork", "Artwork", "required"], ["selected", "layer ID", "—"], ["zoom", "1 | 1.5 | 2", "1"], ["onSelect", "(id) => void", "—"], ["onMove", "(id, x, y) => void", "—"]],
+  },
   Text: {
     source: "collections",
     parts: ["Text"],

@@ -1,21 +1,111 @@
 {
   "kind": "page",
   "children": [
-    {"component":"Surface","children":[
-      {"component":"Card","children":[
-        {"component":"CardHeader","children":[{"component":"CardTitle","text":"Designing for speech"},{"component":"CardDescription"}]},
-        {"component":"CardContent","children":[
-          {"component":"Accordion","children":[{"component":"AccordionItem","children":[
-            {"component":"AccordionTrigger"},{"component":"AccordionContent","children":[{"component":"Typography"},{"component":"Label","children":[{"component":"Checkbox"}]}]}
-          ]}]}
-        ]}
-      ]},
-      {"component":"Card","children":[
-        {"component":"CardHeader","children":[{"component":"CardTitle","text":"Study plan"},{"component":"CardDescription"}]},
-        {"component":"CardContent","children":[{"component":"Surface","children":[
-          {"component":"Progress"},{"component":"Typography"},{"component":"NumberStepper"},{"component":"Typography"},{"component":"CopyButton"}
-        ]}]}
-      ]}
-    ]}
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Designing for speech"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Accordion",
+                  "children": [
+                    {
+                      "component": "AccordionItem",
+                      "children": [
+                        {
+                          "component": "AccordionTrigger"
+                        },
+                        {
+                          "component": "AccordionContent",
+                          "children": [
+                            {
+                              "component": "Typography"
+                            },
+                            {
+                              "component": "Label",
+                              "children": [
+                                {
+                                  "component": "Checkbox"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Study plan"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "Progress"
+                    },
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "NumberStepper"
+                    },
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "CopyButton"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "Textarea"
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

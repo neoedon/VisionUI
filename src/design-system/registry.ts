@@ -9,7 +9,7 @@ import { themeVariables } from "./tokens";
 
 /** Component files shipped by the registry, including shared color controls. */
 const uiFiles = [
-  "map",
+  "artboard", "map",
   "touch", "wheel",
   "audio",
   "copy-button", "writing", "code-highlight", "document-editor", "composer", "messaging",
@@ -94,9 +94,10 @@ export function registryDigest(files: {path: string; type: string; content: stri
   return createHash("sha256").update(JSON.stringify(files)).digest("hex");
 }
 
-/** Source files only change on deploy, so read them once per server process. */
+/** A production build is immutable. A development export must include edits since the last download. */
 let filesPromise: ReturnType<typeof readRegistryFiles> | undefined;
 export function registryFiles() {
+  if (process.env.NODE_ENV === "development") return readRegistryFiles();
   filesPromise ??= readRegistryFiles().catch((error) => {
     filesPromise = undefined;
     throw error;

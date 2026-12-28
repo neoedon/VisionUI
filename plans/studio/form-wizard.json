@@ -89,6 +89,14 @@
               ]
             }
           ]
+        },
+        {
+          "component": "Surface",
+          "children": [
+            {
+              "component": "LinkButton"
+            }
+          ]
         }
       ]
     }
