@@ -29,11 +29,19 @@ async (current) => {
       await b(name, nav).click();
       await stable();
       return nav.evaluate((root) => {
+        const selected = root.querySelector('button[aria-current="location"]');
+        const list = selected.parentElement;
+        const viewport = list.getBoundingClientRect();
+        const active = selected.getBoundingClientRect();
+        if (active.top < viewport.top || active.bottom > viewport.bottom)
+          throw Error("Selected template is clipped: " + selected.textContent);
         const nodes = [document.querySelector('nav[aria-label="Workspace"] button'),
-          document.querySelector("#studio-controls [role=tablist]"), ...root.querySelectorAll("h2, button")];
+          document.querySelector("#studio-controls [role=tablist]"), list, ...root.querySelectorAll("h2, h3, button")];
         return nodes.map((node) => {
           const { x, y, width, height } = node.getBoundingClientRect();
-          return [x, y, width, height];
+          // Compare rows in content coordinates while keeping the scroll viewport
+          // and the neighboring Studio controls in screen coordinates.
+          return [x, y + (node !== list && list.contains(node) ? list.scrollTop : 0), width, height];
         });
       });
     };

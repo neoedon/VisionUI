@@ -223,6 +223,16 @@ async (current) => {
                       (el.matches("[data-slot=map-viewport]") && node.matches("svg[aria-hidden]"))
                     )) return;
                     const css = getComputedStyle(node);
+                    // Radix form controls include an invisible native input for form submission.
+                    // Measure visible content and its rendered radio or checkbox indicator below.
+                    if (
+                      css.visibility === "hidden" ||
+                      css.opacity === "0" ||
+                      ((css.clip !== "auto" || css.clipPath !== "none") &&
+                        node.clientWidth <= 1 &&
+                        node.clientHeight <= 1)
+                    )
+                      return;
                     if (node.matches("input:not([type=hidden]),textarea")) {
                       if (node.value || node.placeholder) {
                         const box = node.getBoundingClientRect();
@@ -239,14 +249,6 @@ async (current) => {
                       }
                       return;
                     }
-                    if (
-                      css.visibility === "hidden" ||
-                      css.opacity === "0" ||
-                      ((css.clip !== "auto" || css.clipPath !== "none") &&
-                        node.clientWidth <= 1 &&
-                        node.clientHeight <= 1)
-                    )
-                      return;
                     if (node.matches(".truncate") && node.scrollWidth > node.clientWidth) {
                       record(node.getBoundingClientRect(), parseFloat(css.lineHeight));
                       return;
