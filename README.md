@@ -182,10 +182,7 @@ To reproduce one configuration, run `pnpm check:standalone matcha --case=light-d
 
 ## Deploying your own copy
 
-VisionUI is a standard Next.js app (`pnpm build` then `pnpm start`), so it runs on any Node host. Before you deploy:
-
-- Change `siteUrl` and `repoUrl` in `src/design-system/guidelines.ts`.
-- Remove or replace the Plausible analytics tag in `src/app/layout.tsx`. It currently reports to cards.uidesigncourse.com.
+VisionUI is a standard Next.js app (`pnpm build` then `pnpm start`), so it runs on any Node host. Before you deploy, change `siteUrl` and `repoUrl` in `src/design-system/guidelines.ts`.
 
 Pages are static. Registry responses support CDN caching. Skill downloads require revalidation because instructions can change while the theme URL stays the same.
 

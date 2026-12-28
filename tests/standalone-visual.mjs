@@ -57,7 +57,7 @@ async function open(studio) {
     pageErrors.push([page.url(), e.message.slice(0, 180)]);
   });
   await page.goto(studio ? origin + "/#themes/" + id : kit + "/preview", {
-    waitUntil: "domcontentloaded",
+    waitUntil: "commit",
     timeout: 120000,
   });
   if (studio) {
@@ -79,10 +79,12 @@ async function open(studio) {
   if (small) await page.setViewportSize(viewport);
   await page.mouse.move(0, 0);
   const cdp = await page.context().newCDPSession(page);
+  // Give the fixed capture frame its own paint layer in both shells.
+  // Its descendants keep their original geometry and visual styles.
   await page.addStyleTag({
     content: `
   nextjs-portal {display:none!important}
-  [data-audit-frame] {position:fixed!important;left:0!important;top:0!important;z-index:2147483645!important;margin:0!important;padding:0!important;overflow:visible!important;}
+  [data-audit-frame] {position:fixed!important;left:0!important;top:0!important;transform:translateZ(0)!important;z-index:2147483645!important;margin:0!important;padding:0!important;overflow:visible!important;}
   [data-audit-frame="samples"] > :not([data-audit-keep]) {display:none!important}
   [data-audit-frame="samples"] [data-audit-keep]:not([data-audit-card]) {display:contents!important}
   [data-audit-frame="samples"] [data-audit-keep]:not([data-audit-card]) > :not([data-audit-keep]) {display:none!important}
@@ -243,7 +245,7 @@ async function compare(left, right) {
 async function checkPrimaryButton(studio) {
   const home = await context.newPage();
   try {
-    await home.goto(kit, { waitUntil: "domcontentloaded" });
+    await home.goto(kit, { waitUntil: "commit" });
     const targets = [studio, home].map(page => page.getByRole("button", { name: "Save preferences", exact: true }));
     for (const target of targets) {
       await target.waitFor();

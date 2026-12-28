@@ -10,7 +10,7 @@ export async function exportCase(browser, origin, directory, statePath, { theme,
   try {
     const page = await context.newPage();
     const role = (role, name) => page.getByRole(role, { name, exact: true });
-    const visit = hash => page.goto(origin + "/#" + hash, { waitUntil: "domcontentloaded" });
+    const visit = hash => page.goto(origin + "/#" + hash, { waitUntil: "commit" });
     await visit("themes/" + theme);
     await role("button", "Save preferences").waitFor();
     const dark = await page.locator("html").evaluate(el => el.classList.contains("dark"));

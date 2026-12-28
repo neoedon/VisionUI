@@ -27,8 +27,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <style dangerouslySetInnerHTML={{ __html: generateThemeCss(defaultConfig) }} />
         {/* The customizer sidebar always renders in the default design. */}
         <style dangerouslySetInnerHTML={{ __html: generateChromeCss() }} />
-        <script defer data-domain="cards.uidesigncourse.com" src="https://analytics.ultralinxnetwork.com/js/script.file-downloads.hash.outbound-links.pageview-props.revenue.tagged-events.js" />
-        <script dangerouslySetInnerHTML={{ __html: "window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }" }} />
       </head>
       <body>
         <StudioShell stars={stars}>{children}</StudioShell>
