@@ -264,14 +264,16 @@ async function capture({ page, cdp }, width, height) {
         const bounds = await stage.evaluate((element, offset) => {
           element.style.setProperty("translate", "0 " + -offset + "px", "important");
           const rect = element.getBoundingClientRect();
-          return [innerWidth, innerHeight, rect.x, rect.y];
+          return [innerWidth, innerHeight, rect.x, rect.y, devicePixelRatio];
         }, top);
-        assert.deepEqual(bounds, [viewport.width, viewport.height, 0, top ? -top : 0], "Narrow capture viewport or origin changed");
+        assert.deepEqual(bounds, [viewport.width, viewport.height, 0, top ? -top : 0, 1], "Narrow capture viewport or origin changed");
         const screen = await cdp.send("Page.captureScreenshot", { format: "png", fromSurface: true, captureBeyondViewport: false });
         const image = sharp(Buffer.from(screen.data, "base64"));
         const dimensions = await image.metadata();
-        assert.equal(dimensions.width, viewport.width);
-        assert.equal(dimensions.height, viewport.height);
+        // Headless Chrome can allocate a wider backing surface (500px on
+        // macOS). The emulated layout and the extracted 1x viewport stay fixed.
+        assert(dimensions.width >= viewport.width && dimensions.height >= viewport.height);
+        assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight]), [viewport.width, viewport.height]);
         bands.push(await image.extract({ left: 0, top: 0, width, height: Math.min(viewport.height, height - top) })
           .removeAlpha().raw().toBuffer());
       }

@@ -18,7 +18,7 @@ export const previewInputs = [
   ...["print-edition", "template-store", "recording-model", "reply-preview", "sample-colors", "sample-route", "support-model"]
     .map(name => "src/components/studio/" + name + ".ts"),
   ...["config", "foundation-values", "guidelines", "theme", "tokens"].map(name => "src/design-system/" + name + ".ts"),
-  "src/components/studio/viaim-logo.svg",
+  "src/components/studio/viaim-logo.svg", "src/app/icon.svg",
 ];
 
 export async function previewSources() {
@@ -39,7 +39,7 @@ import type { ThemeConfig } from "@/design-system/config";
 const theme = { id: "standalone" };
 const config = preview.config as ThemeConfig;
 export function useTheme() {
-  return { theme, config, brandName: preview.brandName, mark: preview.mark || "data:image/png;base64,${mark.toString("base64")}" };
+  return { theme, config, brandName: preview.brandName, logos: { mark: preview.mark }, mark: preview.mark || "data:image/png;base64,${mark.toString("base64")}" };
 }
 `,
     "src/app/preview/page.tsx": previewPage,

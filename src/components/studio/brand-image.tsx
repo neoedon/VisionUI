@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import Image from "next/image";
+import vectorMark from "@/app/icon.svg";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useTheme } from "./theme-provider";
 
 export function BrandAvatar() {
-  const { mark, brandName } = useTheme();
-  return <Avatar src={mark} alt={brandName} mark>{Array.from(brandName)[0]}</Avatar>;
+  const { logos, brandName } = useTheme();
+  return <Avatar src={logos?.mark ?? vectorMark.src} alt={brandName} mark>{Array.from(brandName)[0]}</Avatar>;
 }
 
 // Round the actual image, including wide and tall marks, inside its square slot.
