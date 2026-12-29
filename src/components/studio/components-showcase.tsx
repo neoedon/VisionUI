@@ -160,13 +160,32 @@ function activeGuideTab(topic?: string): GuideTab {
   return "Overview";
 }
 
-function GuideTabs({ active, change, children }: React.PropsWithChildren<{
-  active: GuideTab; change: (next: GuideTab) => void;
+function GuidePanel({ topic, children }: React.PropsWithChildren<{ topic?: string }>) {
+  const panel = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const content = panel.current;
+    const port = content?.closest("[data-preview-scroll]");
+    if (!content || !port) return;
+    const target = Array.from(content.querySelectorAll<HTMLElement>("[data-topic]")).find(el => el.dataset.topic === topic);
+    if (!target) {
+      port.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    const bar = content.closest('[data-slot="morph-tabs"]')?.querySelector("[data-sticky-tab-bar]");
+    target.scrollIntoView({ block: "start", behavior: "instant" });
+    if (bar) port.scrollBy({ top: -bar.getBoundingClientRect().height, behavior: "instant" });
+  }, [topic]);
+  return <Surface flow="group" ref={panel}>{children}</Surface>;
+}
+
+function GuideTabs({ active, change, topic, children }: React.PropsWithChildren<{
+  active: GuideTab; topic?: string; change: (next: GuideTab) => void;
 }>) {
   // Text-only items keep all three labels visible in the shared Segmented control.
   return (
     <MorphTabs
       label="Component documentation"
+      stickyList
       fitContent
       value={active}
       onValueChange={value => {
@@ -175,7 +194,7 @@ function GuideTabs({ active, change, children }: React.PropsWithChildren<{
       }}
       items={guideTabs.map(tab => ({
         value: tab, label: tab,
-        content: tab === active ? <Surface flow="group">{children}</Surface> : null,
+        content: tab === active ? <GuidePanel topic={topic}>{children}</GuidePanel> : null,
       }))}
     />
   );
@@ -388,15 +407,8 @@ function ComponentGuide({ name, navigate, view }: { name: ComponentName; navigat
   const examples = templates.filter(template => templateParts.get(template.name)?.has(doc.parts[0]));
   const path = "#components/" + slug(name) + (view.native ? "/native" : "");
   const previewOnly = !Object.hasOwn(aiContract.components, doc.parts[0]);
-  const guide = React.useRef<HTMLElement>(null);
-  React.useEffect(() => {
-    const sections = guide.current?.querySelectorAll<HTMLElement>("[data-topic]");
-    const active = Array.from(sections ?? []).find((s) => s.dataset.topic === view.topic);
-    if (active) active.scrollIntoView({ block: "start", behavior: "instant" });
-    else guide.current?.closest("[data-preview-scroll]")?.scrollTo({ top: 0, behavior: "instant" });
-  }, [view.topic, view.native]);
   return (
-    <article ref={guide} className={workspaceRows}>
+    <article className={workspaceRows}>
       <header className="flex flex-wrap items-center justify-between gap-(--ds-space-3) self-center lg:group-data-[platform=web]/stage:flex-nowrap">
         <h2 className="min-w-0 text-heading-4 [overflow-wrap:anywhere]">{name}</h2>
         <div className="flex flex-wrap items-center gap-(--ds-space-2) max-md:grow max-md:justify-between">
@@ -409,7 +421,7 @@ function ComponentGuide({ name, navigate, view }: { name: ComponentName; navigat
       <div className={cn(workspaceBody, "gap-(--ds-space-8) pt-(--ds-space-3)")}>
         <Surface flow="section">
           <Typography variant="muted">{doc.description}</Typography>
-          <GuideTabs active={tab} change={changeTab}>
+          <GuideTabs active={tab} change={changeTab} topic={view.topic}>
             {tab === "Properties" && <PropertyReference name={name} path={path} control={control} backdrop={backdrop}
               topic={view.topic} onPreview={topic => navigate("Components", name, view.native, topic)} />}
             {tab === "Accessibility" && <>

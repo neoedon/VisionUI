@@ -445,7 +445,7 @@ type PanelProps = {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
 };
-type MorphTabsProps = PanelProps & { fitContent?: boolean };
+type MorphTabsProps = PanelProps & { fitContent?: boolean; stickyList?: boolean };
 function Panels({
   label,
   items,
@@ -454,6 +454,7 @@ function Panels({
   onValueChange,
   swipe,
   fitContent,
+  stickyList,
   defaults,
 }: MorphTabsProps & { swipe?: boolean; defaults?: string }) {
   const enabled = items.filter((item) => !item.disabled);
@@ -463,6 +464,26 @@ function Panels({
     const next = enabled[enabled.indexOf(current) + delta];
     if (next) change(next.value);
   });
+  const list = (
+    <SegmentedList aria-label={label} className={fitContent ? "w-fit max-w-full justify-self-start" : undefined}>
+      {items.map((it) => (
+        <SegmentedTrigger
+          key={it.value}
+          value={it.value}
+          disabled={it.disabled}
+          aria-label={it.label}
+          className={cn(
+            fitContent
+              ? "max-w-max px-(--ds-space-3)"
+              : !swipe && "transition-[flex-grow] duration-(--ds-duration-normal) data-[state=active]:grow-2 motion-reduce:transition-none",
+          )}
+        >
+          {it.icon}
+          {swipe || !it.icon || current?.value === it.value ? it.label : null}
+        </SegmentedTrigger>
+      ))}
+    </SegmentedList>
+  );
   return (
     <Tabs
       data-slot={swipe ? "swipeable-tabs" : "morph-tabs"}
@@ -470,24 +491,9 @@ function Panels({
       onValueChange={change}
       className={cn("grid min-w-0 grid-cols-1 gap-(--ds-space-3)", defaults)}
     >
-      <SegmentedList aria-label={label} className={fitContent ? "w-fit max-w-full justify-self-start" : undefined}>
-        {items.map((it) => (
-          <SegmentedTrigger
-            key={it.value}
-            value={it.value}
-            disabled={it.disabled}
-            aria-label={it.label}
-            className={cn(
-              fitContent
-                ? "max-w-max px-(--ds-space-3)"
-                : !swipe && "transition-[flex-grow] duration-(--ds-duration-normal) data-[state=active]:grow-2 motion-reduce:transition-none",
-            )}
-          >
-            {it.icon}
-            {swipe || !it.icon || current?.value === it.value ? it.label : null}
-          </SegmentedTrigger>
-        ))}
-      </SegmentedList>
+      {stickyList ? (
+        <div data-sticky-tab-bar="" className="sticky top-0 z-10 flex min-w-0 self-start bg-canvas">{list}</div>
+      ) : list}
       <div className="grid min-w-0 touch-pan-y" {...(swipe && gestures)}>
         {items.map((it) => (
           <TabsContent key={it.value} value={it.value}>

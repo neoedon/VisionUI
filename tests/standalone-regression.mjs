@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright";
+import { checkStickyGuide } from "./component-guide-sticky.mjs";
 import { exportCase } from "./standalone-export-case.mjs";
 
 const themes = ["neutral", "stone", "gothic", "matcha", "butter", "y2k", "0009"];
@@ -101,6 +102,9 @@ async function runCase(testCase, directory) {
     }
     for (const width of [1520, 360]) {
       const settings = { ...env, AUDIT_DIR: join(directory, String(width)) };
+      const guide = await checkStickyGuide(browser, origin, state, testCase, width);
+      await mkdir(settings.AUDIT_DIR, { recursive: true });
+      await writeFile(join(settings.AUDIT_DIR, "component-guide-sticky.json"), JSON.stringify(guide, null, 2));
       if (width === 360) settings.NARROW = "1";
       if (await compareCatalog(settings) !== 0) {
         // A separate, cold browser can verify whether a pixel-only discrepancy
