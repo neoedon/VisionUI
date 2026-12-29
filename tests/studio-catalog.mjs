@@ -66,6 +66,10 @@ function render(path) {
 let renders = 0;
 assert.deepEqual(Object.keys(guidance).sort(), [...componentNames].sort());
 assert.equal(new Set(templates.map(t => t.name)).size, templates.length);
+assert.equal(templates.length, 39);
+const references = templates.flatMap(template => template.reference ? [template.reference] : []);
+assert.equal(references.length, 27);
+assert.equal(new Set(references).size, references.length);
 assert.equal(new Set(Object.values(guidance).map(([practice]) => practice)).size, componentNames.length);
 assert.equal(matchingTemplates("Prompt Input", "AI Chat").length, 2);
 assert(matchingTemplates("DataGrid", "Table").some(t => t.name === "CRM"));
@@ -104,7 +108,7 @@ for (const native of [false, true]) {
     const path = "/#themes/" + slug(name) + suffix;
     assert.equal(studioRoute(path).item, name);
     const html = render(path);
-    assert(html.includes("Astryx"), path);
+    assert(!html.includes("astryx.atmeta.com"), path);
     if (name === presetIndex) {
       assert.equal(html.match(/<img /g)?.length, presetReferences.length, path);
       assert(html.includes("Apply preset"), path);

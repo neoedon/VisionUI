@@ -9,6 +9,7 @@ const examples = [
   "access-request", "brand-image", "chat", "component-samples", "concentric-corners", "customer-support",
   "data-workspace", "inbox", "page-samples", "preview-background", "recording-workspace", "reports",
   "sample-audio", "scheduling", "support-patterns", "template-examples", "workflow-templates", "canvas-editor", "checkout-wizard",
+  "cases/operations", "cases/publishing", "cases/dispatch", "cases/readership", "cases/preferences", "cases/shared", "cases/gallery",
   ...["audio", "charts", "colors", "data", "dates", "display", "forms", "maps", "menus", "messaging", "touch", "workspaceKit"]
     .map(file => "samples/" + file),
 ];

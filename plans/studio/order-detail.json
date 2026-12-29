@@ -1,0 +1,81 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Low Tide Books"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "ToggleButtonGroup",
+              "children": [
+                {
+                  "component": "ToggleButton"
+                }
+              ]
+            },
+            {
+              "component": "Badge"
+            },
+            {
+              "component": "Table"
+            },
+            {
+              "component": "Typography"
+            },
+            {
+              "component": "Button"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Packing history"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Timeline"
+            },
+            {
+              "component": "TextField"
+            },
+            {
+              "component": "Button"
+            },
+            {
+              "component": "LinkButton"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

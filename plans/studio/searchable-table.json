@@ -1,0 +1,55 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Dispatch ledger"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "KPIGroup"
+            },
+            {
+              "component": "SearchField"
+            },
+            {
+              "component": "ToggleButtonGroup",
+              "children": [
+                {
+                  "component": "ToggleButton"
+                }
+              ]
+            },
+            {
+              "component": "ToggleButtonGroup",
+              "children": [
+                {
+                  "component": "ToggleButton"
+                }
+              ]
+            },
+            {
+              "component": "Table"
+            },
+            {
+              "component": "LinkButton"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

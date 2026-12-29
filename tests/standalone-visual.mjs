@@ -69,13 +69,19 @@ async function open(studio) {
     const links = await page.locator('a[href^="#"]').evaluateAll((els) => els.map((e) => e.hash.slice(1)));
     assert.deepEqual(links.sort(), routes.map(([kind, name]) => kind + "/" + slug(name)).sort());
   }
+  // The preset name updates before the browser registers its stylesheet.
+  // FontFaceSet.load returns an empty array in that interval, even on a warm cache.
+  const families = [...new Set([preset.config.fontSans, preset.config.fontDisplay, preset.config.fontMono])];
+  await page.waitForFunction(names => names.every(name =>
+    [...document.fonts].some(face => face.family.replace(/^["']|["']$/g, "") === name)
+  ), families, { timeout: 60000 });
   await page.evaluate(async families => {
     for (const family of families) {
       const faces = await document.fonts.load('400 16px "' + family + '"', "VisionUI");
       if (!faces.length || faces.some(face => face.status !== "loaded")) throw Error("Missing web font: " + family);
     }
     await document.fonts.ready;
-  }, [...new Set([preset.config.fontSans, preset.config.fontDisplay, preset.config.fontMono])]);
+  }, families);
   if (small) await page.setViewportSize(viewport);
   await page.mouse.move(0, 0);
   const cdp = await page.context().newCDPSession(page);

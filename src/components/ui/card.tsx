@@ -10,6 +10,8 @@ function Card({ className, media, ...props }: React.ComponentProps<"div"> & { me
   const preset = useComponentPreset();
   const surface = cn(
     "min-w-0 rounded-2xl bg-surface shadow-sm",
+    // Nested cards share the tile outline. The subtle fill also separates them with stroke disabled.
+    "in-data-card-surface:shadow-none in-data-card-surface:ring-inset in-data-card-surface:ring-(length:--ds-stroke) in-data-card-surface:ring-line in-data-card-surface:[&.bg-surface]:bg-subtle",
     preset === "astryx:stone" && "shadow-xs",
     preset === "astryx:gothic" && "rounded-3xl",
     preset === "astryx:matcha" && "rounded-3xl",
@@ -18,6 +20,7 @@ function Card({ className, media, ...props }: React.ComponentProps<"div"> & { me
   );
   return (
     <div
+      data-card-surface=""
       data-slot="card"
       className={surfaceClasses(surface, defaults, cn(media && "overflow-hidden", className))}
       {...props}

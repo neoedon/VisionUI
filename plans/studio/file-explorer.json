@@ -1,0 +1,97 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Folders"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "ListView"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Editorial"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "ListView"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "imprint.md"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Typography"
+                },
+                {
+                  "component": "Badge"
+                },
+                {
+                  "component": "CodeBlock"
+                },
+                {
+                  "component": "Timeline"
+                },
+                {
+                  "component": "LinkButton"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

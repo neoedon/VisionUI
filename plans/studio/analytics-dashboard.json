@@ -1,0 +1,91 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "ToggleButtonGroup",
+      "children": [
+        {
+          "component": "ToggleButton"
+        }
+      ]
+    },
+    {
+      "component": "KPIGroup"
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Readership by week"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "AreaChart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Acquisition"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "BarChart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Most-read editions"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Table"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

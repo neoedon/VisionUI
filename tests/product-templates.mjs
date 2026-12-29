@@ -1,4 +1,5 @@
 // Exercise the same complete tasks in Studio and an unpacked, running standalone project.
+import { editorialCases } from "./editorial-cases.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -207,9 +208,10 @@ try {
   await page.reload({ waitUntil: "commit" });
   await text("Approve print run").waitFor();
   await text("Pat").waitFor();
+  await editorialCases(page, base);
   assert.deepEqual(errors, []);
   console.log(
-    "Ten template workflows passed, including canvas edits and file round-trip, checkout totals and receipt, request handoff and saved project records.",
+    "27 template workflows passed, including canvas edits and file round-trip, checkout totals and receipt, request handoff and saved project records.",
   );
 } finally {
   await browser.close();

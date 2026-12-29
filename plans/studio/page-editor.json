@@ -1,0 +1,88 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Typography",
+          "text": "Bulletin desk"
+        },
+        {
+          "component": "LinkButton",
+          "text": "Download Markdown"
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Document outline"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "ListView"
+                },
+                {
+                  "component": "ButtonGroup"
+                },
+                {
+                  "component": "Button"
+                },
+                {
+                  "component": "TextField"
+                },
+                {
+                  "component": "Label"
+                },
+                {
+                  "component": "Textarea"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Edition preview"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Typography"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

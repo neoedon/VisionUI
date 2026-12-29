@@ -1,0 +1,97 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "ToggleButtonGroup",
+      "children": [
+        {
+          "component": "ToggleButton"
+        }
+      ]
+    },
+    {
+      "component": "KPIGroup"
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Channel commitments"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Progress"
+            },
+            {
+              "component": "Typography"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Publisher’s briefing"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Typography"
+            },
+            {
+              "component": "LinkButton"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Circulation trend"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "LineChart"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

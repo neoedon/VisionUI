@@ -1,0 +1,80 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Release a print proof"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "ToggleButtonGroup",
+              "children": [
+                {
+                  "component": "ToggleButton"
+                }
+              ]
+            },
+            {
+              "component": "Progress"
+            },
+            {
+              "component": "Typography"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Identify the revision"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "CodeBlock"
+                },
+                {
+                  "component": "CheckboxGroup"
+                },
+                {
+                  "component": "Typography"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "LinkButton"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "ToggleButtonGroup",
+      "children": [
+        {
+          "component": "ToggleButton"
+        }
+      ]
+    },
+    {
+      "component": "ToggleButtonGroup",
+      "children": [
+        {
+          "component": "ToggleButton"
+        }
+      ]
+    },
+    {
+      "component": "KPIGroup"
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Ingest latency"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "LineChart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Failed requests"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "BarChart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Incident handoff"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Table"
+            },
+            {
+              "component": "LinkButton"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

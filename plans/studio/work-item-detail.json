@@ -1,0 +1,85 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Approve the spring proof"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Badge"
+            },
+            {
+              "component": "Progress"
+            },
+            {
+              "component": "CheckboxGroup"
+            },
+            {
+              "component": "TextField"
+            },
+            {
+              "component": "Button"
+            },
+            {
+              "component": "Timeline"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Production assignment"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "ToggleButtonGroup",
+              "children": [
+                {
+                  "component": "ToggleButton"
+                }
+              ]
+            },
+            {
+              "component": "Typography"
+            },
+            {
+              "component": "LinkButton"
+            },
+            {
+              "component": "LinkButton",
+              "text": "Download job ticket"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

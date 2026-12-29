@@ -1,0 +1,79 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Publication policy"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Surface",
+              "children": [
+                {
+                  "component": "ListView"
+                },
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "ToggleButtonGroup",
+                      "children": [
+                        {
+                          "component": "ToggleButton"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "CheckboxGroup"
+                    },
+                    {
+                      "component": "Typography"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Effective policy"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Typography"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

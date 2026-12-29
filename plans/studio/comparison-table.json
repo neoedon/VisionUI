@@ -1,0 +1,39 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Short-run print bids"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "CheckboxGroup"
+            },
+            {
+              "component": "CheckboxGroup"
+            },
+            {
+              "component": "Table"
+            },
+            {
+              "component": "LinkButton"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

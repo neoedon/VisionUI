@@ -49,10 +49,10 @@ try {
 
   await go("templates/all-templates");
   const categories = page.locator('[aria-label="Template category"]');
-  for (const [group, template] of [["Gallery", "Prompt library"], ["Shell", "Shell nav"], ["Content", "Course detail"]]) {
+  for (const [group, template, count] of [["Gallery", "Prompt library", 1], ["Shell", "Shell nav", 1], ["Content", "Course detail", 3]]) {
     await categories.getByText(group, { exact: true }).click();
     await button("Preview " + template).waitFor();
-    assert.equal(await page.locator('[data-preview-scroll] button[aria-label^="Preview "]').count(), 1);
+    assert.equal(await page.locator('[data-preview-scroll] button[aria-label^="Preview "]').count(), count);
   }
   await categories.getByText("All", { exact: true }).click();
   const search = page.getByLabel("Search templates");

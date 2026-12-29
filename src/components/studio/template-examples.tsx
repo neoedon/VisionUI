@@ -26,6 +26,13 @@ import { Artboard } from "@/components/ui/artboard";
 import { firstEdition } from "./print-edition";
 import { CourseDetail, KanbanBoard, PromptLibrary, ShellNav } from "./workflow-templates";
 
+import { caseSample } from "./cases/gallery";
+import { IncidentConsole, ServiceMonitoring, WorkItem, ProjectStatus } from "./cases/operations";
+import { PageEditor, FileExplorer, DocsCatalog, DocsTechnical } from "./cases/publishing";
+import { SearchableTable, GroupedTable, ComparisonTable, OrderDetail } from "./cases/dispatch";
+import { AnalyticsDashboard, DataDashboard, ExecutiveSummary } from "./cases/readership";
+import { SettingsPanels, DialogWizard } from "./cases/preferences";
+
 function LoginCard() {
   const [step, move] = React.useState<"email" | "code" | "signed-in">("email");
   const [email, changeEmail] = React.useState("maya@example.com");
@@ -273,6 +280,23 @@ function ChatLanding() {
 
 export function TemplateExample({ name }: { name: string }) {
   switch (name) {
+    case "Incident console": return <IncidentConsole />;
+    case "Service monitoring dashboard": return <ServiceMonitoring />;
+    case "Work item detail": return <WorkItem />;
+    case "Project status dashboard": return <ProjectStatus />;
+    case "Page editor": return <PageEditor />;
+    case "File explorer": return <FileExplorer />;
+    case "Documentation catalog": return <DocsCatalog />;
+    case "Documentation technical": return <DocsTechnical />;
+    case "Searchable table": return <SearchableTable />;
+    case "Grouped table": return <GroupedTable />;
+    case "Comparison table": return <ComparisonTable />;
+    case "Order detail": return <OrderDetail />;
+    case "Analytics dashboard": return <AnalyticsDashboard />;
+    case "Data dashboard": return <DataDashboard />;
+    case "Executive summary dashboard": return <ExecutiveSummary />;
+    case "Settings panels": return <SettingsPanels />;
+    case "Dialog wizard": return <DialogWizard />;
     case "Canvas editor": return <CanvasEditor />;
     case "Checkout wizard": return <CheckoutWizard />;
     case "AI chat landing": return <ChatLanding />;
@@ -289,6 +313,8 @@ export function TemplateExample({ name }: { name: string }) {
 
 // A small, non-interactive excerpt keeps the gallery light and responds to theme changes.
 export function TemplateSample({ name }: { name: string }) {
+  const sample = caseSample(name);
+  if (sample) return sample;
   if (name === "Canvas editor") return <Artboard artwork={firstEdition} />;
   if (name === "Checkout wizard") return <Surface tone="subtle"><Typography variant="label">Field Supply</Typography>
     <Typography variant="heading">Order summary</Typography><Typography>Monitor headphones + field notebook</Typography>

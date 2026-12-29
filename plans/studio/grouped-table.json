@@ -1,0 +1,72 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Dispatch manifest"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "SearchField"
+            },
+            {
+              "component": "SplitView",
+              "children": [
+                {
+                  "component": "Accordion",
+                  "children": [
+                    {
+                      "component": "AccordionItem",
+                      "children": [
+                        {
+                          "component": "AccordionTrigger"
+                        },
+                        {
+                          "component": "AccordionContent",
+                          "children": [
+                            {
+                              "component": "Table",
+                              "children": [
+                                {
+                                  "component": "Button"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "Surface",
+                  "children": [
+                    {
+                      "component": "Typography"
+                    },
+                    {
+                      "component": "LinkButton"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

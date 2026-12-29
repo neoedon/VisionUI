@@ -1,0 +1,74 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Production handbook"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "SearchField"
+            },
+            {
+              "component": "ToggleButtonGroup",
+              "children": [
+                {
+                  "component": "ToggleButton"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Surface",
+      "children": [
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "Release a print proof"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Badge"
+                },
+                {
+                  "component": "Typography"
+                },
+                {
+                  "component": "LinkButton"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -11,7 +11,7 @@
 | [文档站从包、组件和示例提取目录](https://github.com/meta/astryx/blob/4b448dfac8d11c6d63106f70193194f2e4032494/apps/docsite/README.md) | 模板导航、搜索、复用和组件反查共用[一份目录](../src/design-system/template-catalog.ts)。组件说明、示例和实际设置分别读取各自的现有数据 | 模板改名或计划替换后，相关入口一起更新。增加组件时，TypeScript 会提示缺少的使用建议和检查内容 |
 | [Button 的使用说明、最佳实践和无障碍要求放在组件资料里](https://github.com/meta/astryx/blob/4b448dfac8d11c6d63106f70193194f2e4032494/packages/core/src/Button/Button.doc.mjs) | 186 个组件各有一条设计建议、一个语义检查和一个操作检查。Copy prompt 也带上[同一份内容](../src/design-system/docs/guidance.ts) | 设计评审和开发交接能用同样的例子判断，例如图标按钮脱离提示后是否仍能被读懂 |
 | [组件详情可直接进入指定页签](https://github.com/meta/astryx/blob/4b448dfac8d11c6d63106f70193194f2e4032494/apps/docsite/src/components/component-detail/ComponentDetailClient.tsx) | 三个页签支持直达链接、浏览器历史、键盘和 Web / Native 切换。Properties 分开展示 React 属性、当前设置和 AI 可用属性 | React 接口能接受的值可能比 JSON 计划允许的范围更广。只把已获准的值放进可复制计划 |
-| [模板包含用途、关键词和分类](https://github.com/meta/astryx/blob/4b448dfac8d11c6d63106f70193194f2e4032494/packages/cli/assets/templates/pages/login-card/template.doc.mjs) | 20 套模板按 10 类组织。可按名称、用途、类别或计划内组件检索。卡片用组件片段做预览，打开后再挂载实际工作区 | 首屏无需同时运行音频、表单、表格和聊天。沿用旧页面状态与全屏行为 |
+| [模板包含用途、关键词和分类](https://github.com/meta/astryx/blob/4b448dfac8d11c6d63106f70193194f2e4032494/packages/cli/assets/templates/pages/login-card/template.doc.mjs) | 39 套模板按 10 类组织。可按名称、用途、类别或计划内组件检索。卡片用组件片段做预览，打开后再挂载实际工作区 | 首屏无需同时运行音频、表单、表格和聊天。沿用旧页面状态与全屏行为 |
 | [主题包](https://github.com/meta/astryx/blob/4b448dfac8d11c6d63106f70193194f2e4032494/packages/themes/README.md)与[主题浏览器](https://github.com/meta/astryx/blob/4b448dfac8d11c6d63106f70193194f2e4032494/apps/docsite/src/components/ThemePackagePage.tsx)分开 | [预设库](http://127.0.0.1:3000/#themes/all-presets)和右侧 Style 共用六款可编辑预设。点选即应用，比较两款时保持当前主题 | 预设使用 VisionUI 现有的主题格式与组件，保留工作台的布局、语义 Token 和校验规则 |
 
 ## 组件文档怎么用
@@ -30,7 +30,7 @@
 
 原有 12 个页面都保留了，包括客服工作台、录音工作台、邮件、日程、聊天、个人资料、通知、仪表盘、财务、钱包、健身和 CRM。旧链接 `#pages/…` 仍可打开。新的分享路径使用 `#templates/…`，客服和录音工作台支持 `/full`。
 
-本次核对的 Astryx 模板目录 包含 53 个示例。VisionUI 优先补齐十类用途，从中选了十个流程。Gallery 类参考卡片网格，采用可搜索的提示词库。Shell 类把导航示例做成文档评审工作区。画布可显式保存和导入工程，结账回执、咨询单、文档评审、提示词、课程练习与看板记录保存在当前浏览器。结账和登录均使用演示方式。
+本次核对的 Astryx 模板目录有 53 个案例。VisionUI 用自己的组件实现其中 27 个（50.9%），加上原有 12 个页面，模板库现有 39 项。前一批的 10 项包括以下案例。Gallery 类参考卡片网格，采用可搜索的提示词库。Shell 类把导航示例做成文档评审工作区。画布可显式保存和导入工程，结账回执、咨询单、文档评审、提示词、课程练习与看板记录保存在当前浏览器。结账和登录均使用演示方式。
 
 | 模板 | 可走通的路径 | 验收时容易漏掉的情况 |
 | --- | --- | --- |
@@ -44,6 +44,21 @@
 | [Course detail](http://127.0.0.1:3000/#templates/course-detail) | 展开练习、勾选完成、调整每周课数、复制计划 | 已完成的课不出现在计划中，全部完成后显示完成状态 |
 | [Prompt library](http://127.0.0.1:3000/#templates/prompt-library) | 按分类和正文筛选、收藏、复制 | 在收藏视图移除最后一项，再清除筛选 |
 | [Shell nav](http://127.0.0.1:3000/#templates/shell-nav) | 切换工作区、搜索文档、写批注、复制 | 切换工作区、清空搜索后，每份文档的批注仍独立保留 |
+
+### 新增的 17 个案例
+
+| 可在 Templates 搜索的名称 | 案例中可以完成的工作 |
+| --- | --- |
+| Service monitoring dashboard、Incident console | 切换服务和观测窗口，从延迟及错误率追到具体事故，认领、记录修复、关闭或重新打开。监控页同步读取未解决事故。 |
+| Project status dashboard、Work item detail | 从里程碑下钻到工作项，分配负责人，签核验收项，记录交接并导出工单。项目进度按验收结果更新。 |
+| Grouped table、Order detail、Searchable table | 按地区展开清单，核对单价、运费和总额，添加装箱备注并确认发货。按客户、地区、履约状态筛选台账并导出 CSV。 |
+| Comparison table | 选择印厂，对比单价、交期和损耗，标出最优条款并下载入围名单。 |
+| File explorer、Page editor | 查看出版档案及修订记录，下载源文档。编辑公告的标题、段落和引语，调整块顺序并导出 Markdown。 |
+| Documentation catalog、Documentation technical | 搜索或筛选手册，打开选定的制作流程，复制配置示例、逐步签核、下载交接清单。 |
+| Analytics dashboard、Data dashboard、Executive summary dashboard | 使用同一组示例阅读数据查看趋势、比较渠道与周期、检查目标缺口并导出数据或简报。 |
+| Settings panels、Dialog wizard | 设置审稿负责人及送审方式，在预约窗口内选择时段、核对预约，保存后可修改或取消。 |
+
+新案例使用本地示例数据。各模板通过相同的预览源码进入独立项目，跨页记录按业务用途在当前浏览器保存。
 
 ## 切换主题
 
@@ -105,7 +120,7 @@
 - `node tests/standalone.mjs` 通过浏览器下载六个 ZIP，核对组件源码、安装快照、Skill 和错误标识，并在 1280、360、320 px 检查 Gothic 胶囊按钮下的色板。
 - `node tests/astryx-workflows.mjs` 检查四个新增流程、跨主题预览、示例链接与浏览器后退、复制手动评审和日历计划。测试浏览器内的剪贴板独立模拟。
 - 在本地工作台运行时，执行 `node tests/preset-controls.mjs`，用隔离浏览器检查六种外观、跨主题保留表单、按钮形状、刷新和重置。可使用 `STUDIO_ORIGIN` 指定本地服务，`CHROME_CHANNEL` 指定浏览器通道。
-- `NODE_ENV=production node tests/studio-catalog.mjs` 使用项目的 TypeScript 和 React 做路由及服务端渲染回归。覆盖两个预览尺寸下的 186 × 3 个组件文档、20 个模板及目录、6 个预设及目录，共 1,172 组。它不会操作浏览器。
+- `NODE_ENV=production node tests/studio-catalog.mjs` 使用项目的 TypeScript 和 React 做路由及服务端渲染回归。覆盖两个预览尺寸下的 187 × 3 个组件文档、39 个模板及目录、6 个预设及目录，共 1,216 组。它不会操作浏览器。
 - `pnpm build --webpack` 会运行现有发布检查并生成生产文件。默认的 Turbopack 和可选的 Webpack 均使用已安装的 Tailwind 处理器。
 - 浏览器内还要检查实际交互和几何。切换平台、主题、字号、间距及圆角，验证选中态、窄屏换行、标签两端等距和跨区对齐。下拉列表检查首尾选项、内缩和焦点轮廓，带遮罩的对话框检查层次和焦点返回。参见[项目验收说明](verification.md)及 [W3C 的页签交互模式](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)。
 - 分别测量浅深色下的默认、悬停、按下和键盘焦点。仅当 Primary 实底恰为品牌橙 `#FF3B0F`、前景为白色 `#FFFFFF` 时，普通文字约 3.57:1 只记为品牌特例。其他情况按 [WCAG 2.2 文字对比度](https://www.w3.org/TR/WCAG22/#contrast-minimum)与[非文字对比度](https://www.w3.org/TR/WCAG22/#non-text-contrast)检查。

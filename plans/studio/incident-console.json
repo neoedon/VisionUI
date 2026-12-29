@@ -1,0 +1,66 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "ToggleButtonGroup",
+      "children": [
+        {
+          "component": "ToggleButton"
+        }
+      ]
+    },
+    {
+      "component": "SearchField"
+    },
+    {
+      "component": "SplitView",
+      "children": [
+        {
+          "component": "Table",
+          "children": [
+            {
+              "component": "Button"
+            },
+            {
+              "component": "Badge"
+            }
+          ]
+        },
+        {
+          "component": "Card",
+          "children": [
+            {
+              "component": "CardHeader",
+              "children": [
+                {
+                  "component": "CardTitle",
+                  "text": "INC-142 · Ingest"
+                },
+                {
+                  "component": "CardDescription"
+                }
+              ]
+            },
+            {
+              "component": "CardContent",
+              "children": [
+                {
+                  "component": "Typography"
+                },
+                {
+                  "component": "Timeline"
+                },
+                {
+                  "component": "TextField"
+                },
+                {
+                  "component": "Button"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

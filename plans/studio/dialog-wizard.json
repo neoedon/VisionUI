@@ -1,0 +1,87 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "Card",
+      "children": [
+        {
+          "component": "CardHeader",
+          "children": [
+            {
+              "component": "CardTitle",
+              "text": "Proof review calendar"
+            },
+            {
+              "component": "CardDescription"
+            }
+          ]
+        },
+        {
+          "component": "CardContent",
+          "children": [
+            {
+              "component": "Typography"
+            },
+            {
+              "component": "Button"
+            },
+            {
+              "component": "Dialog",
+              "children": [
+                {
+                  "component": "DialogTrigger"
+                },
+                {
+                  "component": "DialogContent",
+                  "children": [
+                    {
+                      "component": "DialogHeader",
+                      "children": [
+                        {
+                          "component": "DialogTitle"
+                        },
+                        {
+                          "component": "DialogDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "DialogBody",
+                      "children": [
+                        {
+                          "component": "Stepper"
+                        },
+                        {
+                          "component": "TextField"
+                        },
+                        {
+                          "component": "ToggleButtonGroup",
+                          "children": [
+                            {
+                              "component": "ToggleButton"
+                            }
+                          ]
+                        },
+                        {
+                          "component": "Typography"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "DialogFooter",
+                      "children": [
+                        {
+                          "component": "Button"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
