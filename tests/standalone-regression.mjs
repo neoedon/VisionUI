@@ -101,7 +101,12 @@ async function runCase(testCase, directory) {
     }
     for (const width of [1520, 360]) {
       const settings = { ...env, AUDIT_DIR: join(directory, String(width)) };
-      if (width === 360) settings.NARROW = "1";
+      if (width === 360) {
+        settings.NARROW = "1";
+        // Use Chromium's normal compositor for the responsive viewport. The
+        // historical desktop software-rendering comparison has its own baseline.
+        delete settings.SOFTWARE;
+      }
       if (await compareCatalog(settings) !== 0) {
         // A separate, cold browser can verify whether a pixel-only discrepancy
         // repeats. Preserve both attempts. A CSS/geometry or runtime error is final.
