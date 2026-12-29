@@ -101,12 +101,7 @@ async function runCase(testCase, directory) {
     }
     for (const width of [1520, 360]) {
       const settings = { ...env, AUDIT_DIR: join(directory, String(width)) };
-      if (width === 360) {
-        settings.NARROW = "1";
-        // Use Chromium's normal compositor for the responsive viewport. The
-        // historical desktop software-rendering comparison has its own baseline.
-        delete settings.SOFTWARE;
-      }
+      if (width === 360) settings.NARROW = "1";
       if (await compareCatalog(settings) !== 0) {
         // A separate, cold browser can verify whether a pixel-only discrepancy
         // repeats. Preserve both attempts. A CSS/geometry or runtime error is final.
@@ -127,7 +122,12 @@ async function runCase(testCase, directory) {
         assert.equal(await compareCatalog({ ...settings, FILTER: filter, AUDIT_DIR: fresh }), 0, "Fresh browser did not match");
         const confirmed = (await readFile(join(fresh, testCase.theme, "results.jsonl"), "utf8")).trim().split("\n").map(row => JSON.parse(row));
         assert.deepEqual(confirmed.map(row => row.path).sort(), differences.map(row => row.path).sort());
-        assert(confirmed.every(row => !row.pixels && !row.metrics && row.geometry), "Fresh capture must be pixel-identical");
+        for (const row of confirmed) {
+          assert(!row.pixels && !row.metrics && row.geometry, "Fresh capture must be pixel-identical");
+          const original = differences.find(previous => previous.path === row.path);
+          for (const key of ["width", "height", "count", "nodes"])
+            assert.equal(row[key], original[key], row.path + " fresh capture changed " + key);
+        }
       }
     }
   } finally {

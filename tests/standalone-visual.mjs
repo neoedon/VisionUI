@@ -37,7 +37,11 @@ const small = !!process.env.NARROW;
 const viewport = { width: small ? 360 : 1520, height: 960 };
 const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL || "chrome",
-  args: process.env.SOFTWARE ? ["--disable-gpu", "--disable-gpu-compositing"] : [],
+  args: [
+    ...(process.env.SOFTWARE ? ["--disable-gpu", "--disable-gpu-compositing"] : []),
+    ...(small ? ["--disable-partial-raster", "--num-raster-threads=1", "--disable-skia-runtime-opts",
+      "--run-all-compositor-stages-before-draw", "--disable-threaded-scrolling", "--disable-threaded-animation"] : []),
+  ],
 });
 const errors = [];
 const pageErrors = [];
@@ -249,7 +253,33 @@ async function read({ page }) {
     };
   });
 }
-async function capture({ cdp }, width, height) {
+async function capture({ page, cdp }, width, height) {
+  if (small) {
+    // A clip extending beyond an emulated viewport can reset it to Chrome's
+    // minimum window width. Capture the actual viewport and stitch whole rows.
+    const bands = [];
+    const stage = page.locator("[data-audit-frame]");
+    try {
+      for (let top = 0; top < height; top += viewport.height) {
+        const bounds = await stage.evaluate((element, offset) => {
+          element.style.setProperty("translate", "0 " + -offset + "px", "important");
+          const rect = element.getBoundingClientRect();
+          return [innerWidth, innerHeight, rect.x, rect.y];
+        }, top);
+        assert.deepEqual(bounds, [viewport.width, viewport.height, 0, top ? -top : 0], "Narrow capture viewport or origin changed");
+        const screen = await cdp.send("Page.captureScreenshot", { format: "png", fromSurface: true, captureBeyondViewport: false });
+        const image = sharp(Buffer.from(screen.data, "base64"));
+        const dimensions = await image.metadata();
+        assert.equal(dimensions.width, viewport.width);
+        assert.equal(dimensions.height, viewport.height);
+        bands.push(await image.extract({ left: 0, top: 0, width, height: Math.min(viewport.height, height - top) })
+          .removeAlpha().raw().toBuffer());
+      }
+    } finally {
+      await stage.evaluate(element => element.style.removeProperty("translate"));
+    }
+    return sharp(Buffer.concat(bands), { raw: { width, height, channels: 3 } }).png().toBuffer();
+  }
   const source = await cdp.send("Page.captureScreenshot", {
     format: "png",
     captureBeyondViewport: true,
