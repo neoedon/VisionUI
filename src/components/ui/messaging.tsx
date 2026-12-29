@@ -687,7 +687,7 @@ function ChatConversation({
   const measured = React.useRef({ width: 0, height: 0, contentHeight: 0 });
   React.useLayoutEffect(() => {
     const host = ref.current;
-    if (!host || !threadId) return;
+    if (!host) return;
     // The log can be mounted but hidden behind a narrow list or inspector.
     // Preserve an intentional history position across reflow.
     const observer = new ResizeObserver(() => {
@@ -707,7 +707,7 @@ function ChatConversation({
   React.useLayoutEffect(() => {
     const host = ref.current;
     if (!host) return;
-    if (threadId) measured.current.contentHeight = host.scrollHeight;
+    measured.current.contentHeight = host.scrollHeight;
     if (stick.current) host.scrollTop = host.scrollHeight;
   }, [messages, busy, threadId]);
   const log = (
@@ -730,7 +730,7 @@ function ChatConversation({
         // Scroll anchoring can fire before ResizeObserver when a hidden pane reopens.
         // Only a scroll within the current geometry changes the reader’s intent.
         const { width, height, contentHeight } = measured.current;
-        if (threadId && (width !== el.clientWidth || height !== el.clientHeight || contentHeight !== el.scrollHeight))
+        if (width !== el.clientWidth || height !== el.clientHeight || contentHeight !== el.scrollHeight)
           return;
         if (el.clientHeight) {
           stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
