@@ -38,6 +38,7 @@ export async function checkStickyGuide(browser, origin, storageState, { theme, m
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.evaluate(() => innerWidth), width);
 
+    const initial = await page.evaluate(measureGuide, "usage");
     const headings = [];
     async function checkHeading(tabName, topic) {
       await tab(tabName).and(page.locator('[aria-selected="true"]')).waitFor();
@@ -45,12 +46,12 @@ export async function checkStickyGuide(browser, origin, storageState, { theme, m
       // Allow the navigation effect and the resulting scroll to reach the screen.
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       const box = await page.evaluate(measureGuide, topic);
+      assert.equal(box.portTop, initial.portTop, "Section navigation moved the surrounding workspace");
       assert(box.tabsVisible && box.headingVisible && box.headingTop >= box.bottom &&
         box.headingBottom <= box.portBottom, `${theme} ${mode} ${width} ${topic}: ${JSON.stringify(box)}`);
       headings.push({ tab: tabName, topic, clearance: box.headingTop - box.bottom });
     }
     await checkHeading("Overview", "usage");
-    const initial = await page.evaluate(measureGuide, "usage");
     assert(initial.top > initial.portTop);
     const port = await page.locator("main [data-preview-scroll]").boundingBox();
     await page.mouse.move(port.x + port.width / 2, port.y + port.height / 2);

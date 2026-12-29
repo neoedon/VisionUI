@@ -172,8 +172,9 @@ function GuidePanel({ topic, children }: React.PropsWithChildren<{ topic?: strin
       return;
     }
     const bar = content.closest('[data-slot="morph-tabs"]')?.querySelector("[data-sticky-tab-bar]");
-    target.scrollIntoView({ block: "start", behavior: "instant" });
-    if (bar) port.scrollBy({ top: -bar.getBoundingClientRect().height, behavior: "instant" });
+    const inset = (bar?.getBoundingClientRect().height ?? 0) + parseFloat(getComputedStyle(target).scrollMarginTop);
+    const top = port.scrollTop + target.getBoundingClientRect().top - port.getBoundingClientRect().top - inset;
+    port.scrollTo({ top, behavior: "instant" });
   }, [topic]);
   return <Surface flow="group" ref={panel}>{children}</Surface>;
 }
