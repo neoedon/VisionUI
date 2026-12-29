@@ -159,6 +159,19 @@ async function load({ page, studio }, path, name, box, paused) {
       stage.style.setProperty("width", expected.width + "px", "important");
       stage.style.setProperty("right", "auto", "important");
       if (workspace) stage.style.setProperty("height", expected.height + "px", "important");
+      if (viewport.width === 360) {
+        // Paint the same live stage above each shell's scrolling and clipping
+        // ancestors. Preserve its author styles across the UA popover defaults.
+        const style = getComputedStyle(stage);
+        const shellProperties = ["display", "border", "color", "background", "box-sizing", "max-width", "max-height"];
+        const values = shellProperties.map(key => style.getPropertyValue(key));
+        stage.popover = "manual";
+        stage.showPopover();
+        shellProperties.forEach((key, index) => stage.style.setProperty(key, values[index], "important"));
+        stage.style.setProperty("bottom", "auto", "important");
+        if (!workspace) stage.style.setProperty("height", "auto", "important");
+        stage.style.setProperty("contain", "paint", "important");
+      }
       for (const card of cards) {
         card.dataset.auditCard = "";
         for (let e = card; e && e !== stage; e = e.parentElement) e.dataset.auditKeep = "";
@@ -335,7 +348,8 @@ try {
       const width = Math.max(a.width, b.width),
         height = Math.max(a.height, b.height);
       assert(width <= viewport.width, path + " exceeds viewport " + width);
-      const [left, right] = await Promise.all(pages.map((p) => capture(p, width, height)));
+      const left = await capture(studio, width, height);
+      const right = await capture(local, width, height);
       const diff = await compare(left, right);
       const metrics = a.data.reduce(
         (n, row, i) => n + (row !== b.data[i] ? 1 : 0),
