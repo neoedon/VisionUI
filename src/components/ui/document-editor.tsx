@@ -156,7 +156,7 @@ export default function DocumentEditor({
   const field = useTextareaClasses({
     disabled,
     className:
-      "wrap-anywhere whitespace-pre-wrap [&_ul]:list-inside [&_ul]:list-disc [&_ol]:list-inside [&_ol]:list-decimal [&_li>p]:inline [&_h2]:text-heading-5 [&_blockquote]:text-fg-muted [&_blockquote]:italic [&_code]:font-mono [&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-fg-subtle [&_.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]",
+      "wrap-anywhere whitespace-pre-wrap [&_ul]:list-inside [&_ul]:list-disc [&_ol]:list-inside [&_ol]:list-decimal [&_li>p]:inline [&_h2]:text-heading-5 [&_blockquote]:text-fg-muted [&_blockquote]:italic [&_code]:font-mono [&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-fg-muted [&_.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]",
   });
   const editor = useEditor(
     {

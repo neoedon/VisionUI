@@ -315,7 +315,7 @@ export function GuideRuler({ track, viewport, scale, measurement, vertical, inve
     <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]"
       onPointerMove={move} onPointerUp={finish} onPointerCancel={() => setDrag(null)}
       onLostPointerCapture={() => setDrag(null)}>
-      <span aria-hidden className="grid size-(--ds-size-xs) place-items-center rounded-sm border-(length:--ds-stroke) border-line bg-subtle p-(--ds-space-1) font-mono text-body-xs text-fg-muted">px</span>
+      <span aria-hidden className="grid min-h-(--ds-size-xs) min-w-(--ds-size-xs) place-items-center rounded-sm border-(length:--ds-stroke) border-line bg-subtle p-(--ds-space-1) font-mono text-body-xs text-fg-muted">px</span>
       {scaleStrip(false)}
       {scaleStrip(true)}
       <div ref={frame} className="relative min-h-0 min-w-0 flex-1" onPointerDown={e => {

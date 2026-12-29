@@ -145,7 +145,7 @@ export function Customizer() {
                 ))}
               </span>
               <span className="flex-1 text-left">{d.label}</span>
-              <span className="text-body-xs text-fg-subtle">{d.hint}</span>
+              <span className="text-body-xs text-fg-muted">{d.hint}</span>
             </Tile>
           ))}
         </TileGroup>

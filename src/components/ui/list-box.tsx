@@ -163,7 +163,7 @@ function Options({
             {item.icon}
             <span className={cn("grid min-w-0 gap-(--ds-space-1)", preview && "flex-1")}>
               {item.label}
-              {!preview && item.description && <span className="text-body-xs text-fg-muted">{item.description}</span>}
+              {!preview && item.description && <span className="text-body-xs">{item.description}</span>}
             </span>
             {preview && checked && <Check aria-hidden />}
             {preview === "keyboard" && highlighted && (

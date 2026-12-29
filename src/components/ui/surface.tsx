@@ -79,7 +79,7 @@ const typeStyles = {
   muted: "text-body-sm text-fg-muted",
   value: "text-ui-sm tabular-nums text-fg",
   overline: "text-ui-xs text-fg-muted",
-  note: "text-body-xs text-fg-subtle",
+  note: "text-body-xs text-fg-muted",
   subtitle: "text-ui-md text-fg",
   display: "text-heading-4 text-fg",
 };

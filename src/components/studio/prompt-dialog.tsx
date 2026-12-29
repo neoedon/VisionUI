@@ -79,7 +79,7 @@ export function PromptDialog({ children, defaultTab = "prompt" }: { children: Re
           </Tabs>
         </div>
         <DialogFooter className="flex-wrap justify-between">
-          <span className="text-body-xs text-fg-subtle">
+          <span className="text-body-xs text-fg-muted">
             {tab === "prompt" && `${text.split("\n").length.toLocaleString()} lines · ${(text.length / 1000).toFixed(1)}k characters`}
           </span>
           <div className="flex flex-wrap gap-(--ds-space-2)">

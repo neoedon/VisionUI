@@ -1,6 +1,7 @@
 // Run against the real Studio and an unpacked, running ZIP. The capture fixture
 // positions the preview frames only. No Studio stylesheet or component is
 // injected into the exported app.
+import savedDraft from "./fixtures/themes/0009.json" with { type: "json" };
 import { compareRgb, identical, needsCompositorReview } from "./standalone-parity.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -22,7 +23,9 @@ hook.deregister();
 const { themePresets } = await import("../src/design-system/theme-presets.ts");
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const id = process.argv[2];
-const preset = themePresets.find((t) => slug(t.name) === id);
+const { fontByName } = await import("../src/design-system/config.ts");
+const custom = id === savedDraft.name;
+const preset = custom ? savedDraft : themePresets.find((t) => slug(t.name) === id);
 assert(preset);
 const origin = process.env.STUDIO_ORIGIN || "http://127.0.0.1:3000";
 const kit = process.env.KIT_ORIGIN || "http://127.0.0.1:3461";
@@ -31,7 +34,7 @@ mkdirSync(out, { recursive: true });
 const log = out + "/results" + (process.env.SHARD || "") + ".jsonl";
 writeFileSync(log, "");
 const small = !!process.env.NARROW;
-const viewport = { width: small ? 390 : 1520, height: 960 };
+const viewport = { width: small ? 360 : 1520, height: 960 };
 const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL || "chrome",
   args: process.env.SOFTWARE ? ["--disable-gpu", "--disable-gpu-compositing"] : [],
@@ -56,13 +59,13 @@ async function open(studio) {
     console.error(e.message.slice(0, 180));
     pageErrors.push([page.url(), e.message.slice(0, 180)]);
   });
-  await page.goto(studio ? origin + "/#themes/" + id : kit + "/preview", {
+  await page.goto(studio ? origin + (custom ? "/#components/button" : "/#themes/" + id) : kit + "/preview", {
     waitUntil: "commit",
     timeout: 120000,
   });
   if (studio) {
-    await page.getByRole("button", { name: "Save preferences", exact: true }).waitFor();
-    assert.equal(await page.getByRole("combobox", { name: "Theme preset", exact: true }).innerText(), preset.name);
+    await page.getByRole("button", { name: custom ? "Themes · " + id : "Save preferences", exact: true }).waitFor();
+    if (!custom) assert.equal(await page.getByRole("combobox", { name: "Theme preset", exact: true }).innerText(), preset.name);
   } else {
     await page.locator('a[href="#components/button"]').waitFor();
     await page.waitForFunction(() => document.title === "Previews · VisionUI");
@@ -71,7 +74,7 @@ async function open(studio) {
   }
   // The preset name updates before the browser registers its stylesheet.
   // FontFaceSet.load returns an empty array in that interval, even on a warm cache.
-  const families = [...new Set([preset.config.fontSans, preset.config.fontDisplay, preset.config.fontMono])];
+  const families = [...new Set([preset.config.fontSans, preset.config.fontDisplay, preset.config.fontMono])].map(name => fontByName(name).css ?? name);
   await page.waitForFunction(names => names.every(name =>
     [...document.fonts].some(face => face.family.replace(/^["']|["']$/g, "") === name)
   ), families, { timeout: 60000 });
@@ -251,8 +254,9 @@ async function compare(left, right) {
 async function checkPrimaryButton(studio) {
   const home = await context.newPage();
   try {
-    await home.goto(kit, { waitUntil: "commit" });
-    const targets = [studio, home].map(page => page.getByRole("button", { name: "Save preferences", exact: true }));
+    await home.setViewportSize(viewport);
+    await home.goto(custom ? kit + "/preview#components/button" : kit, { waitUntil: "commit" });
+    const targets = [studio, home].map(page => page.getByRole("button", { name: custom ? "Save changes" : "Save preferences", exact: true }).first());
     for (const target of targets) {
       await target.waitFor();
       await target.page().evaluate(() => document.fonts.ready);
@@ -266,7 +270,10 @@ async function checkPrimaryButton(studio) {
         if (state === "focus") {
           await page.mouse.move(0, 0);
           await page.mouse.up();
-          await page.getByRole("switch").focus();
+          if (custom) {
+            await target.focus();
+            await page.keyboard.press("Shift+Tab");
+          } else await page.getByRole("switch").focus();
           await page.keyboard.press("Tab");
           assert(await target.evaluate(el => el.matches(":focus-visible")));
         }
@@ -278,7 +285,7 @@ async function checkPrimaryButton(studio) {
         return Object.fromEntries(["color", "backgroundColor", "border", "borderRadius", "padding", "height",
           "gap", "fontFamily", "fontSize", "lineHeight", "outline", "boxShadow", "transform"].map(k => [k, style[k]]));
       })));
-      assert.deepEqual(right, left, "Weekly report Button " + state);
+      assert.deepEqual(right, left, "Primary Button " + state);
     }
   } finally {
     await home.close();
@@ -394,7 +401,7 @@ try {
   console.log(id, n, "routes", errors.slice(0, 5));
   assert(n > 0, "No routes compared");
   if (!process.env.FILTER && !process.env.SHARD) assert.equal(n, routes.length);
-  writeFileSync(out + "/complete.json", JSON.stringify({ routes: n, pageErrors }));
+  writeFileSync(out + "/complete.json", JSON.stringify({ routes: n, viewport: viewport.width, mode: process.env.EXPECTED_MODE, pageErrors }));
   assert.equal(pageErrors.length, 0, "Browser runtime errors");
   assert.equal(errors.length, 0);
 } finally {

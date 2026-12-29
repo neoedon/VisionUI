@@ -231,6 +231,25 @@ assert.equal(legacy.name, "海岸蓝");
 assert.equal(legacy.brandName, "VisionUI");
 assert.deepEqual(legacy.brandCopy, {});
 assert.equal(legacy.components.Kbd?.["Vertical padding"], "--ds-space-1");
+// Keep the historical input independent of the current exporter's defaults.
+const foundationsFile = JSON.parse(readFileSync("tests/fixtures/themes/foundations-unversioned.json", "utf8"));
+const foundations = imports.importTheme(JSON.stringify(foundationsFile), "Foundations.json");
+assert(typeof foundations !== "string");
+assert.deepEqual(foundations.config, { ...foundationsFile.config, adjustments: {}, colors: { light: {}, dark: {} } });
+assert.deepEqual(foundations.components, {});
+assert.equal(imports.importTheme(JSON.stringify({ ...foundationsFile, config: { ...foundationsFile.config, colors: null } }), "invalid.json"), "invalid");
+
+const earlierV1 = {
+  ...foundationsFile, version: 1, name: "Custom workspace",
+  config: { ...foundationsFile.config, adjustments: { "ds-font-scale": 0.9 }, colors: { light: { surface: "#FAFAFA" }, dark: {} } },
+  componentSettings: { version: 1, components: { Input: { Background: "--surface" } } },
+};
+const workspace = imports.importTheme(JSON.stringify(earlierV1), "workspace.json");
+assert(typeof workspace !== "string");
+const roundTrip = JSON.parse(themeJson(workspace));
+assert.deepEqual(roundTrip.config, earlierV1.config);
+assert.deepEqual(roundTrip.componentSettings, earlierV1.componentSettings);
+assert.equal(roundTrip.light.surface, "#FAFAFA");
 const offset = metrics["ds-focus-offset"];
 assert.deepEqual([offset.min, offset.max, offset.step, offset.initial], [0, 3, 1, 2]);
 const previousConfig = { ...defaultConfig, adjustments: { "ds-focus-offset": 4, "ds-stroke": 0.5 } };

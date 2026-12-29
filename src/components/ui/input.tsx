@@ -66,7 +66,7 @@ function Input({ className, wrapperClassName, size, hasError, leading, trailing,
       <input
         className={cn(
           "min-h-min w-full min-w-0 self-stretch bg-transparent text-body-sm text-fg outline-none",
-          "placeholder:text-fg-subtle group-hover:placeholder:text-fg-muted disabled:text-fg-disabled disabled:placeholder:text-fg-disabled",
+          "placeholder:text-fg-muted disabled:text-fg-disabled disabled:placeholder:text-fg-disabled",
           className,
           text,
         )}
@@ -83,8 +83,8 @@ function useTextareaClasses(props:Pick<React.ComponentProps<"textarea">,"disable
   return cn(
         "block min-h-24 w-full resize-none rounded-xl bg-field px-3 py-3 text-body-sm text-fg shadow-field",
         focus,
-        "ring-(length:--ds-stroke) ring-inset ring-field-line transition duration-(--ds-duration-normal) ease-out placeholder:text-fg-subtle",
-        "hover:ring-line-strong hover:placeholder:text-fg-muted focus:ring-line-focus!",
+        "ring-(length:--ds-stroke) ring-inset ring-field-line transition duration-(--ds-duration-normal) ease-out placeholder:text-fg-muted",
+        "hover:ring-line-strong focus:ring-line-focus!",
         surface,
         props["aria-invalid"] !== true && props["aria-invalid"] !== "true" && (props.disabled ? "dark:ring-line" : "dark:ring-line-strong"),
         "aria-invalid:ring-danger aria-invalid:hover:ring-danger aria-invalid:focus:ring-danger!",

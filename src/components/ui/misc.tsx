@@ -12,7 +12,7 @@ function Divider({ className, label, ...props }: React.ComponentProps<"div"> & {
     <div
       data-slot="divider"
       role="separator"
-      className={cn("flex items-center gap-3 text-overline-2xs text-fg-subtle", className, defaults)}
+      className={cn("flex items-center gap-3 text-overline-2xs text-fg-muted", className, defaults)}
       {...props}
     >
       <Separator className="flex-1" />

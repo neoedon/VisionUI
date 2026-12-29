@@ -1,7 +1,8 @@
 "use client";
 
+import { Surface, Typography as Text } from "@/components/ui/surface";
 import { Card } from "@/components/ui/card";
-import { ColorSwatch, swatchEdge } from "@/components/color-swatch";
+import { ColorSwatch } from "@/components/color-swatch";
 import * as React from "react";
 import { ConcentricCorners } from "@/components/studio/concentric-corners";
 import { scaleFor, spacingFor } from "@/design-system/config";
@@ -21,8 +22,8 @@ function Swatch({ name, value, className }: { name: string; value: string; class
   return (
     <Button type="button" variant="neutral" mode="ghost" layout="stack" size="small" onClick={() => copy(name)} className={className} tooltip={`Copy ${name}`}>
       <ColorSwatch className="h-14 rounded-concentric-1" value={value} />
-      <span className="truncate">{copied ? "Copied" : name}</span>
-      <span className="truncate text-fg-muted">{value.startsWith("#") ? value : "alpha"}</span>
+      <span className="truncate px-(--ds-space-2)">{copied ? "Copied" : name}</span>
+      <span className="truncate px-(--ds-space-2) text-fg-muted">{value.startsWith("#") ? value : "alpha"}</span>
     </Button>
   );
 }
@@ -50,7 +51,7 @@ export function Colors() {
               <div key={g.title} className="grid gap-4 @3xl/stage:grid-cols-[auto_1fr]">
                 <div>
                   <div className="text-ui-sm text-fg">{g.title}</div>
-                  <div className="font-mono text-body-xs text-fg-subtle">{g.hint}</div>
+                  <div className="font-mono text-body-xs text-fg-muted">{g.hint}</div>
                 </div>
                 <div className="grid grid-cols-3 gap-3 @xl/stage:grid-cols-6">
                   {g.tokens.map((k) => <Swatch key={k} name={k} value={t[k]} />)}
@@ -69,15 +70,16 @@ export function Colors() {
             ].map((ramp) => (
               <div key={ramp.name} className="grid items-center gap-3 @3xl/stage:grid-cols-[auto_1fr]">
                 <div className="text-ui-sm text-fg capitalize">{ramp.name}</div>
-                <div className={cn(swatchEdge, "flex overflow-hidden rounded-lg")}>
+                <Surface flow="row">
                   {ramp.steps
                     .sort(([a], [b]) => Number(a) - Number(b))
                     .map(([step, hex]) => (
-                      <div key={step} className="group relative h-12 flex-1" style={{ background: hex }}>
-                        <span className={cn("absolute bottom-1 left-2 font-mono text-body-xs opacity-70", Number(step) >= 500 ? "text-white" : "text-black")}>{step}</span>
-                      </div>
+                      <Surface key={step} flow="summary">
+                        <ColorSwatch value={hex} label={hex} />
+                        <Text variant="code">{step}</Text>
+                      </Surface>
                     ))}
-                </div>
+                </Surface>
               </div>
             ))}
           </div>
@@ -126,7 +128,7 @@ export function Typography() {
           <div key={s.token} className="grid items-center gap-2 px-5 py-4 @3xl/stage:grid-cols-3">
             <div>
               <div className="font-mono text-body-xs text-fg">text-{s.token}</div>
-              <div className="font-mono text-body-xs text-fg-subtle">{Math.round((config.adjustments["ds-text-" + s.token] ?? s.size) * scaleFor(config))}/{Math.round((config.adjustments["ds-text-" + s.token + "--line-height"] ?? s.line) * scaleFor(config) / 4) * 4}</div>
+              <div className="font-mono text-body-xs text-fg-muted">{Math.round((config.adjustments["ds-text-" + s.token] ?? s.size) * scaleFor(config))}/{Math.round((config.adjustments["ds-text-" + s.token + "--line-height"] ?? s.line) * scaleFor(config) / 4) * 4}</div>
             </div>
             <div className={cn(typeClasses.find((c) => c === `text-${s.token}`), "text-fg")}>{sample[s.token.split("-")[0]]}</div>
             <div className="text-body-xs text-fg-muted @3xl/stage:text-right">{s.use}</div>
@@ -148,7 +150,7 @@ export function Shape() {
           <div key={k} className="space-y-2">
             <div className="aspect-square bg-primary-subtle ring-1 ring-inset ring-primary-subtle-stronger" style={{ borderRadius: v }} />
             <div className="text-ui-xs text-fg">rounded-{k}</div>
-            <div className="font-mono text-body-xs text-fg-subtle">{v}</div>
+            <div className="font-mono text-body-xs text-fg-muted">{v}</div>
           </div>
         ))}
       </Card>
@@ -157,7 +159,7 @@ export function Shape() {
           <div key={l.name} className={cn("space-y-2 rounded-2xl bg-surface p-4", shadowClasses[l.name])}>
             <div className="font-mono text-body-xs text-fg">shadow-{l.name}</div>
             <div className="text-body-xs text-fg-muted">{l.use}</div>
-            <div className="font-mono text-body-xs break-all text-fg-subtle">{shadowValue(config, config.mode, l.k)}</div>
+            <div className="font-mono text-body-xs break-all text-fg-muted">{shadowValue(config, config.mode, l.k)}</div>
           </div>
         ))}
       </div>
@@ -183,7 +185,7 @@ export function Spacing() {
           {steps.map((s) => (
             <div key={s} className="flex items-center gap-4">
               <span className="w-12 font-mono text-body-xs text-fg">{s}</span>
-              <span className="w-12 font-mono text-body-xs text-fg-subtle">{s * unit}px</span>
+              <span className="w-12 font-mono text-body-xs text-fg-muted">{s * unit}px</span>
               <span className="h-4 rounded-xs bg-primary-subtle-strong ring-1 ring-inset ring-primary-subtle-stronger" style={{ width: s * unit }} />
             </div>
           ))}
@@ -193,7 +195,7 @@ export function Spacing() {
             <div key={u.range} className="space-y-1 px-5 py-4">
               <div className="flex items-baseline justify-between">
                 <span className="text-ui-sm text-fg">{u.range}</span>
-                <span className="font-mono text-body-xs text-fg-subtle">{u.px}</span>
+                <span className="font-mono text-body-xs text-fg-muted">{u.px}</span>
               </div>
               <p className="text-body-xs text-fg-muted">{u.use}</p>
             </div>

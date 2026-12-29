@@ -11,7 +11,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright";
 import { exportCase } from "./standalone-export-case.mjs";
 
-const themes = ["neutral", "stone", "gothic", "matcha", "butter", "y2k"];
+const themes = ["neutral", "stone", "gothic", "matcha", "butter", "y2k", "0009"];
 const args = process.argv.slice(2);
 const profiles = ["light-default", "light-manual", "dark-default", "dark-manual"];
 const selectedProfile = args.find(arg => arg.startsWith("--case="));
@@ -99,27 +99,31 @@ async function runCase(testCase, directory) {
         closeSync(trace);
       }
     }
-    if (await compareCatalog(env) !== 0) {
-      // A separate, cold browser can verify whether a pixel-only discrepancy
-      // repeats. Preserve both attempts. A CSS/geometry or runtime error is final.
-      const evidence = join(directory, testCase.theme);
-      const completion = await readFile(join(evidence, "complete.json"), "utf8").catch(error => {
-        if (error.code === "ENOENT") throw Error("Catalog comparison stopped early. See " + join(directory, "comparison.log"));
-        throw error;
-      });
-      const complete = JSON.parse(completion);
-      const rows = (await readFile(join(evidence, "results.jsonl"), "utf8")).trim().split("\n").map(row => JSON.parse(row));
-      assert.equal(rows.length, complete.routes);
-      assert.equal(complete.pageErrors.length, 0);
-      assert(rows.every(row => row.metrics === 0 && row.geometry && row.compositorReview !== "failed"));
-      const differences = rows.filter(row => row.pixels && !row.compositorReview);
-      assert(differences.length && differences.every(row => /^(components|templates)\/[a-z0-9-]+$/.test(row.path)));
-      const filter = "^(" + differences.map(row => row.path).join("|") + ")$";
-      const fresh = join(directory, "fresh-browser");
-      assert.equal(await compareCatalog({ ...env, FILTER: filter, AUDIT_DIR: fresh }), 0, "Fresh browser did not match");
-      const confirmed = (await readFile(join(fresh, testCase.theme, "results.jsonl"), "utf8")).trim().split("\n").map(row => JSON.parse(row));
-      assert.deepEqual(confirmed.map(row => row.path).sort(), differences.map(row => row.path).sort());
-      assert(confirmed.every(row => !row.pixels && !row.metrics && row.geometry), "Fresh capture must be pixel-identical");
+    for (const width of [1520, 360]) {
+      const settings = { ...env, AUDIT_DIR: join(directory, String(width)) };
+      if (width === 360) settings.NARROW = "1";
+      if (await compareCatalog(settings) !== 0) {
+        // A separate, cold browser can verify whether a pixel-only discrepancy
+        // repeats. Preserve both attempts. A CSS/geometry or runtime error is final.
+        const evidence = join(settings.AUDIT_DIR, testCase.theme);
+        const completion = await readFile(join(evidence, "complete.json"), "utf8").catch(error => {
+          if (error.code === "ENOENT") throw Error("Catalog comparison stopped early. See " + join(settings.AUDIT_DIR, "comparison.log"));
+          throw error;
+        });
+        const complete = JSON.parse(completion);
+        const rows = (await readFile(join(evidence, "results.jsonl"), "utf8")).trim().split("\n").map(row => JSON.parse(row));
+        assert.equal(rows.length, complete.routes);
+        assert.equal(complete.pageErrors.length, 0);
+        assert(rows.every(row => row.metrics === 0 && row.geometry && row.compositorReview !== "failed"));
+        const differences = rows.filter(row => row.pixels && !row.compositorReview);
+        assert(differences.length && differences.every(row => /^(components|templates)\/[a-z0-9-]+$/.test(row.path)));
+        const filter = "^(" + differences.map(row => row.path).join("|") + ")$";
+        const fresh = join(settings.AUDIT_DIR, "fresh-browser");
+        assert.equal(await compareCatalog({ ...settings, FILTER: filter, AUDIT_DIR: fresh }), 0, "Fresh browser did not match");
+        const confirmed = (await readFile(join(fresh, testCase.theme, "results.jsonl"), "utf8")).trim().split("\n").map(row => JSON.parse(row));
+        assert.deepEqual(confirmed.map(row => row.path).sort(), differences.map(row => row.path).sort());
+        assert(confirmed.every(row => !row.pixels && !row.metrics && row.geometry), "Fresh capture must be pixel-identical");
+      }
     }
   } finally {
     if (server && server.exitCode === null && server.signalCode === null) {
@@ -138,7 +142,7 @@ async function runCase(testCase, directory) {
 
 try {
   for (const theme of selected.length ? selected : themes) {
-    for (const mode of ["light", "dark"]) for (const manual of [false, true]) {
+    for (const mode of ["light", "dark"]) for (const manual of theme === "0009" ? [false] : [false, true]) {
       const label = [theme, mode, manual ? "manual" : "default"].join("-");
       if (selectedProfile && label !== theme + "-" + selectedProfile.slice(7)) continue;
       const directory = join(output, label);

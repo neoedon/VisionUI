@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import savedDraft from "./fixtures/themes/0009.json" with { type: "json" };
 import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, sep } from "node:path";
 import { unzipSync, strFromU8 } from "fflate";
 import "../scripts/resolve-src.mts";
@@ -11,8 +13,30 @@ export async function exportCase(browser, origin, directory, statePath, { theme,
     const page = await context.newPage();
     const role = (role, name) => page.getByRole(role, { name, exact: true });
     const visit = hash => page.goto(origin + "/#" + hash, { waitUntil: "commit" });
-    await visit("themes/" + theme);
-    await role("button", "Save preferences").waitFor();
+    const custom = theme === savedDraft.name;
+    if (custom) {
+      await visit("templates/all-templates");
+      await page.getByRole("button", { name: /^Themes ·/ }).click();
+      await page.getByRole("dialog", { name: "Themes", exact: true }).waitFor();
+      const library = () => page.evaluate(() => JSON.parse(localStorage.getItem("visionui:themes")));
+      const before = await library();
+      await page.getByLabel("Theme JSON file").setInputFiles(fileURLToPath(new URL("./fixtures/themes/0009.json", import.meta.url)));
+      await role("button", "Use " + savedDraft.name).waitFor();
+      const after = await library();
+      assert.deepEqual(after.themes.slice(0, -1), before.themes);
+      assert.equal(after.activeId, before.activeId);
+      await role("button", "Use " + savedDraft.name).click();
+      await page.reload({ waitUntil: "commit" });
+      await role("button", "Themes · " + savedDraft.name).click();
+      const download = page.waitForEvent("download");
+      await role("button", "Export " + savedDraft.name + " as JSON").click();
+      const restored = JSON.parse(await readFile(await (await download).path(), "utf8"));
+      for (const field of Object.keys(savedDraft)) assert.deepEqual(restored[field], savedDraft[field], field);
+      await page.keyboard.press("Escape");
+    } else {
+      await visit("themes/" + theme);
+      await role("button", "Save preferences").waitFor();
+    }
     const dark = await page.locator("html").evaluate(el => el.classList.contains("dark"));
     if (dark !== (mode === "dark")) await role("button", dark ? "Light" : "Dark").click();
 
@@ -45,15 +69,20 @@ export async function exportCase(browser, origin, directory, statePath, { theme,
     const json = key => JSON.parse(strFromU8(archive[key]));
     const backup = json("theme.json");
     const installed = json("src/lib/visionui-components.json");
-    assert.equal(installed.preset, "astryx:" + theme);
+    assert.equal(installed.preset, custom ? undefined : "astryx:" + theme);
     assert.equal(backup.preset, installed.preset);
     assert.equal(backup.config.mode, mode);
     assert.equal(json("src/app/display.json").mode, mode);
     assert.deepEqual(json("src/app/preview/data.json").config, backup.config);
-    assert.deepEqual(backup.componentSettings, installed.componentSettings);
+    assert.deepEqual(backup.componentSettings, custom ? installed : installed.componentSettings);
     const preset = themePresets.find(preset => preset.id === backup.preset);
-    assert(preset);
-    if (!manual) {
+    if (custom) {
+      assert.deepEqual(backup.config, { ...savedDraft.config, mode });
+      assert.deepEqual(backup.componentSettings, savedDraft.componentSettings);
+      assert.deepEqual(backup.brandCopy, savedDraft.brandCopy);
+      assert.equal(backup.name, savedDraft.name);
+      assert.equal(backup.brandName, savedDraft.brandName);
+    } else if (!manual) {
       assert.deepEqual(backup.config, { ...preset.config, mode });
       assert.deepEqual(installed.componentSettings.components, {});
     }

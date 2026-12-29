@@ -129,7 +129,10 @@ function readThemeExport(raw: string, filename: string) {
   if (!legacy && data.version !== 1) return;
   const name = legacy ? filename.replace(/\.json$/i, "").trim() || "Imported theme" : data.name;
   if (typeof name !== "string" || !name.trim()) return;
-  const config = readConfig(data.config, true);
+  // Unversioned Foundations exports predate per-token adjustments and color overrides.
+  const config = readConfig(legacy && record(data.config)
+    ? { adjustments: defaultConfig.adjustments, colors: defaultConfig.colors, ...data.config }
+    : data.config, true);
   const components = legacy && data.componentSettings === undefined ? {} : readComponents(data.componentSettings);
   // Local IDs, publications and generated tokens/bindings never come from the file.
   return { name: name.trim(), config, components, ...presetMetadata(data.preset), ...readBrand(data) };

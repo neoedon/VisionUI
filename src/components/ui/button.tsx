@@ -52,7 +52,7 @@ const buttonBase = cva(
       { variant: "danger", mode: "solid", class: "bg-danger text-white shadow-danger hover:shadow-md" },
       { variant: "danger", mode: "outline", class: "bg-control text-danger-fg shadow-button hover:bg-danger-subtle" },
       { variant: "danger", mode: "soft", class: "bg-danger-subtle text-danger-fg ring-1 ring-inset ring-danger-line hover:bg-danger-line" },
-      { variant: "danger", mode: "ghost", class: "bg-transparent text-danger hover:bg-danger-subtle" },
+      { variant: "danger", mode: "ghost", class: "bg-transparent text-danger-fg hover:bg-danger-subtle" },
       // text link
       { variant: "link", class: "bg-transparent text-primary underline-offset-4 hover:underline" },
       // icon-only squares

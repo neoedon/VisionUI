@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "0009",
+  "brandName": "VisionUI",
+  "brandCopy": {
+    "description": "VisionUI is a design system for product interfaces. Its controls, forms and layouts share a single set of foundations.",
+    "audience": "Designers and engineers building product workflows together.",
+    "voiceAndTone": "Direct, calm and specific. Put the action first."
+  },
+  "config": {
+    "primary": "#000000",
+    "primaryDark": null,
+    "neutral": "zinc",
+    "fontSans": "DM Sans",
+    "fontDisplay": "Inter Display",
+    "fontMono": "DM Mono",
+    "headingWeight": 400,
+    "radius": 0,
+    "buttonShape": "match",
+    "density": "compact",
+    "shadow": {
+      "y": 1,
+      "blur": 2,
+      "spread": 0,
+      "opacity": 10,
+      "opacityDark": 30,
+      "color": "neutral"
+    },
+    "mode": "light",
+    "adjustments": {
+      "ds-font-scale": 0.9,
+      "ds-size-control": 8,
+      "ds-size-sm": 7,
+      "ds-size-xs": 6,
+      "ds-size-2xs": 5,
+      "ds-size-touch": 10,
+      "ds-focus-width": 4,
+      "ds-focus-offset": 1,
+      "ds-icon-size": 5,
+      "ds-icon-stroke": 2,
+      "ds-duration-enter": 130,
+      "ds-duration-exit": 160,
+      "ds-press-scale": 0.99,
+      "ds-icon-press-scale": 0.98,
+      "ds-material-blur": 24,
+      "ds-content-width": 1020,
+      "ds-gutter-mobile": 5
+    },
+    "colors": {
+      "light": {},
+      "dark": {}
+    }
+  },
+  "componentSettings": {
+    "version": 1,
+    "components": {
+      "Input": {
+        "Background": "--surface"
+      }
+    }
+  }
+}

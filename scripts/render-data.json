@@ -30,7 +30,6 @@
     "{ background: themeTokens[\"surface\"], color: themeTokens[\"fg-subtle\"], boxShadow: themeTokens[`ds-shadow-${p.k === 1 ? \"sm\" : \"md\"}`] ?? shadowValue(config, config.mode, p.k) }"
   ],
   "components/studio/foundations.tsx#Colors": [
-    "{ background: hex }",
     "{ background: t[v] }"
   ],
   "components/studio/foundations.tsx#Shape": [

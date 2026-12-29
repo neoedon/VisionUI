@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        theme: [neutral, stone, gothic, matcha, butter, y2k]
+        theme: [neutral, stone, gothic, matcha, butter, y2k, "0009"]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

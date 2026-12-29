@@ -101,7 +101,7 @@ export function RecipeActions({ view, kind }: { view: View; kind: "page" | "patt
         label="Copy prompt"
         tooltip="Copy prompt"
         text={() => prompt()}
-        className="@max-2xs/recipe:w-(--ds-size-sm) @max-2xs/recipe:px-0! @max-2xs/recipe:[&>span]:sr-only"
+        className="@max-2xs/recipe:w-(--ds-size-sm) @max-2xs/recipe:min-w-max @max-2xs/recipe:px-(--ds-space-1)! @max-2xs/recipe:[&>span]:sr-only"
       />
       <Dialog>
         <DialogTrigger asChild>

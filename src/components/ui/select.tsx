@@ -42,7 +42,7 @@ function SelectTrigger({ className, children, indicator: Indicator = ChevronDown
         "transition-[color,background-color,box-shadow] duration-(--ds-duration-fast) ease-tactile [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--ds-icon-stroke)]",
         "motion-safe:data-[state=closed]:transition-[color,background-color,box-shadow,scale] motion-safe:data-[state=closed]:active:scale-(--ds-press-scale)",
         "disabled:pointer-events-none disabled:active:scale-100",
-        "data-placeholder:text-fg-subtle [&>span:not(:last-child)]:min-w-0 [&>span:not(:last-child)]:flex-1 [&>span:not(:last-child)]:truncate aria-invalid:ring-danger",
+        "data-placeholder:text-fg-muted [&>span:not(:last-child)]:min-w-0 [&>span:not(:last-child)]:flex-1 [&>span:not(:last-child)]:truncate aria-invalid:ring-danger",
         size === "medium" && "h-(--ds-size-control) rounded-lg pr-3 pl-3 max-md:h-(--ds-size-touch)",
         size === "small" && "h-(--ds-size-sm) rounded-md pr-3 pl-3",
         size === "xsmall" && "h-(--ds-size-xs) rounded-md pr-3 pl-2",

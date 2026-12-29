@@ -53,7 +53,7 @@ export function Credits() {
       <div className="grid gap-x-8 gap-y-6 @md/stage:grid-cols-2 @3xl/stage:grid-cols-4">
         {groups.map((g) => (
           <section key={g.title} className="min-w-0 space-y-2">
-            <h3 className="text-body-xs text-fg-subtle">{g.title}</h3>
+            <h3 className="text-body-xs text-fg-muted">{g.title}</h3>
             <ul className="space-y-2 text-body-xs text-fg-muted">
               {g.items.map((i) => (
                 <li key={i.name}>

@@ -97,7 +97,7 @@ export function SubHeading({ children, hint }: { children: React.ReactNode; hint
   return (
     <div className="mb-4 flex items-baseline justify-between gap-4">
       <h3 className="text-ui-md text-fg">{children}</h3>
-      {hint && <span className="text-body-xs text-fg-subtle">{hint}</span>}
+      {hint && <span className="text-body-xs text-fg-muted">{hint}</span>}
     </div>
   );
 }

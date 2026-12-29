@@ -317,7 +317,7 @@ function Table<T>({
                     className={cn(
                       !reference && "flex items-center gap-(--ds-space-1)",
                       col.numeric && "justify-end",
-                      resizable && "w-max",
+                      (resizable || (!reference && col.sortValue)) && "w-max",
                     )}
                   >
                     {col.sortValue ? (

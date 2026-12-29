@@ -1,0 +1,19 @@
+{
+  "config": {
+    "primary": "#004455",
+    "primaryDark": "#AACCFF",
+    "neutral": "slate",
+    "fontSans": "DM Sans",
+    "fontDisplay": "Inter Display",
+    "fontMono": "DM Mono",
+    "headingWeight": 600,
+    "radius": 4,
+    "buttonShape": "pill",
+    "density": "compact",
+    "shadow": { "y": 1, "blur": 2, "spread": 0, "opacity": 10, "opacityDark": 30, "color": "neutral" },
+    "mode": "dark"
+  },
+  "light": { "primary": "#004455" },
+  "dark": { "primary": "#AACCFF" },
+  "bindings": { "color-primary": "var(--primary)" }
+}

@@ -26,7 +26,7 @@ function Tile({ className, layout, children, ...props }: React.ComponentProps<ty
         "ring-(length:--ds-stroke) ring-inset ring-line transition duration-(--ds-duration-normal) ease-out",
         focus,
         "hover:ring-line-strong hover:text-fg",
-        "data-[state=checked]:bg-selected data-[state=checked]:text-fg data-[state=checked]:ring-line-strong",
+        "data-[state=checked]:bg-selected data-[state=checked]:text-fg data-[state=checked]:[&_.text-fg-muted]:text-fg data-[state=checked]:ring-line-strong",
         "disabled:pointer-events-none disabled:opacity-50",
         className,
       )}
