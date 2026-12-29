@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ToggleButtonGroup, ToggleButton } from "@/components/ui/button-group";
 import { Kbd } from "@/components/ui/misc";
-import { Link } from "@/components/ui/navigation";
 import { CopyButton } from "@/components/ui/copy-button";
 import { EmptyState, Surface } from "@/components/ui/surface";
 import { matchingTemplates, templateGroups } from "@/design-system/template-catalog";
@@ -141,7 +140,6 @@ export function TemplateBrowser({ navigate }: { navigate: Navigate }) {
                   <Button size="small" mode="outline" variant="neutral" aria-label={"Preview " + template.name}
                     onClick={() => navigate("Templates", template.name)}>Preview</Button>
                   <CopyButton text={() => JSON.stringify(template.plan, null, 2)} label="Copy JSON" size="small" mode="ghost" variant="neutral" />
-                  {template.reference && <Link external href={"https://astryx.atmeta.com/playground?template=" + template.reference}>Astryx</Link>}
                 </Surface>
               </Surface>
             </CardContent>

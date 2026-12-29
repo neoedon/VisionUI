@@ -160,7 +160,12 @@ export function SettingsPanel({ entries, section, visible, component }: { compon
             {styleSections.map((name) => (
               <AccordionItem key={name} value={name} data-section={name} className="mb-(--ds-space-3)">
                 <AccordionTrigger>{name}</AccordionTrigger>
-                <AccordionContent><Controls section={name} /></AccordionContent>
+                {/* Paint the card outside the accordion's animated height clip. */}
+                <Card className="has-[>[hidden]]:hidden">
+                  <AccordionContent className="grid-cols-1 gap-(--ds-space-4) p-(--ds-space-3)">
+                    <Controls section={name} />
+                  </AccordionContent>
+                </Card>
               </AccordionItem>
             ))}
           </Accordion>

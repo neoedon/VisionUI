@@ -2,9 +2,9 @@
   "sources": {
     "src/app/globals.css": "db996546f5c63a06c44ad9c0bea37ac6ed56dee93a98c4f85843e4de71c44651",
     "src/design-system/ai-policy.ts": "4909d40964d98096439b9cbe3d906dff098b57e03b23a924b85b62f7f152504b",
-    "src/design-system/catalog.ts": "86c2157cd3509d658398a692e7e62aaa94dd628f456b38728a32414264df7fae",
+    "src/design-system/catalog.ts": "c876d33d224991ee2242d3d2a5a3e441b75628267088efdfd8cfe7c34841e3ec",
     "src/design-system/config.ts": "b8b994fd7b3ef3f7a802fd4f415eb6d3bf54ed63f47e9d7edfa314dcf861b883",
-    "src/design-system/foundation-values.ts": "fbaa441c5766d84bea9d422de88dca2c3b28b8e63af0fd0f5c084af5d02d864b",
+    "src/design-system/foundation-values.ts": "c3b5a330133cafd365f6659df0f91c8ed7f18065d5e802deb8b1612625f63f22",
     "src/design-system/tokens.ts": "0856435cd8274a6e93c7799af0db98580573d2dd48fbf067c6a0f5bae3b63cae",
     "src/design-system/theme.ts": "2c7f771044a24efb8b4189491e533b4d3b08e005f0a1659e1a25e5990164295b",
     "src/lib/component-options.ts": "b80ce4d159661ef52bde0666dfff126194e5067e755ebe0fd5864187d5013196",

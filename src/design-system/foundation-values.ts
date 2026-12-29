@@ -125,6 +125,7 @@ export function foundationValues(config: ThemeConfig, unit: number, scale: numbe
     ...dialogMaxWidths,
     ...selectMaxHeights,
     ...chartBarWidths,
+    "ds-secondary-nav-item-gap": `${unit / 2}px`,
     "ds-tooltip-offset": "6px",
     "ds-wave-bar-width-auto": "70%",
     ...waveBarWidths,

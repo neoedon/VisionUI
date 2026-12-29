@@ -189,7 +189,7 @@ export function ThemeManager({ className }: { className?: string }) {
             const current = item.id === theme.id;
             return (
               <Card key={item.id} ref={index === themes.length - 1 ? lastRow : undefined}
-                className="grid min-w-0 grid-cols-1 items-center gap-(--ds-space-2) p-(--ds-space-2) @sm/themes:grid-cols-[minmax(0,1fr)_auto]">
+                className="grid min-w-0 grid-cols-1 items-center gap-(--ds-space-2) border border-line p-(--ds-space-2) shadow-none! ring-0! @sm/themes:grid-cols-[minmax(0,1fr)_auto]">
                 <Button size="small" variant="neutral" mode="ghost" aria-pressed={current}
                   ref={current ? selected : undefined} aria-label={"Use " + item.name}
                   layout="row"
@@ -263,13 +263,10 @@ function PresetPreview({ preset, navigate }: { preset: PresetReference; navigate
           <WeeklyReport />
         </Surface>
       )}
-      <Surface flow="split">
-        <Surface flow="row">
-          <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Components", "Button")}>Button</Button>
-          <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Templates", preset.template)}>{preset.template}</Button>
-          <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Templates")}>All templates</Button>
-        </Surface>
-        <Link external href={"https://astryx.atmeta.com/themes?theme=" + preset.name.toLowerCase()}>View original on Astryx</Link>
+      <Surface flow="row">
+        <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Components", "Button")}>Button</Button>
+        <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Templates", preset.template)}>{preset.template}</Button>
+        <Button size="small" variant="neutral" mode="outline" onClick={() => navigate("Templates")}>All templates</Button>
       </Surface>
     </DocSection>
   );

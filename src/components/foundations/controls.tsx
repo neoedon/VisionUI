@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import { ColorSwatchPicker } from "@/components/ui/color-swatch";
 import { RotateCcw } from "lucide-react";
 import { wcagContrast } from "culori";
@@ -218,7 +217,7 @@ const notes: Partial<Record<Section, string>> = {
 
 export function Controls({ section }: { section: Section }) {
   return (
-    <Card className="grid min-w-0 grid-cols-1 gap-(--ds-space-4) p-(--ds-space-3)">
+    <>
       {section === "Color" && <ColorSettings />}
       {section === "Typography" && <TypographySettings />}
       {section === "Spacing" && <DensitySettings />}
@@ -226,6 +225,6 @@ export function Controls({ section }: { section: Section }) {
       {section === "Elevation" && <ShadowSection standalone />}
       {Object.entries(metrics).filter(([, m]) => m.section === section).map(([key]) => <MetricControl key={key} name={key} />)}
       {notes[section] && <p className={muted}>{notes[section]}</p>}
-    </Card>
+    </>
   );
 }

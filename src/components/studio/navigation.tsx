@@ -168,7 +168,7 @@ export function Navigation({ view, navigate, counts, anchor, jump, desktop }: {
         <h2 className="flex items-center gap-(--ds-space-1) px-(--ds-space-2) py-(--ds-space-3) text-ui-sm lg:w-screen lg:max-w-full lg:self-center">
           {brand ? item : tab}
         </h2>
-        <div className="flex flex-col gap-(--ds-space-2) lg:overflow-y-auto lg:overscroll-contain lg:pt-(--ds-space-1) lg:[&_button:focus-visible]:-outline-offset-(--ds-focus-offset)">
+        <div className="flex flex-col [&>button+button]:mt-(--ds-secondary-nav-item-gap) lg:overflow-y-auto lg:overscroll-contain lg:pt-(--ds-space-1) lg:[&_button:focus-visible]:-outline-offset-(--ds-focus-offset)">
           {options.map((name) => {
             const selected = name === (brand ? anchor : item);
             const group = tab === "Components" ? componentHeadings.get(name)
@@ -176,7 +176,7 @@ export function Navigation({ view, navigate, counts, anchor, jump, desktop }: {
               : tab === "Foundations" && (name === "All variables" ? "Library" : name === "shadcn/ui" ? "Integrations" : "");
             return (
               <React.Fragment key={name}>
-                {group && <h3 className="px-(--ds-space-2) pt-(--ds-space-4) pb-(--ds-space-1) text-ui-xs text-fg-muted dark:text-neutral-fg">{group}</h3>}
+                {group && <h3 className="my-(--ds-space-2) first:mt-(--ds-space-1) px-(--ds-space-2) pt-(--ds-space-4) pb-(--ds-space-1) text-ui-xs text-fg-muted dark:text-neutral-fg">{group}</h3>}
                 <Button variant="neutral" mode="ghost" size="small" layout="row" type="button" aria-current={selected ? "location" : undefined}
                   onClick={() => brand ? jump(name) : navigate(tab, name)}>
                   <span className="flex min-w-0 items-center">{name}</span>

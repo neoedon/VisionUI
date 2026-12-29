@@ -40,6 +40,7 @@ function groupFor(key: string): [Section, string] {
   if (key.startsWith("ds-radius-")) return ["Radius", key.includes("button") ? "Buttons" : "Radius scale"];
   if (key.startsWith("ds-shadow-")) return ["Elevation", /^ds-shadow-(xs|sm|md|lg)$/.test(key) ? "Elevation scale" : "Component shadows"];
   if (key.startsWith("ds-space-")) return ["Spacing", "Spacing scale"];
+  if (key === "ds-secondary-nav-item-gap") return ["Spacing", "Secondary navigation"];
   if (key === "ds-tooltip-offset") return ["Spacing", "Tooltip offset"];
   if (key.startsWith("ds-dialog-max-width-")) return ["Sizing", "Dialog maximum width"];
   if (key.startsWith("ds-select-max-height-")) return ["Sizing", "Select maximum height"];

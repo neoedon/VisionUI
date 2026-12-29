@@ -4,7 +4,7 @@
 
 ## 对照源码后的取舍
 
-本次参考 [Astryx 源码快照](https://github.com/meta/astryx/tree/4b448dfac8d11c6d63106f70193194f2e4032494) 和官网的 [Button](https://astryx.atmeta.com/components/Button?tab=properties)、[Templates](https://astryx.atmeta.com/templates)、[Themes](https://astryx.atmeta.com/themes)。文档结构沿用 Astryx 的分工。界面、交互和模板继续使用 VisionUI 的组件。
+本次参考 [Astryx 源码快照](https://github.com/meta/astryx/tree/4b448dfac8d11c6d63106f70193194f2e4032494) 和官网的 Button、Templates、Themes。文档结构沿用 Astryx 的分工。界面、交互和模板继续使用 VisionUI 的组件。
 
 | 在 Astryx 里看到的做法 | 在 VisionUI 里的实现 | 这样做的原因 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@
 
 原有 12 个页面都保留了，包括客服工作台、录音工作台、邮件、日程、聊天、个人资料、通知、仪表盘、财务、钱包、健身和 CRM。旧链接 `#pages/…` 仍可打开。新的分享路径使用 `#templates/…`，客服和录音工作台支持 `/full`。
 
-本次核对的 [Astryx 模板目录](https://astryx.atmeta.com/templates) 包含 53 个示例。VisionUI 优先补齐十类用途，从中选了十个流程。Gallery 类参考卡片网格，采用可搜索的提示词库。Shell 类把导航示例做成文档评审工作区。画布可显式保存和导入工程，结账回执、咨询单、文档评审、提示词、课程练习与看板记录保存在当前浏览器。结账和登录均使用演示方式。
+本次核对的 Astryx 模板目录 包含 53 个示例。VisionUI 优先补齐十类用途，从中选了十个流程。Gallery 类参考卡片网格，采用可搜索的提示词库。Shell 类把导航示例做成文档评审工作区。画布可显式保存和导入工程，结账回执、咨询单、文档评审、提示词、课程练习与看板记录保存在当前浏览器。结账和登录均使用演示方式。
 
 | 模板 | 可走通的路径 | 验收时容易漏掉的情况 |
 | --- | --- | --- |

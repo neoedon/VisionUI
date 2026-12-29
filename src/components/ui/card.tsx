@@ -10,12 +10,11 @@ function Card({ className, media, ...props }: React.ComponentProps<"div"> & { me
   const preset = useComponentPreset();
   const surface = cn(
     "min-w-0 rounded-2xl bg-surface shadow-sm",
-    preset === "astryx:neutral" && "shadow-md",
     preset === "astryx:stone" && "shadow-xs",
-    preset === "astryx:gothic" && "rounded-3xl shadow-md",
+    preset === "astryx:gothic" && "rounded-3xl",
     preset === "astryx:matcha" && "rounded-3xl",
     preset === "astryx:y2k" && "shadow-none ring-inset ring-(length:--ds-stroke) ring-line-strong",
-    preset === "astryx:butter" && "rounded-md shadow-md",
+    preset === "astryx:butter" && "rounded-md",
   );
   return (
     <div
