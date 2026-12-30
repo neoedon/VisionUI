@@ -156,12 +156,15 @@ type ButtonProps = React.ComponentProps<"button"> &
     tooltip?: string;
   };
 
-function Button({ className, variant, mode, size, iconOnly, flat, asChild, layout, tooltip, ...props }: ButtonProps) {
+function Button({ className, variant, mode, size, iconOnly, flat, asChild, layout, tooltip, children, ...props }: ButtonProps) {
   useControlFocus();
   const defaults = useComponentClass("Button");
   const preset = useComponentPreset();
   const pill = usePillButtons();
   const Comp = asChild ? Slot.Root : "button";
+  // An icon-free label needs the same intrinsic block size as a field with a chevron.
+  // Keep the measuring box inside the label so it adds neither width nor an icon gap.
+  const plainLabel = !asChild && !layout && !iconOnly && (typeof children === "string" || typeof children === "number");
   const button = (
     <Comp
       data-slot="button"
@@ -184,7 +187,9 @@ function Button({ className, variant, mode, size, iconOnly, flat, asChild, layou
         layout === "stack" && "rounded-parent-2xl",
       )}
       {...props}
-    />
+    >
+      {plainLabel ? <span className="inline-flex items-center before:size-(--ds-icon-size) before:max-w-0">{children}</span> : children}
+    </Comp>
   );
   return tooltip ? <Tooltip content={tooltip}>{button}</Tooltip> : button;
 }

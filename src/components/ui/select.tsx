@@ -49,6 +49,9 @@ function SelectTrigger({ className, children, indicator: Indicator = ChevronDown
         !invalid && !props.disabled && secondarySurfaces[preset],
         preset && "disabled:bg-subtle disabled:text-fg-disabled disabled:shadow-none",
         preset === "astryx:butter" && "rounded-sm",
+        // Butter's medium action uses the larger UI line box. Keep the field's
+        // body type while allowing its row to grow on the same vertical rhythm.
+        preset === "astryx:butter" && size === "medium" && "leading-(--ds-text-ui-md--line-height)",
         preset === "astryx:gothic" && "rounded-2xl",
         className,
         defaults,

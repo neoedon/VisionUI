@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright";
-import { checkPeerControlEdges } from "./peer-control-edges.mjs";
+import { checkPeerControlEdges, largeTypeProfiles } from "./peer-control-edges.mjs";
 import { checkStickyGuide } from "./component-guide-sticky.mjs";
 import { exportCase } from "./standalone-export-case.mjs";
 
@@ -101,6 +101,7 @@ async function runCase(testCase, directory) {
         closeSync(trace);
       }
     }
+    const enlarged = testCase.manual ? [] : await largeTypeProfiles(browser, origin, state);
     for (const width of [1520, 360]) {
       const settings = { ...env, AUDIT_DIR: join(directory, String(width)) };
       const guide = await checkStickyGuide(browser, origin, state, testCase, width);
@@ -110,6 +111,17 @@ async function runCase(testCase, directory) {
         const edges = await checkPeerControlEdges(browser, origin, state, testCase, width);
         await writeFile(join(settings.AUDIT_DIR, "peer-control-edges.json"), JSON.stringify(edges, null, 2));
         console.log("Alignment Lab border boxes:", JSON.stringify(edges));
+        for (const profile of enlarged) {
+          const rows = await checkPeerControlEdges(browser, origin, profile.state, testCase, width, profile);
+          for (const [index, row] of rows.entries()) {
+            assert.equal(row.size, edges[index].size);
+            for (const control of ["select", "button"]) {
+              assert(parseFloat(row[control].fontSize) > parseFloat(edges[index][control].fontSize),
+                `Expected a larger ${control} label: ${JSON.stringify(row)}`);
+            }
+          }
+          await writeFile(join(settings.AUDIT_DIR, "peer-control-edges-" + profile.density + ".json"), JSON.stringify(rows, null, 2));
+        }
       }
       if (width === 360) settings.NARROW = "1";
       if (await compareCatalog(settings) !== 0) {
