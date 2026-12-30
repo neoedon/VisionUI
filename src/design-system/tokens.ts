@@ -108,6 +108,19 @@ export const stateColors = {
 } as const;
 export type StateName = keyof typeof stateColors | "neutral";
 
+// The picker and exported 500 stop retain the original swatch. Only its solid
+// action uses the first deeper stop that supports a white label.
+const solidActionSwatches = new Set<string>([
+  stateColors.danger.base, stateColors.warning.base, stateColors.success.base,
+  stateColors.info.base, stateColors.highlight.base,
+]);
+
+function actionFill(primary: string) {
+  if (!solidActionSwatches.has(primary)) return primary;
+  const ramp = primaryScale(primary);
+  return wcagContrast(ramp[600], "#FFFFFF") >= 4.5 ? ramp[600] : ramp[700];
+}
+
 /** Semantic token → value, for one mode. */
 export type TokenMap = Record<string, string>;
 
@@ -123,10 +136,11 @@ export function semanticTokens(config: ThemeConfig, mode: "light" | "dark"): Tok
 
   const primary = primaryFor(config, mode);
   const isBrandOrange = isViaimPrimary(primary);
-  const onPrimary = isBrandOrange || wcagContrast(primary, "#FFFFFF") >= 4.5 ? "#FFFFFF"
-    : wcagContrast(primary, n[950]) >= 4.5 ? n[950] : "#000000";
+  const action = actionFill(primary);
+  const onPrimary = isBrandOrange || wcagContrast(action, "#FFFFFF") >= 4.5 ? "#FFFFFF"
+    : wcagContrast(action, n[950]) >= 4.5 ? n[950] : "#000000";
   // Preserve the existing higher-contrast interaction color once the fill changes.
-  const hoverBase = isBrandOrange ? "#D4310C" : primary;
+  const hoverBase = isBrandOrange ? "#D4310C" : action;
   const hover = mix(hoverBase, onPrimary, 0.07);
   const actionHover = wcagContrast(hover, onPrimary) >= 4.5 ? hover
     : mix(hoverBase, onPrimary === "#FFFFFF" ? "#000000" : "#FFFFFF", 0.07);
@@ -176,11 +190,11 @@ export function semanticTokens(config: ThemeConfig, mode: "light" | "dark"): Tok
     // primary
     "primary": primary,
     // Darken brand orange on hover to retain its contrast with the white label.
-    "primary-hover": mix(primary, isBrandOrange ? "#000000" : onPrimary, 0.07),
+    "primary-hover": action !== primary ? actionHover : mix(primary, isBrandOrange ? "#000000" : onPrimary, 0.07),
     // pressed moves away from the background; near-black primaries lighten instead
-    "primary-active": shift(primary, hoverDir * 0.14),
+    "primary-active": action !== primary ? shift(action, -0.14) : shift(primary, hoverDir * 0.14),
     "primary-foreground": onPrimary,
-    "primary-action": primary,
+    "primary-action": action,
     "primary-action-hover": actionHover,
     // the "on" track of a switch. Its thumb is always white, so a near-white dark-mode primary
     // can't fill it: it falls back to a grey that's still clearly lighter than the off track.

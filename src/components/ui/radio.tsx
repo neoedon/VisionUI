@@ -16,7 +16,7 @@ function RadioIndicator() {
     <RadioPrimitive.Indicator forceMount aria-hidden className={cn(
       "grid size-4 shrink-0 place-items-center rounded-full bg-surface shadow-xs",
       "ring-1 ring-inset ring-line-strong transition duration-(--ds-duration-normal) ease-out",
-      "data-[state=checked]:bg-primary data-[state=checked]:ring-primary",
+      "data-[state=checked]:bg-primary-action data-[state=checked]:ring-primary-action",
       "data-disabled:bg-track data-disabled:shadow-none data-disabled:ring-transparent",
       "data-[state=unchecked]:[&>span]:invisible",
     )}>

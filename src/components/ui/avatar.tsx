@@ -76,7 +76,7 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="avatar-badge"
-      className={cn("absolute right-0 bottom-0 z-10 inline-flex size-3 min-h-min min-w-min select-none items-center justify-center not-empty:p-(--ds-space-1) rounded-full bg-primary text-primary-foreground ring-2 ring-line-inverse [&>svg]:size-2", className)}
+      className={cn("absolute right-0 bottom-0 z-10 inline-flex size-3 min-h-min min-w-min select-none items-center justify-center not-empty:p-(--ds-space-1) rounded-full bg-primary-action text-primary-foreground ring-2 ring-line-inverse [&>svg]:size-2", className)}
       {...props}
     />
   );

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { chromium } from "playwright";
+import { checkPublishParity } from "./publish-button-parity.mjs";
 import { compareRgb } from "./standalone-parity.mjs";
 
 const require = createRequire(import.meta.url);
@@ -23,16 +24,20 @@ const indexDigest = process.env.PAGES_INDEX_SHA256;
 if (process.env.GITHUB_ACTIONS) assert.match(indexDigest ?? "", /^[a-f0-9]{64}$/);
 if (indexDigest) published.searchParams.set("release", indexDigest);
 
+async function verifyDocument(response, side) {
+  assert(response?.ok(), "Could not load " + response?.url());
+  if (side === "pages" && indexDigest) {
+    const digest = createHash("sha256").update(await response.body()).digest("hex");
+    assert.equal(digest, indexDigest, "Pages served a different build");
+  }
+}
+
 async function selectTheme(page, url, theme, side) {
   const custom = theme === "0009";
   const start = new URL(url);
   start.hash = custom ? "templates/searchable-table" : "themes/" + theme;
   const response = await page.goto(start.href, { waitUntil: "domcontentloaded" });
-  assert(response?.ok(), "Could not load " + start.href);
-  if (side === "pages" && indexDigest) {
-    const digest = createHash("sha256").update(await response.body()).digest("hex");
-    assert.equal(digest, indexDigest, "Pages served a different build");
-  }
+  await verifyDocument(response, side);
   if (custom) {
     await page.getByRole("heading", { name: "Searchable table", exact: true }).waitFor();
     await page.getByRole("button", { name: /^Themes ·/ }).click();
@@ -52,11 +57,11 @@ async function selectTheme(page, url, theme, side) {
   await page.getByRole("heading", { name: "Searchable table", exact: true }).waitFor();
 }
 
-async function waitForLabelFont(page, bar) {
-  const family = await bar.getByRole("tab").first().evaluate(el => getComputedStyle(el).fontFamily.split(",")[0].trim());
+async function waitForLabelFont(page, label) {
+  const family = await label.evaluate(el => getComputedStyle(el).fontFamily.split(",")[0].trim());
   await page.waitForFunction(family => [...document.fonts].some(face =>
     face.family.replace(/^["']|["']$/g, "") === family.replace(/^["']|["']$/g, "")), family, { timeout: 60000 });
-  await bar.getByRole("tab").first().evaluate(async (el, family) => {
+  await label.evaluate(async (el, family) => {
     const style = getComputedStyle(el);
     const faces = await document.fonts.load(style.fontWeight + " " + style.fontSize + " " + family, el.textContent);
     if (!faces.length || faces.some(face => face.status !== "loaded")) throw Error("Missing tab font " + family);
@@ -97,7 +102,7 @@ async function capture(browser, theme, side, url) {
         await page.getByRole("button", { name: "Connect AI" }).click();
         const dialog = page.getByRole("dialog");
         const bar = dialog.getByRole("tablist");
-        await waitForLabelFont(page, bar);
+        await waitForLabelFont(page, bar.getByRole("tab").first());
         for (const name of tabs) {
           const key = [theme, mode, width, name.replace(" ", "-")].join("_");
           const button = bar.getByRole("tab", { name, exact: true });
@@ -137,6 +142,7 @@ const browser = await chromium.launch({
 });
 const report = { commit: process.env.GITHUB_SHA, indexDigest, local: local.href, published: published.href, browser: browser.version(), results: [] };
 try {
+  await checkPublishParity(browser, { local, published, output: join(out, "publish"), verifyDocument, waitForLabelFont, sharp });
   for (const theme of themes) {
     console.log("Comparing", theme);
     const studio = await capture(browser, theme, "local", local);

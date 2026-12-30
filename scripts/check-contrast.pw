@@ -26,7 +26,7 @@ async current => {
   try {
     const report=[];
     const light="rgb(255, 255, 255)",orange="rgb(255, 59, 15)";
-    const inspect = async (el, name, state, icon=false) => {
+    const inspect = async (el, name, state, icon=false, solidPreset=false) => {
       const colors=await el.evaluate(async (node, icon)=>{
         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
         await Promise.allSettled(node.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations===1).map(a=>a.finished));
@@ -35,27 +35,44 @@ async current => {
         const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(n=>n/255).map(n=>n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4))
           .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
         const a=lum(fg),b=lum(bg);
-        return {fg,bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),focus:node.matches(":focus-visible"),down:node.matches(":active")};
+        const svg=node.querySelector("svg");
+        return {fg,bg,stroke:svg && getComputedStyle(svg).stroke,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),focus:node.matches(":focus-visible"),down:node.matches(":active")};
       },icon);
       check(state!=="focus"||colors.focus,"Missing focus "+name);
       check(state!=="press"||colors.down,"Missing active "+name);
+      if (solidPreset) {
+        check(colors.fg === light && colors.stroke === light, name + " " + state + " requires white text and icon");
+        if (state === "default") {
+          const readout = await side.getByText("Action contrast", {exact:true}).locator("..").innerText();
+          check(readout.includes(colors.ratio.toFixed(2) + ":1"), "Incorrect resting action contrast for " + name);
+        }
+      }
       const exception=!icon && colors.bg===orange&&colors.fg===light;
       check(exception||colors.ratio>=(icon?3:4.5),name+" "+state+" "+JSON.stringify(colors));
       report.push([name,state,colors.ratio.toFixed(2),exception?"Primary brand exception":"pass"]);
     };
-    const states=async (target,name,icon=false)=>{
+    const states=async (target,name,icon=false,solidPreset=false)=>{
       await target.scrollIntoViewIfNeeded();
       await p.mouse.move(1,1);
-      await inspect(target,name,"default",icon);
+      await inspect(target,name,"default",icon,solidPreset);
       await target.hover();
-      await inspect(target,name,"hover",icon);
+      await inspect(target,name,"hover",icon,solidPreset);
       await p.mouse.down();
-      try { await inspect(target,name,"press",icon); }
+      try { await inspect(target,name,"press",icon,solidPreset); }
       finally { await p.mouse.move(1,1);await p.mouse.up(); }
       await target.focus();await p.keyboard.press("Shift+Tab");await p.keyboard.press("Tab");
-      await inspect(target,name,"focus",icon);
+      await inspect(target,name,"focus",icon,solidPreset);
     };
     await open("components/all-components");
+    const swatches = side.getByRole("group", {name:"Set primary",exact:true});
+    for (const mode of ["Light","Dark"]) {
+      if (mode === "Dark") await button(p, "Dark").click();
+      for (const hex of ["#FB2C36","#FF6900","#00C950","#2B7FFF","#8E51FF"]) {
+        await button(swatches, "Set primary " + hex).click();
+        await states(button(p, "Publish"), mode + " " + hex, false, true);
+      }
+    }
+    await button(p, "Light").click();
     for(const mode of ["Light","Dark"]){
       await button(side,mode+" --primary").click();
       const hex=popup.getByRole("textbox",{name:"Hex color"});

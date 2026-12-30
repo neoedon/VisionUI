@@ -1,5 +1,6 @@
 import "./resolve-src.mts";
 import assert from "node:assert/strict";
+import { wcagContrast } from "culori";
 import { readFileSync } from "node:fs";
 const { aiContract, validatePlan, examples } = await import("../src/design-system/ai-policy.ts");
 const { catalog, bindings } = await import("../src/design-system/catalog.ts");
@@ -22,6 +23,32 @@ const files = await registryFiles();
 const registry = registryItem(defaultConfig, files);
 for (const name of Object.keys(aiContract.components)) {
   assert.ok(files.some((f) => f.type === "registry:ui" && new RegExp("export \\{[^}]*\\b" + name + "\\b").test(f.content)), "Unregistered: " + name);
+}
+// Existing drafts store raw primaries, including an optional independent dark color.
+const swatchActions = [
+  ["#FB2C36", "#CC0014"], ["#FF6900", "#CE4300"], ["#00C950", "#007610"],
+  ["#2B7FFF", "#035DD2"], ["#8E51FF", "#6F2ED3"],
+];
+for (const [index, [primary, fill]] of swatchActions.entries()) {
+  const [primaryDark, darkFill] = swatchActions[(index + 1) % swatchActions.length];
+  const config = { ...defaultConfig, primary, primaryDark, adjustments: { "ds-spacing": 5 } };
+  const roundTrip = configFromId(configId(config));
+  assert.deepEqual(roundTrip, config);
+  const exported = registryItem(config, []).cssVars;
+  for (const mode of ["light", "dark"] as const) {
+    const tokens = exported[mode];
+    assert.equal(tokens.primary, mode === "light" ? primary : primaryDark);
+    assert.equal(tokens["primary-action"], mode === "light" ? fill : darkFill);
+    assert.equal(tokens["primary-foreground"], "#FFFFFF");
+    for (const role of ["primary-action", "primary-action-hover", "primary-active"]) {
+      assert(wcagContrast(tokens[role], tokens["primary-foreground"]) >= 4.5, mode + " " + primary + " " + role);
+    }
+  }
+}
+for (const primary of ["#000000", "#FFB900", "#8E51FE", "#FF3B0F"]) {
+  const tokens = themeVariables({ ...defaultConfig, primary, primaryDark: primary });
+  assert.equal(tokens.light["primary-action"], primary);
+  assert.equal(tokens.dark["primary-action"], primary);
 }
 const theme = Object.entries(registry.cssVars.theme).map(([k,v]) => [k,v]);
 assert.deepEqual(Object.fromEntries(theme), Object.fromEntries(Object.entries(bindings).filter(([k]) => k !== "color-transparent" && k !== "color-current")));
