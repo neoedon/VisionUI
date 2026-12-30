@@ -4,6 +4,7 @@ import * as React from "react";
 import { ComponentDefaults } from "@/components/ui/component-defaults";
 import { defaultConfig, configId, encodeConfig, fontStylesheets, type ThemeConfig } from "@/design-system/config";
 import { componentId } from "@/design-system/component-settings";
+import { basePath, pagesBuild, serviceOrigin } from "@/lib/studio-path";
 import { systemMark } from "@/design-system/guidelines";
 import { activeTheme, createThemeStore, themePreset, type SavedTheme, type Snapshot } from "@/design-system/theme-library";
 import { themeVariables, variablesToCss } from "@/design-system/tokens";
@@ -58,7 +59,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (id) query.set("c", id);
     if (preset) query.set("p", preset.id);
     const endpoint = (path: string) => {
-      const url = window.location.origin + path;
+      const url = (pagesBuild ? serviceOrigin : window.location.origin) + path;
       return query.size ? `'${url}?${query}'` : url;
     };
     const { selectTheme, createTheme, importTheme, renameTheme, deleteTheme, publishTheme, undo, redo } = store;
@@ -66,7 +67,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       config, components, storageError, update, theme, themes: library.themes,
       brandName: theme.brandName, setBrandName: store.setBrandName,
       brandCopy: theme.brandCopy, setBrandCopy: store.setBrandCopy,
-      logos: theme.logos, mark: theme.logos?.mark ?? systemMark, setLogo: store.setLogo,
+      logos: theme.logos, mark: theme.logos?.mark ?? (basePath + systemMark), setLogo: store.setLogo,
       selectTheme, createTheme, importTheme, renameTheme, deleteTheme, publishTheme, undo, redo,
       setComponent: (name, choices) => store.commit((s) => {
         const next = readComponentFile(componentFile({ ...s.components, [name]: choices }));

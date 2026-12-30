@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/c
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldMessage, Label } from "@/components/ui/label";
 import { brandFields, brandText, brandTextLimit, type BrandField } from "@/design-system/brand-copy";
+import { basePath } from "@/lib/studio-path";
 import { alignmentRule, coloredContentRule, labelRowRule, primaryContrastExample, repoUrl, systemMark, systemName } from "@/design-system/guidelines";
 import { brandFilename } from "@/design-system/theme-export";
 import { themeNameLimit } from "@/design-system/theme-library";
@@ -273,7 +274,7 @@ function BrandNameField() {
 }
 
 const logos = [
-  { slot: "mark", png: systemMark, svg: vectorMark.src },
+  { slot: "mark", png: basePath + systemMark, svg: vectorMark.src },
   { slot: "appIcon", png: appIcon.src, svg: undefined },
 ] as const;
 

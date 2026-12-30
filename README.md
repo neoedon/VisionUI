@@ -193,3 +193,23 @@ Issues and pull requests are welcome. Before opening a PR, run `pnpm lint` and `
 ## License
 
 [MIT](LICENSE). VisionUI builds on shadcn/ui, Radix UI, the Tailwind CSS default palette, Lucide, Simple Icons and the Inter and DM Mono fonts. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for their licenses. VisionUI is not affiliated with shadcn.
+
+## Hosted Studio and MCP
+
+Open [VisionUI Studio](https://neoedon.github.io/VisionUI/) and choose **Connect AI → MCP** to copy the public Streamable HTTP endpoint. For Claude Code:
+
+```sh
+claude mcp add --transport http visionui https://visionui-mcp.neoedon.workers.dev/mcp
+```
+
+Read `get_rules` for the reviewed component props, semantic token slots and project rules. Use `list_templates` and `get_template` for Studio composition plans. Pass the proposed JSON object as `plan` to `validate_plan` before use. The service checks the same contract as `pnpm check:ai`. Rendering checks such as focus visibility, actual contrast and four-sided insets still require a browser. These public tools read the shipped catalog. Saved personal drafts stay in the browser.
+
+The Pages workflow builds and tests Studio under its repository path. The static ZIP inputs come from the same verified production build. Customized install and skill URLs use the Worker. After changing the catalog, rules or registry sources, maintainers deploy the matching Worker from the same checkout with Node 24:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check:release
+npm ci --prefix worker
+npm --prefix worker run deploy
+node worker/verify.mjs https://visionui-mcp.neoedon.workers.dev/mcp
+```

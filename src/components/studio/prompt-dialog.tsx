@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, SegmentedList, SegmentedTrigger } from "@/components/ui/tabs";
 import { CopyButton, useCopy } from "./copy-button";
+import { mcpEndpoint } from "@/lib/studio-path";
+import { Surface, Typography } from "@/components/ui/surface";
 import { useTheme } from "./theme-provider";
 
-type Tab = "prompt" | "skill" | "install";
+type Tab = "prompt" | "skill" | "install" | "mcp";
 
 export function PromptDialog({ children, defaultTab = "prompt" }: { children: React.ReactNode; defaultTab?: Tab }) {
   const { theme, config, components, shareUrl, installCommand, skillCommand } = useTheme();
@@ -20,9 +22,9 @@ export function PromptDialog({ children, defaultTab = "prompt" }: { children: Re
   const prompt = React.useMemo(() => generatePrompt(config, components, undefined, themePreset(theme)?.id), [config, components, theme]);
   const share = useCopy();
   const fontLinks = React.useMemo(() => fontStylesheets(config).map((href) => `<link rel="stylesheet" href="${href}" />`).join("\n"), [config]);
-  const command = tab === "install" ? installCommand() : tab === "skill" ? skillCommand() : "";
+  const command = tab === "mcp" ? mcpEndpoint : tab === "install" ? installCommand() : tab === "skill" ? skillCommand() : "";
   const text = tab === "prompt" ? prompt : command;
-  const copyLabel = tab === "prompt" ? "Copy prompt" : "Copy command";
+  const copyLabel = tab === "prompt" ? "Copy prompt" : tab === "mcp" ? "Copy MCP URL" : "Copy command";
 
   return (
     <Dialog onOpenChange={(open) => open && setTab(defaultTab)}>
@@ -36,10 +38,18 @@ export function PromptDialog({ children, defaultTab = "prompt" }: { children: Re
         <div className="border-t border-line p-5 pt-4">
           <Tabs value={tab} onValueChange={setTab}>
             <SegmentedList className="mb-3 w-auto max-sm:w-full">
-              <SegmentedTrigger value="prompt"><SparklesIcon className="max-sm:hidden" /> AI prompt</SegmentedTrigger>
-              <SegmentedTrigger value="skill"><BookOpenIcon className="max-sm:hidden" /> Skill</SegmentedTrigger>
-              <SegmentedTrigger value="install"><TerminalIcon className="max-sm:hidden" /> Install</SegmentedTrigger>
+              <SegmentedTrigger roomy value="prompt"><SparklesIcon className="max-sm:hidden" /> AI prompt</SegmentedTrigger>
+              <SegmentedTrigger roomy value="skill"><BookOpenIcon className="max-sm:hidden" /> Skill</SegmentedTrigger>
+              <SegmentedTrigger roomy value="install"><TerminalIcon className="max-sm:hidden" /> Install</SegmentedTrigger>
+              <SegmentedTrigger roomy value="mcp">MCP</SegmentedTrigger>
             </SegmentedList>
+            <TabsContent value="mcp">
+              <Surface flow="field">
+                <Typography>Add this URL as a Streamable HTTP server in your MCP client.</Typography>
+                <Typography>{mcpEndpoint}</Typography>
+                <Typography>Read the design rules, browse templates and validate a JSON plan before using it.</Typography>
+              </Surface>
+            </TabsContent>
             <TabsContent value="skill">
               <div className="h-[50vh] space-y-4 overflow-auto">
                 <p className="text-body-sm text-fg-muted">Run this in your project to add the system as an agent skill. Keep the installed components and settings file together. {config.mode === "dark" ? "Apply the dark class to the document root." : "Use a document root without the dark class."}</p>

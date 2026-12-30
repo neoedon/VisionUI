@@ -3,6 +3,8 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  basePath: process.env.NEXT_PUBLIC_STUDIO_BASE_PATH ?? "",
+  images: { unoptimized: process.env.NEXT_PUBLIC_PAGES_BUILD === "true" },
   cacheComponents: true,
   poweredByHeader: false,
   // The registry route reads component source files at request time.

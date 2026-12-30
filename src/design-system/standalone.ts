@@ -1,3 +1,4 @@
+import { basePath, pagesBuild } from "@/lib/studio-path";
 import { strToU8, zipSync } from "fflate";
 import { installedComponents } from "./component-install";
 import { fontStylesheets } from "./config";
@@ -7,7 +8,7 @@ import { themePreset, type SavedTheme } from "./theme-library";
 import { generateThemeCss } from "./tokens";
 
 export async function standaloneZip(theme: SavedTheme) {
-  const response = await fetch("/r/visionui.json?starter=1", { cache: "no-store" });
+  const response = await fetch(pagesBuild ? basePath + "/downloads/starter.json" : "/r/visionui.json?starter=1", { cache: "no-store" });
   if (!response.ok) throw Error("Cannot load VisionUI sources");
   const files: Record<string, string> = await response.json();
   if (!files["src/app/preview/page.tsx"] || !files["src/components/studio/component-samples.tsx"] || !files["src/components/ui/component-defaults.tsx"] || !files["src/app/weekly-report.tsx"] || !files["src/app/page.tsx"] || !files["package.json"]) {

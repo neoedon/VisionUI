@@ -13,6 +13,7 @@ import { sections, type Scope } from "@/design-system/catalog";
 import { componentGroups, componentIndex, componentNames, type ComponentName } from "@/design-system/component-docs";
 import { templateIndex, templates } from "@/design-system/template-catalog";
 import { presetIndex, presetReferences } from "@/design-system/preset-references";
+import { basePath } from "@/lib/studio-path";
 import { cn } from "@/lib/utils";
 
 export const brandSections = {
@@ -66,7 +67,8 @@ function subscribe(notify: () => void) {
   };
 }
 function locationKey() {
-  return window.location.pathname + window.location.hash;
+  const path = window.location.pathname.slice(basePath.length).replace(/\/$/, "") || "/";
+  return path + window.location.hash;
 }
 
 export function studioRoute(location: string): View {
@@ -104,7 +106,7 @@ export function useStudioView(initialTab: StudioTab) {
     const legacyPage = view.legacyPages && workspaceName(nextTab) === "Templates" && categories.Pages.includes(name);
     const url = "/#" + (legacyPage ? "pages" : slug(workspaceName(nextTab))) + "/" + slug(name) + (nextNative ? "/native" : "") + (anchor ? "/" + anchor : "");
     if (url === location) return;
-    window.history.pushState(null, "", url);
+    window.history.pushState(null, "", basePath + url);
     window.dispatchEvent(new Event("studio:navigate"));
   };
   return { view, navigate };

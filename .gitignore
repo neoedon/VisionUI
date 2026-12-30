@@ -45,3 +45,8 @@ next-env.d.ts
 
 # Local browser acceptance artifacts
 /output/playwright/
+
+# Cloudflare local build products
+/worker/node_modules/
+/worker/.wrangler/
+/worker/generated/
