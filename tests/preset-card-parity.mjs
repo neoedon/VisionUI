@@ -71,17 +71,13 @@ async function focusAlternative(page, list, original) {
   return name;
 }
 
-async function exercise(page, theme, mode, url, side, dir, key, { verifyDocument, waitForLabelFont, sharp }) {
-  const start = new URL(url);
-  start.hash = "overview/alignment-lab";
-  await verifyDocument(await page.goto(start.href, { waitUntil: "domcontentloaded" }), side);
-  await page.getByRole("heading", { name: "Alignment lab", exact: true }).waitFor();
+async function exercise(page, theme, mode, dir, key, { waitForLabelFont, sharp }) {
   const dark = mode === "dark";
   if (await page.locator("html").evaluate(el => el.classList.contains("dark")) !== dark) {
     await page.getByRole("button", { name: dark ? "Dark" : "Light", exact: true }).click();
   }
   await page.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, dark);
-  if (page.viewportSize().width < 1024) {
+  if (page.viewportSize().width < 1024 && !(await page.locator("#studio-controls").isVisible())) {
     await page.getByRole("button", { name: "Global settings", exact: true, expanded: false }).click();
   }
   const panel = page.locator("#studio-controls");
@@ -89,7 +85,9 @@ async function exercise(page, theme, mode, url, side, dir, key, { verifyDocument
   const card = panel.locator('[data-slot="card"]').filter({ has: control });
   const color = panel.locator('[data-section="Color"] [data-slot="card"]');
   const trigger = card.getByLabel("Theme preset", { exact: true });
+  await waitForLabelFont(page, card.locator("label"));
   await waitForLabelFont(page, trigger);
+  await page.getByRole("heading", { name: "Alignment lab", exact: true }).click();
   await page.mouse.move(0, 0);
   const original = await activeTheme(page);
   if (theme === "0009") assert.equal(original.name, theme);
@@ -130,6 +128,12 @@ async function exercise(page, theme, mode, url, side, dir, key, { verifyDocument
   const selected = await activeTheme(page);
   assert.equal(selected.name, alternative);
   assert.notEqual(selected.id, original.id);
+  // Restore the original through the picker so the next width and mode start
+  // with the same saved theme, in the same fully loaded Studio session.
+  await trigger.click();
+  await list.getByRole("option", { name: original.name, exact: true }).click();
+  await trigger.getByText(original.name, { exact: true }).waitFor();
+  assert.equal((await activeTheme(page)).id, original.id);
   return { geometry: { presetCard, colorCard }, original, selected, states };
 }
 
@@ -143,22 +147,20 @@ export async function checkPresetCards(browser, options) {
       for (const [side, url] of [["local", local], ["pages", published]]) {
         const dir = join(output, side);
         await mkdir(dir, { recursive: true });
-        const setup = await browser.newPage();
-        let storageState;
+        const page = await browser.newPage({ viewport: { width: 1337, height: 940 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+        page.setDefaultTimeout(30000);
+        let key = theme;
         try {
-          await selectTheme(setup, url, theme, side);
-          storageState = await setup.context().storageState();
-        } finally {
-          await setup.close();
-        }
-        for (const mode of ["light", "dark"]) {
-          for (const width of [1337, 390]) {
-            const key = [theme, mode, width].join("-");
-            const page = await browser.newPage({ storageState, viewport: { width, height: width === 390 ? 844 : 940 },
-              deviceScaleFactor: 1, reducedMotion: "reduce" });
-            page.setDefaultTimeout(30000);
-            try {
-              const observed = await exercise(page, theme, mode, url, side, dir, key, options);
+          await selectTheme(page, url, theme, side);
+          const start = new URL(url);
+          start.hash = "overview/alignment-lab";
+          await page.goto(start.href, { waitUntil: "domcontentloaded" });
+          await page.getByRole("heading", { name: "Alignment lab", exact: true }).waitFor();
+          for (const mode of ["light", "dark"]) {
+            for (const width of [1337, 390]) {
+              key = [theme, mode, width].join("-");
+              await page.setViewportSize({ width, height: width === 390 ? 844 : 940 });
+              const observed = await exercise(page, theme, mode, dir, key, options);
               if (side === "local") {
                 references.set(key, observed);
                 continue;
@@ -176,13 +178,13 @@ export async function checkPresetCards(browser, options) {
                 states[state] = { clip, dimensionsMatch, diff: dimensionsMatch ? compareRgb(expected.image.data, image.data, image.info.width) : null };
               }
               report.results.push({ key, geometry: observed.geometry, original: observed.original, selected: observed.selected, states });
-            } catch (error) {
-              report.failure = { key, side, message: error.message };
-              throw error;
-            } finally {
-              await page.close();
             }
           }
+        } catch (error) {
+          report.failure = { key, side, message: error.message };
+          throw error;
+        } finally {
+          await page.close();
         }
       }
     }
