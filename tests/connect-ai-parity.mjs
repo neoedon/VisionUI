@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { chromium } from "playwright";
+import { checkPresetCards } from "./preset-card-parity.mjs";
 import { checkPublishParity } from "./publish-button-parity.mjs";
 import { compareRgb } from "./standalone-parity.mjs";
 
@@ -155,6 +156,8 @@ const browser = await chromium.launch(launchOptions);
 const report = { commit: process.env.GITHUB_SHA, indexDigest, local: local.href, published: published.href, browser: browser.version(), results: [] };
 try {
   await checkPublishParity(browser, { local, published, output: join(out, "publish"), verifyDocument, waitForLabelFont, sharp });
+  await checkPresetCards(browser, { themes, local, published, output: join(out, "preset-card"), selectTheme,
+    verifyDocument, waitForLabelFont, sharp, indexDigest });
   for (const theme of themes) {
     console.log("Comparing", theme);
     const studio = await capture(theme, "local", local);

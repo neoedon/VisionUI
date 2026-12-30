@@ -65,7 +65,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   connect-ai-parity:
-    name: Compare published and local Connect AI tabs and Publish buttons
+    name: Compare published and local Theme preset cards, Connect AI tabs and Publish buttons
     needs: [build, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -79,7 +79,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Verify the deployed revision, 112 tab states and 56 Publish states
+      - name: Verify the deployed revision, 84 preset card states, 112 tab states and 56 Publish states
         env:
           CHROME_CHANNEL: chromium
           PAGES_URL: ${{ needs.deploy.outputs.page_url }}
