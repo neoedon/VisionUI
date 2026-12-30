@@ -87,7 +87,9 @@ function measure(bar) {
   };
 }
 
-async function capture(browser, theme, side, url) {
+async function capture(theme, side, url) {
+  // Start each site with the same empty Chromium font and raster caches.
+  const browser = await chromium.launch(launchOptions);
   const page = await browser.newPage({ viewport: { width: widths[0], height: 900 }, reducedMotion: "reduce", deviceScaleFactor: 1 });
   const cases = new Map();
   try {
@@ -102,11 +104,12 @@ async function capture(browser, theme, side, url) {
         await page.getByRole("button", { name: "Connect AI" }).click();
         const dialog = page.getByRole("dialog");
         const bar = dialog.getByRole("tablist");
-        await waitForLabelFont(page, bar.getByRole("tab").first());
+        await bar.getByRole("tab").first().waitFor();
         for (const name of tabs) {
           const key = [theme, mode, width, name.replace(" ", "-")].join("_");
           const button = bar.getByRole("tab", { name, exact: true });
           await button.click();
+          await Promise.all(tabs.map(tab => waitForLabelFont(page, bar.getByRole("tab", { name: tab, exact: true }))));
           await page.mouse.move(0, 0);
           await page.evaluate(async () => {
             const finite = document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime));
@@ -130,23 +133,24 @@ async function capture(browser, theme, side, url) {
     }
     return cases;
   } finally {
-    await page.close();
+    await browser.close();
   }
 }
 
 await Promise.all(["local", "pages"].map(side => mkdir(join(out, side), { recursive: true })));
-const browser = await chromium.launch({
+const launchOptions = {
   channel: process.env.CHROME_CHANNEL || "chrome",
   args: ["--disable-gpu", "--disable-gpu-compositing", "--disable-partial-raster", "--num-raster-threads=1",
     "--disable-skia-runtime-opts", "--run-all-compositor-stages-before-draw", "--disable-threaded-scrolling", "--disable-threaded-animation"],
-});
+};
+const browser = await chromium.launch(launchOptions);
 const report = { commit: process.env.GITHUB_SHA, indexDigest, local: local.href, published: published.href, browser: browser.version(), results: [] };
 try {
   await checkPublishParity(browser, { local, published, output: join(out, "publish"), verifyDocument, waitForLabelFont, sharp });
   for (const theme of themes) {
     console.log("Comparing", theme);
-    const studio = await capture(browser, theme, "local", local);
-    const online = await capture(browser, theme, "pages", published);
+    const studio = await capture(theme, "local", local);
+    const online = await capture(theme, "pages", published);
     for (const [key, a] of studio) {
       const b = online.get(key);
       const dimensionsMatch = isDeepStrictEqual(a.image.info, b.image.info);

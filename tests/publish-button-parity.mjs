@@ -60,6 +60,8 @@ export async function checkPublishParity(browser, { local, published, output, ve
         const start = new URL(url);
         start.hash = "templates/searchable-table";
         await verifyDocument(await page.goto(start.href, { waitUntil: "domcontentloaded" }), side);
+        // This hash route appears after Studio has restored its client state.
+        await page.getByRole("heading", { name: "Searchable table", exact: true }).waitFor();
         const publish = page.getByRole("button", { name: "Publish", exact: true });
         const picker = page.getByRole("group", { name: "Set primary", exact: true });
         await picker.waitFor();
@@ -70,6 +72,7 @@ export async function checkPublishParity(browser, { local, published, output, ve
           for (const hex of [...Object.keys(fills), "#FFB900", "#000000"]) {
             const swatch = picker.getByRole("button", { name: "Set primary " + hex, exact: true });
             await swatch.click();
+            await picker.getByRole("button", { name: "Set primary " + hex, exact: true, pressed: true }).waitFor();
             assert.equal(formatHex(await swatch.locator('[data-slot="color-swatch"]').evaluate(el => getComputedStyle(el).backgroundColor)), hex.toLowerCase());
             await page.mouse.move(0, 0);
             const box = await publish.boundingBox();
