@@ -80,7 +80,9 @@ This geometry is a rendered acceptance criterion. Agents must reuse approved com
 
 After `pnpm dev`, open **Foundations** from the home page. **All variables** shows every runtime custom property. **Tailwind** lists build-time names separately. Expand a row for both modes, related bindings and controls. Use **Modified** to compare against the VisionUI defaults. The local browser stores the active theme. Export CSS, Tailwind or JSON for maintainer handoff.
 
-**AI tokens** lists only approved semantic references grouped by component property. **AI rules** validates JSON without executing it. Try the examples, or use `pnpm check:ai plan.json` and check for a zero exit status before accepting a plan. The validator covers property use and component membership. It does not render plans, authenticate a user or restrict an agent with direct filesystem access.
+**AI tokens** lists approved semantic references by component property. **AI rules** checks a JSON plan without executing it. Use `pnpm check:ai plan.json` for a readable report or `pnpm --silent check:ai --json plan.json` for machine-readable diagnostics. Both read stdin if the file is omitted and exit with status 1 for blocked input.
+
+The checker rejects nested Buttons, including through a wrapper. In page and pattern plans, put SelectTrigger and SelectContent under Select, SelectValue under SelectTrigger, and SelectItem under SelectContent or SelectGroup. A group goes in SelectContent and can include a SelectLabel. A single Select can represent the entire control. Component plans can describe just one fragment. See the [grouped options](plans/studio/mcp/select-group.json) and [independent actions](plans/studio/mcp/button-group.json) examples.
 
 ## Installation
 
@@ -202,7 +204,15 @@ Open [VisionUI Studio](https://neoedon.github.io/VisionUI/) and choose **Connect
 claude mcp add --transport http visionui https://visionui-mcp.neoedon.workers.dev/mcp
 ```
 
-Read `get_rules` for the reviewed component props, semantic token slots and project rules. Use `list_templates` and `get_template` for Studio composition plans. Pass the proposed JSON object as `plan` to `validate_plan` before use. The service checks the same contract as `pnpm check:ai`. Rendering checks such as focus visibility, actual contrast and four-sided insets still require a browser. These public tools read the shipped catalog. Saved personal drafts stay in the browser.
+VisionUI MCP 1.1 provides six read-only tools. They use the shipped catalog. Saved drafts stay in the browser.
+
+1. Read `get_rules` for the project rules, approved props and semantic token slots.
+2. Call `search_components` with `{"query":"选择语言，然后添加","limit":5}` to find Select and Button. Search accepts component names, part names and task keywords. The optional limit is 1–30, with 10 results by default.
+3. Call `get_component` with `{"name":"SelectTrigger"}`. The `react` section documents the Studio implementation. Only `plan.props` lists writable JSON props for the requested name. An empty object means the part is registered with no writable props. A null value means it is outside the plan vocabulary. Omit `SelectTrigger.size` to use the default medium size. The [select and add plan](plans/studio/mcp/select-and-add.json) pairs it with a medium Button. Supply values, event handlers and layout in the reviewed host.
+4. For whole views, use `list_templates` and `get_template`. Submit any proposed JSON object as `plan` to `validate_plan`. For blocked plans the tool sets `isError` and returns both readable text and `structuredContent.diagnostics`. Each diagnostic includes a code, path, severity, message, suggestion and allowed values where applicable. If `truncated` is true, fix the reported errors and check again.
+5. Verify layout, focus, contrast and insets in a browser. Sibling nodes alone do not establish that controls share a row. For related controls rendered on one line, compare their visible border boxes at desktop and narrow widths, including after type and density changes.
+
+Run `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/ai-contract.test.mjs` to check catalog coverage, context boundaries and CLI errors. For local integration testing, install the Worker dependencies with `npm ci --prefix worker`, run `npm --prefix worker run dev -- --local --port 18787`, then run `node worker/verify.mjs` in a second terminal. This exercises all six tools, compares CLI and MCP diagnostics and validates every listed template.
 
 The Pages workflow builds and tests Studio under its repository path. The static ZIP inputs come from the same verified production build. Customized install and skill URLs use the Worker. After changing the catalog, rules or registry sources, maintainers deploy the matching Worker from the same checkout with Node 24:
 

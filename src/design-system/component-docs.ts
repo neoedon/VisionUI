@@ -153,7 +153,7 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
   },
   Select: {
     description: "Choose one value from a list of named options.",
-    source: "select", parts: ["Select", "SelectTrigger", "SelectValue", "SelectContent", "SelectItem"],
+    source: "select", parts: ["Select", "SelectTrigger", "SelectValue", "SelectContent", "SelectGroup", "SelectLabel", "SelectItem"],
     anatomy: "Select owns the value. SelectTrigger displays SelectValue and the arrow. SelectContent opens the list of SelectItem choices.",
     code: '<Select defaultValue="editor">\n  <SelectTrigger aria-label="Role"><SelectValue /></SelectTrigger>\n  <SelectContent>\n    <SelectItem value="editor">Editor</SelectItem>\n    <SelectItem value="viewer">Viewer</SelectItem>\n  </SelectContent>\n</Select>',
     customize: "Max height caps the menu at the available space. Side offset separates it from the trigger. Viewport margin keeps the menu clear of screen edges. The list keeps one spacing step on all four sides, capped at 8px. Each option follows the menu’s inner radius. Use arrow keys to move and Escape to return focus.",
@@ -254,7 +254,7 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
   },
   Card: {
     description: "Group a single subject with its supporting information and actions.",
-    source: "card", parts: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardContent", "CardFooter"],
+    source: "card", parts: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardContent", "CardFooter", "CardDivider"],
     anatomy: "Card contains a header, body and optional footer. Supply title and description on CardHeader or compose the individual parts.",
     code: '<Card>\n  <CardHeader>\n    <CardTitle>Workspace</CardTitle>\n    <CardDescription>Team plan</CardDescription>\n  </CardHeader>\n  <CardContent>12 active members</CardContent>\n  <CardFooter>Renews monthly</CardFooter>\n</Card>',
     customize: "Put a contextual action in CardHeader and primary tasks in CardFooter. Keep nested surfaces concentric and all four edges consistent.",
@@ -334,7 +334,7 @@ export const componentDocs: Record<ComponentName, ComponentDoc> = {
   },
   Dialog: {
     description: "Open a focused task or ask for confirmation above the current view.",
-    source: "dialog", parts: ["Dialog", "DialogTrigger", "DialogContent", "DialogHeader", "DialogBody", "DialogFooter", "DialogClose"],
+    source: "dialog", parts: ["Dialog", "DialogTrigger", "DialogContent", "DialogHeader", "DialogTitle", "DialogDescription", "DialogBody", "DialogFooter", "DialogClose"],
     anatomy: "DialogTrigger opens the overlay. DialogContent contains a named header, the task and any footer actions. DialogClose returns focus to the trigger.",
     code: '<Dialog>\n  <DialogTrigger>View details</DialogTrigger>\n  <DialogContent>\n    <DialogHeader title="Team plan" description="Subscription details" />\n    <DialogBody>12 active members</DialogBody>\n    <DialogFooter><DialogClose>Done</DialogClose></DialogFooter>\n  </DialogContent>\n</Dialog>',
     customize: "Max width caps a centered dialog. Viewport margin sets its minimum space on each side on narrow screens. Docked sheets keep their own placement. Use the backdrop alone to separate the modal from the page. Keep its surface shadow-free and provide a title and a visible way to close it.",

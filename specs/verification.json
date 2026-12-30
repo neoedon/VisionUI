@@ -1,7 +1,7 @@
 {
   "sources": {
     "src/app/globals.css": "db996546f5c63a06c44ad9c0bea37ac6ed56dee93a98c4f85843e4de71c44651",
-    "src/design-system/ai-policy.ts": "4909d40964d98096439b9cbe3d906dff098b57e03b23a924b85b62f7f152504b",
+    "src/design-system/ai-policy.ts": "2f637c5f2268c09f83f83a5f650f77ed5c1b722cb5585b657a1a242b0fceaea8",
     "src/design-system/catalog.ts": "c876d33d224991ee2242d3d2a5a3e441b75628267088efdfd8cfe7c34841e3ec",
     "src/design-system/config.ts": "b8b994fd7b3ef3f7a802fd4f415eb6d3bf54ed63f47e9d7edfa314dcf861b883",
     "src/design-system/foundation-values.ts": "c3b5a330133cafd365f6659df0f91c8ed7f18065d5e802deb8b1612625f63f22",

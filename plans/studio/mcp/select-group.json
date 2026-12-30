@@ -1,0 +1,40 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "Select",
+      "children": [
+        {
+          "component": "SelectTrigger",
+          "children": [
+            {
+              "component": "SelectValue"
+            }
+          ]
+        },
+        {
+          "component": "SelectContent",
+          "children": [
+            {
+              "component": "SelectGroup",
+              "children": [
+                {
+                  "component": "SelectLabel",
+                  "text": "语言"
+                },
+                {
+                  "component": "SelectItem",
+                  "text": "中文"
+                },
+                {
+                  "component": "SelectItem",
+                  "text": "English"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

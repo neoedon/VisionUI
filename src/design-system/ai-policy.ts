@@ -2,6 +2,7 @@ import { typeScale } from "./theme";
 import { chartBarWidths, dialogMaxWidths, selectMaxHeights, stepList, waveBarWidths } from "./foundation-values";
 import { bridge, shadowLevels, stateColors, themeVariables } from "./tokens";
 import { defaultConfig } from "./config";
+import { peerControlHeightCheck } from "./guidelines";
 
 // Deny by default. Membership is by identity + purpose, never by a token's unit or current value.
 const slots: Record<string, string[]> = {};
@@ -229,6 +230,8 @@ export const aiContract = {
   rules: [
     "Foundations are read-only. Never create, change, alias or override primitive values, theme configuration, token definitions, bindings or these rules.",
     "Page and pattern plans compose registered components only. No tokens, CSS, HTML, className or style at these levels.",
+    "Never nest a Button inside a Button. Group independent actions as siblings in ButtonGroup.",
+    "In pages and patterns, place SelectTrigger and SelectContent under Select, SelectValue under SelectTrigger, and SelectItem under SelectContent or its SelectGroup. SelectLabel belongs in SelectGroup. Omit SelectTrigger.size for the default medium size.",
     "A component may bind only an existing semantic token listed for that exact slot, even if other values have the same unit or magnitude. No literals, fallbacks or calculations.",
     "If a component, token or use is missing, stop and ask the maintainer. Never add an exception.",
   ],
@@ -244,45 +247,149 @@ export const examples = {
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
 }
-function only(obj: Record<string, unknown>, keys: string[]) {
-  const bad = Object.keys(obj).find((k) => !keys.includes(k));
-  if (bad !== undefined) throw Error(`Field "${bad}" is not permitted.`);
-}
-function nodes(list: unknown, depth: number) {
-  if (!Array.isArray(list) || !list.length || depth > 32) throw Error("Expected a non-empty component list within 32 levels.");
-  for (const node of list) {
-    if (!record(node)) throw Error("Expected a registered component.");
-    only(node, ["component", "text", "props", "children"]);
-    const name = node.component;
-    if (typeof name !== "string" || !Object.hasOwn(components, name)) throw Error("Unregistered component.");
-    if ("text" in node && typeof node.text !== "string") throw Error("Text must be a string.");
-    if ("props" in node) {
-      if (!record(node.props)) throw Error("Expected component props.");
-      const allowed = components[name];
-      only(node.props, Object.keys(allowed));
-      for (const [prop, value] of Object.entries(node.props)) {
-        if (typeof value !== "string" || !allowed[prop].includes(value)) throw Error(`Unsupported ${name}.${prop}.`);
-      }
-    }
-    if ("children" in node) nodes(node.children, depth + 1);
-  }
+
+// The nearest Select part determines context. Intermediate layout wrappers are transparent.
+export const selectParents: ReadonlyMap<string, readonly string[]> = new Map([
+  ["SelectTrigger", ["Select"]],
+  ["SelectValue", ["SelectTrigger"]],
+  ["SelectContent", ["Select"]],
+  ["SelectGroup", ["SelectContent"]],
+  ["SelectLabel", ["SelectGroup"]],
+  ["SelectItem", ["SelectContent", "SelectGroup"]],
+]);
+
+export type PlanDiagnostic = {
+  code: string;
+  severity: "error";
+  path: string;
+  message: string;
+  suggestion: string;
+  allowedValues?: readonly string[];
+};
+
+export function formatDiagnostic(issue: PlanDiagnostic) {
+  return issue.message + " [" + issue.code + " at " + issue.path + "] " + issue.suggestion;
 }
 
-// Read-only validation boundary for untrusted plans. No evaluation or config setters.
-export function validatePlan(plan: unknown) {
-  if (!record(plan)) throw Error("Expected a JSON object.");
-  if (plan.kind === "component") {
-    only(plan, ["kind", "tokens", "children"]);
-    if (!record(plan.tokens) || !Object.keys(plan.tokens).length) throw Error("Expected named semantic token bindings.");
-    only(plan.tokens, Object.keys(slots));
-    for (const [slot, token] of Object.entries(plan.tokens)) {
-      if (typeof token !== "string" || !slots[slot].includes(token)) {
-        throw Error(`${slot} cannot use ${typeof token === "string" ? token : "a raw value"}. Use an existing ${slot} token.`);
+function fieldPath(path: string, key: string) {
+  if (!/^[a-zA-Z_$][\w$]*$/.test(key)) return path + "[" + JSON.stringify(key) + "]";
+  return path ? path + "." + key : key;
+}
+
+// All consumers share one traversal. Only inspect data, never render or execute a plan.
+export function inspectPlan(plan: unknown) {
+  const diagnostics: PlanDiagnostic[] = [];
+  let truncated = false;
+  const add = (code: string, path: string, message: string, suggestion: string, allowedValues?: readonly string[]) => {
+    // Bound error amplification for large untrusted requests.
+    if (diagnostics.length >= 32) {
+      truncated = true;
+      return;
+    }
+    diagnostics.push({ code, severity: "error", path, message, suggestion, ...(allowedValues && { allowedValues }) });
+  };
+  function only(obj: Record<string, unknown>, keys: string[], path: string, name?: string) {
+    for (const key of Object.keys(obj)) {
+      if (keys.includes(key)) continue;
+      const suggestion = name === "SelectTrigger" && key === "size"
+        ? "Omit size. SelectTrigger defaults to medium."
+        : name && !keys.length ? "Omit props. " + name + " has no writable plan props."
+        : "Remove the field. Allowed fields are " + keys.join(", ") + ".";
+      add("FIELD_NOT_ALLOWED", fieldPath(path, key), 'Field "' + key + '" is not permitted.', suggestion, keys);
+    }
+  }
+
+  function nodes(list: unknown, path: string, depth: number, inButton: boolean, selectPart?: string) {
+    if (!Array.isArray(list) || !list.length || depth > 32) {
+      add("INVALID_CHILDREN", path, "Expected a non-empty component list within 32 levels.",
+        "Supply a non-empty array of component nodes and keep nesting within 32 levels.");
+      return;
+    }
+    for (const [index, node] of list.entries()) {
+      const here = path + "[" + index + "]";
+      if (!record(node)) {
+        add("INVALID_NODE", here, "Expected a registered component.", "Use an object with a component name.");
+        continue;
+      }
+      only(node, ["component", "text", "props", "children"], here);
+      const name = node.component;
+      if (typeof name !== "string" || !Object.hasOwn(components, name)) {
+        add("UNREGISTERED_COMPONENT", here + ".component", "Unregistered component.",
+          "Use an exact registered name from the contract or search_components.");
+        continue;
+      }
+      if ("text" in node && typeof node.text !== "string") {
+        add("INVALID_TEXT", here + ".text", "Text must be a string.", "Provide plain text or omit text.");
+      }
+      if ("props" in node) {
+        if (!record(node.props)) {
+          add("INVALID_PROPS", here + ".props", "Expected component props.", "Provide an object or omit props.");
+        } else {
+          const allowed = components[name];
+          only(node.props, Object.keys(allowed), here + ".props", name);
+          for (const [key, value] of Object.entries(node.props)) {
+            if (!Object.hasOwn(allowed, key)) continue;
+            const values = allowed[key];
+            if (typeof value !== "string" || !values.includes(value)) {
+              add("UNSUPPORTED_PROP", fieldPath(here + ".props", key), "Unsupported " + name + "." + key + ".",
+                "Choose one of " + values.join(", ") + " or omit the property.", values);
+            }
+          }
+        }
+      }
+      if (name === "Button" && inButton) {
+        add("NESTED_BUTTON", here, "Button cannot be nested inside Button.",
+          "Keep one Button for one action. For independent actions use sibling Buttons in a ButtonGroup.");
+      }
+      const parents = selectParents.get(name);
+      // Component plans can document a fragment, e.g. just a menu and its items.
+      if (checkContext && parents && (!selectPart || !parents.includes(selectPart))) {
+        add("SELECT_CONTEXT", here, name + " requires " + parents.join(" or ") + ".",
+          "Use Select > SelectTrigger > SelectValue and Select > SelectContent > SelectItem. " +
+          "For groups use SelectContent > SelectGroup with SelectLabel and SelectItem.", parents);
+      }
+      if ("children" in node) {
+        nodes(node.children, here + ".children", depth + 1, inButton || name === "Button",
+          name === "Select" || parents ? name : selectPart);
       }
     }
-    if ("children" in plan) nodes(plan.children, 1);
-  } else if (plan.kind === "page" || plan.kind === "pattern") {
-    only(plan, ["kind", "children"]);
-    nodes(plan.children, 1);
-  } else throw Error("Only component, pattern and page plans are permitted.");
+  }
+
+  const checkContext = record(plan) && (plan.kind === "page" || plan.kind === "pattern");
+  if (!record(plan)) {
+    add("INVALID_PLAN", "$", "Expected a JSON object.", "Provide a page, pattern or component plan.");
+  } else if (plan.kind === "component") {
+    only(plan, ["kind", "tokens", "children"], "");
+    if (!record(plan.tokens) || !Object.keys(plan.tokens).length) {
+      add("INVALID_TOKENS", "tokens", "Expected named semantic token bindings.", "Choose an approved slot and its semantic token.");
+    } else {
+      only(plan.tokens, Object.keys(slots), "tokens");
+      for (const [slot, token] of Object.entries(plan.tokens)) {
+        if (!Object.hasOwn(slots, slot)) continue;
+        if (typeof token !== "string" || !slots[slot].includes(token)) {
+          add("INVALID_TOKEN", fieldPath("tokens", slot),
+            slot + " cannot use " + (typeof token === "string" ? token : "a raw value") + ". Use an existing " + slot + " token.",
+            "Choose from the approved tokens for this slot.", slots[slot]);
+        }
+      }
+    }
+    if ("children" in plan) nodes(plan.children, "children", 1, false);
+  } else if (checkContext) {
+    only(plan, ["kind", "children"], "");
+    nodes(plan.children, "children", 1, false);
+  } else {
+    add("INVALID_KIND", "kind", "Only component, pattern and page plans are permitted.",
+      "Choose a supported kind.", ["component", "pattern", "page"]);
+  }
+  const allowed = diagnostics.length === 0;
+  return {
+    allowed, scope: "declarative plan", diagnostics, truncated,
+    ...(allowed && checkContext ? { renderedControlCheck: peerControlHeightCheck } : {}),
+  };
+}
+
+// Keep the throwing API for existing template and release checks.
+export function validatePlan(plan: unknown) {
+  const { diagnostics } = inspectPlan(plan);
+  if (diagnostics.length) throw Error(formatDiagnostic(diagnostics[0]));
 }

@@ -47,7 +47,7 @@ export function PromptDialog({ children, defaultTab = "prompt" }: { children: Re
               <Surface flow="field">
                 <Typography>Add this URL as a Streamable HTTP server in your MCP client.</Typography>
                 <Typography>{mcpEndpoint}</Typography>
-                <Typography>Read the design rules, browse templates and validate a JSON plan before using it.</Typography>
+                <Typography>Read the rules, find components and templates, then validate your JSON plan. Check the rendered result in a browser.</Typography>
               </Surface>
             </TabsContent>
             <TabsContent value="skill">

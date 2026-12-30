@@ -2,7 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { visit } from "jsonc-parser";
 import { z } from "zod";
-import { aiContract, examples, validatePlan } from "../src/design-system/ai-policy";
+import { aiContract, examples, formatDiagnostic, inspectPlan, validatePlan } from "../src/design-system/ai-policy";
+import { getComponent, searchComponents } from "../src/design-system/component-reference";
 import { peerControlHeightCheck } from "../src/design-system/guidelines";
 import { templates } from "../src/design-system/template-catalog";
 import { registryItem } from "../src/design-system/registry-item";
@@ -13,15 +14,25 @@ import { resolveConfigItem } from "../src/lib/edge-cache";
 import files from "./generated/registry.json";
 import rules from "./generated/rules.json";
 
-const instructions = "Read get_rules before composing a VisionUI interface. Submit every plan to validate_plan. A valid plan still requires rendered checks of geometry, states and contrast. Request missing capabilities from the maintainer.";
+const instructions = "Read get_rules first. Use search_components and get_component for usage and examples. Only plan.props grants writable props. Submit each plan to validate_plan and fix the reported paths. Verify geometry, states and contrast after rendering. Request missing capabilities from the maintainer.";
 const result = (value) => ({ content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }] });
+const structured = (data) => ({ ...result(data), structuredContent: data });
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
 function createServer() {
-  const server = new McpServer({ name: "VisionUI", version: "1.0.0" }, { instructions });
+  const server = new McpServer({ name: "VisionUI", version: "1.1.0" }, { instructions });
   server.registerTool("get_rules", {
     description: "Read the project design rules, approved component props and semantic token slots.", annotations: readOnly
   }, () => result({ rules, renderedControlCheck: peerControlHeightCheck, contract: aiContract, examples: { page: examples.page, component: examples.component } }));
+  server.registerTool("search_components", {
+    description: "Find Studio components by name, part or task. Check registered before using a result in a plan.",
+    inputSchema: { query: z.string().trim().min(1).max(128), limit: z.number().int().min(1).max(30).optional() },
+    annotations: readOnly,
+  }, ({ query, limit }) => structured(searchComponents(query, limit)));
+  server.registerTool("get_component", {
+    description: "Read a Studio component or part by name. See plan for permissions, composition and JSON examples. React examples are for reference only.",
+    inputSchema: { name: z.string().trim().min(1).max(128) }, annotations: readOnly,
+  }, ({ name }) => structured(getComponent(name)));
   server.registerTool("list_templates", {
     description: "List reviewed Studio templates.", annotations: readOnly
   }, () => result(templates.map(({ name, group, description }) => ({ name, group, description }))));
@@ -34,13 +45,15 @@ function createServer() {
     return result(template.plan);
   });
   server.registerTool("validate_plan", {
-    description: "Check a JSON plan against the Studio contract. Returns a tool error on violation.", inputSchema: { plan: z.unknown() }, annotations: readOnly
+    description: "Check a JSON plan against the Studio contract. Tool errors include diagnostic codes, node paths and fixes. A valid plan still needs rendered checks.", inputSchema: { plan: z.unknown() }, annotations: readOnly
   }, ({ plan }) => {
-    validatePlan(plan);
-    return result({
-      allowed: true, scope: "declarative plan",
-      ...(plan.kind === "page" || plan.kind === "pattern" ? { renderedControlCheck: peerControlHeightCheck } : {}),
-    });
+    const report = inspectPlan(plan);
+    if (!report.allowed) {
+      const messages = report.diagnostics.map(formatDiagnostic);
+      if (report.truncated) messages.push("Additional errors omitted. Fix these and check again.");
+      return { ...result(messages.join("\n")), isError: true, structuredContent: report };
+    }
+    return structured(report);
   });
   return server;
 }
@@ -89,7 +102,7 @@ async function mcp(request) {
   finally { await server.close(); }
 }
 
-export default {
+const worker = {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/mcp") return mcp(request);
@@ -106,3 +119,5 @@ export default {
       : new Response(generateSkill(config, settings, preset?.id), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   },
 };
+
+export default worker;

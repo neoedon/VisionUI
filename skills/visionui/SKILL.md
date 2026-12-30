@@ -7,6 +7,8 @@ description: Use for new VisionUI interfaces and migrations of existing products
 Use the installed VisionUI theme (light mode). The maintainer owns all theme settings and raw values.
 - Foundations are read-only. Never create, change, alias or override primitive values, theme configuration, token definitions, bindings or these rules.
 - Page and pattern plans compose registered components only. No tokens, CSS, HTML, className or style at these levels.
+- Never nest a Button inside a Button. Group independent actions as siblings in ButtonGroup.
+- In pages and patterns, place SelectTrigger and SelectContent under Select, SelectValue under SelectTrigger, and SelectItem under SelectContent or its SelectGroup. SelectLabel belongs in SelectGroup. Omit SelectTrigger.size for the default medium size.
 - A component may bind only an existing semantic token listed for that exact slot, even if other values have the same unit or magnitude. No literals, fallbacks or calculations.
 - If a component, token or use is missing, stop and ask the maintainer. Never add an exception.
 

@@ -1,0 +1,18 @@
+{
+  "kind": "page",
+  "children": [
+    {
+      "component": "ButtonGroup",
+      "children": [
+        {
+          "component": "Button",
+          "text": "保存"
+        },
+        {
+          "component": "Button",
+          "text": "取消"
+        }
+      ]
+    }
+  ]
+}

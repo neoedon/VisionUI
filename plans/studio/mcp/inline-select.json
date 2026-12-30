@@ -1,0 +1,8 @@
+{
+  "kind": "pattern",
+  "children": [
+    {
+      "component": "InlineSelect"
+    }
+  ]
+}

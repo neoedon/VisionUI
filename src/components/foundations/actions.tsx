@@ -3,7 +3,7 @@
 import { Card } from "@/components/ui/card";
 import * as React from "react";
 import { Download, LockKeyhole, ShieldCheck } from "lucide-react";
-import { examples, validatePlan, aiContract } from "@/design-system/ai-policy";
+import { examples, inspectPlan, formatDiagnostic, aiContract } from "@/design-system/ai-policy";
 import { themeFilename, themeJson } from "@/design-system/theme-export";
 import { alignmentRule, coloredContentRule, concentricRule, labelRowRule } from "@/design-system/guidelines";
 import { generateMaintainerReference, generatePrompt } from "@/design-system/prompt";
@@ -133,11 +133,13 @@ export function PolicyDialog() {
   const { config, components } = useTheme();
   const [plan, setPlan] = React.useState(JSON.stringify(examples.mismatch, null, 2));
   const [selected, select] = React.useState<string>("mismatch");
-  let error = "";
+  let errors: string[];
   try {
-    validatePlan(JSON.parse(plan));
+    const report = inspectPlan(JSON.parse(plan));
+    errors = report.diagnostics.map(formatDiagnostic);
+    if (report.truncated) errors.push("Fix these issues to see the remaining errors.");
   } catch (e) {
-    error = e instanceof Error ? e.message : "Invalid plan.";
+    errors = [e instanceof Error ? e.message : "Invalid plan."];
   }
   return (
     <Dialog>
@@ -157,7 +159,7 @@ export function PolicyDialog() {
               </div>
             ))}
           </div>
-          <p className={muted}>The plan check covers permissions and token use. Verify label height, insets, alignment and concentric corners in the rendered UI.</p>
+          <p className={muted}>The plan check covers permissions, token use, nested buttons and Select structure. Verify layout, focus and contrast in the rendered UI.</p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {Object.entries(tests).map(([k, label]) => (
               <Button key={k} variant="neutral" size="xsmall" aria-pressed={selected === k} mode={selected === k ? "solid" : "raised"} onClick={() => {
@@ -168,8 +170,10 @@ export function PolicyDialog() {
           </div>
           <Textarea aria-label="AI plan" spellCheck={false} value={plan} onChange={(e) => { setPlan(e.target.value); select(""); }}
             className="h-[24dvh] max-sm:max-h-36" />
-          <Alert status={error ? "danger" : "success"} role="status">
-            {error ? `Blocked · ${error}` : "Allowed by the current contract"}
+          <Alert status={errors.length ? "danger" : "success"} role="status">
+            {errors.length ? errors.map((error, index) =>
+              <Typography key={index} variant="muted">{index === 0 ? "Blocked · " : ""}{error}</Typography>
+            ) : "Allowed by the current contract"}
           </Alert>
         </DialogBody>
         <DialogFooter className="flex-wrap max-sm:gap-2">
