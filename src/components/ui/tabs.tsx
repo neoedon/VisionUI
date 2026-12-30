@@ -36,7 +36,7 @@ function SegmentedTrigger({ className, expandLabel, roomy, ...props }: React.Com
       className={cn(
         // Reserve each label's intrinsic width before distributing any free space.
         "flex min-w-0 flex-auto items-center justify-center gap-(--ds-space-2) rounded-concentric-1 p-(--ds-space-1) text-ui-sm whitespace-nowrap text-fg-muted transition duration-(--ds-duration-normal) ease-out [&_svg]:size-(--ds-icon-size) [&_svg]:shrink-0 disabled:opacity-40",
-        roomy && "min-w-max p-(--ds-space-3)",
+        roomy && "min-w-max p-(--ds-space-2)",
         scrolling ? cn("relative", menuFocus) : focus,
         "hover:text-fg focus-visible:text-fg",
         "data-[state=active]:bg-raised data-[state=active]:text-fg data-[state=active]:shadow-sm",

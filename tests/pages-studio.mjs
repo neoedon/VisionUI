@@ -20,10 +20,13 @@ try {
         const style = getComputedStyle(el);
         const probe = el.getBoundingClientRect();
         return { left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight),
-          vertical: parseFloat(style.paddingTop), inView: probe.left >= 0 && probe.right <= innerWidth,
+          top: parseFloat(style.paddingTop), bottom: parseFloat(style.paddingBottom),
+          unit: parseFloat(style.getPropertyValue("--ds-spacing")), inView: probe.left >= 0 && probe.right <= innerWidth,
           fits: el.scrollWidth <= el.clientWidth };
       });
-      assert(padding.left === padding.right && padding.left === padding.vertical && padding.left >= 8, JSON.stringify(padding));
+      for (const edge of ["left", "right", "top", "bottom"]) {
+        assert.equal(padding[edge], 2 * padding.unit, tab + " " + edge + " padding at " + width);
+      }
       assert(padding.inView && padding.fits, tab + " clipped at " + width);
       console.log(width, tab, padding.left + "px");
     }
