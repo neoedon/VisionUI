@@ -47,7 +47,10 @@ async current => {
           check(readout.includes(colors.ratio.toFixed(2) + ":1"), "Incorrect resting action contrast for " + name);
         }
       }
-      const exception=!icon && colors.bg===orange&&colors.fg===light;
+      const brandPrimary = name.endsWith(" Primary") || (solidPreset && name.endsWith(" #FB2C36"));
+      const exception = brandPrimary && !icon && (state === "default" || state === "focus")
+        && colors.bg === orange && colors.fg === light;
+      if (exception) check(colors.ratio.toFixed(2) === "3.57", name + " brand contrast");
       check(exception||colors.ratio>=(icon?3:4.5),name+" "+state+" "+JSON.stringify(colors));
       report.push([name,state,colors.ratio.toFixed(2),exception?"Primary brand exception":"pass"]);
     };
@@ -87,7 +90,10 @@ async current => {
       await states(button(usage,"River crossing"),mode+" selected",true);
       await states(button(usage,"Library"),mode+" unselected",true);
     }
-    check(report.filter(r=>r[3]==="Primary brand exception").length===4,"Missing orange reference "+JSON.stringify(report));
+    for (const suffix of [" Primary", " #FB2C36"]) {
+      check(report.filter(r => r[0].endsWith(suffix) && r[3] === "Primary brand exception").length === 4,
+        "Missing orange reference for " + suffix);
+    }
     check(!errors.length,errors.join(", "));
     return report;
   } finally { await context.close(); }

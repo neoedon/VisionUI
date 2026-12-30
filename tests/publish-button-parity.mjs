@@ -6,7 +6,7 @@ import savedDraft from "./fixtures/themes/0009.json" with { type: "json" };
 import { compareRgb } from "./standalone-parity.mjs";
 
 const fills = {
-  "#FB2C36": "#cc0014", "#FF6900": "#ce4300", "#00C950": "#007610",
+  "#FB2C36": "#ff3b0f", "#FF6900": "#ce4300", "#00C950": "#007610",
   "#2B7FFF": "#035dd2", "#8E51FF": "#6f2ed3",
 };
 
@@ -100,7 +100,12 @@ export async function checkPublishParity(browser, { local, published, output, ve
               assert.equal(formatHex(actual.icon), fg, key);
               if (baseline || !pointer) assert.equal(formatHex(actual.bg), baseline ? baseline[pointer ? "hover" : "rest"] : fills[hex], key);
               const textRatio = wcagContrast(actual.bg, actual.text), iconRatio = wcagContrast(actual.bg, actual.icon);
-              assert(textRatio >= 4.5 && iconRatio >= 4.5, key);
+              const brandException = hex === "#FB2C36" && !pointer;
+              if (brandException) {
+                assert.deepEqual([textRatio.toFixed(2), iconRatio.toFixed(2)], ["3.57", "3.57"], key);
+              } else {
+                assert(textRatio >= 4.5 && iconRatio >= 4.5, key);
+              }
               if (state === "default") {
                 const readout = await page.getByText("Action contrast", { exact: true }).locator("..").innerText();
                 assert(readout.includes(textRatio.toFixed(2) + ":1"), key);
@@ -114,7 +119,7 @@ export async function checkPublishParity(browser, { local, published, output, ve
                 assert.deepEqual(clip, reference.clip, key);
                 assert.deepEqual(image.info, reference.image.info, key);
                 const diff = compareRgb(reference.image.data, image.data, image.info.width);
-                report.results.push({ key, actual, textRatio, iconRatio, diff });
+                report.results.push({ key, actual, textRatio, iconRatio, brandException, diff });
               }
             }
           }
@@ -126,6 +131,7 @@ export async function checkPublishParity(browser, { local, published, output, ve
       }
     }
     assert.equal(report.results.length, 56);
+    assert.equal(report.results.filter(r => r.brandException).length, 4);
     assert.deepEqual(report.results.filter(r => r.diff.pixels !== 0).map(r => r.key), [], "See Publish PNG pairs and report");
     console.log("Publish: 56 state pairs matched exactly. Both saved draft round trips passed.");
   } finally {

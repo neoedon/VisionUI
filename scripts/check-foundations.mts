@@ -26,7 +26,7 @@ for (const name of Object.keys(aiContract.components)) {
 }
 // Existing drafts store raw primaries, including an optional independent dark color.
 const swatchActions = [
-  ["#FB2C36", "#CC0014"], ["#FF6900", "#CE4300"], ["#00C950", "#007610"],
+  ["#FB2C36", "#FF3B0F"], ["#FF6900", "#CE4300"], ["#00C950", "#007610"],
   ["#2B7FFF", "#035DD2"], ["#8E51FF", "#6F2ED3"],
 ];
 for (const [index, [primary, fill]] of swatchActions.entries()) {
@@ -41,7 +41,12 @@ for (const [index, [primary, fill]] of swatchActions.entries()) {
     assert.equal(tokens["primary-action"], mode === "light" ? fill : darkFill);
     assert.equal(tokens["primary-foreground"], "#FFFFFF");
     for (const role of ["primary-action", "primary-action-hover", "primary-active"]) {
-      assert(wcagContrast(tokens[role], tokens["primary-foreground"]) >= 4.5, mode + " " + primary + " " + role);
+      const ratio = wcagContrast(tokens[role], tokens["primary-foreground"]);
+      if (role === "primary-action" && tokens[role] === "#FF3B0F") {
+        assert.equal(ratio.toFixed(2), "3.57");
+      } else {
+        assert(ratio >= 4.5, mode + " " + tokens.primary + " " + role);
+      }
     }
   }
 }

@@ -109,13 +109,15 @@ export const stateColors = {
 export type StateName = keyof typeof stateColors | "neutral";
 
 // The picker and exported 500 stop retain the original swatch. Only its solid
-// action uses the first deeper stop that supports a white label.
+// action changes. Red uses the viaim brand fill; the other four use a deeper stop.
+const viaimBrandOrange = "#FF3B0F";
 const solidActionSwatches = new Set<string>([
-  stateColors.danger.base, stateColors.warning.base, stateColors.success.base,
+  stateColors.warning.base, stateColors.success.base,
   stateColors.info.base, stateColors.highlight.base,
 ]);
 
 function actionFill(primary: string) {
+  if (primary === stateColors.danger.base) return viaimBrandOrange;
   if (!solidActionSwatches.has(primary)) return primary;
   const ramp = primaryScale(primary);
   return wcagContrast(ramp[600], "#FFFFFF") >= 4.5 ? ramp[600] : ramp[700];
@@ -126,7 +128,7 @@ export type TokenMap = Record<string, string>;
 
 /** Only the resolved viaim Primary has a brand contrast exception. */
 export function isViaimPrimary(primary: string) {
-  return primary === "#FF3B0F";
+  return primary === viaimBrandOrange;
 }
 
 export function semanticTokens(config: ThemeConfig, mode: "light" | "dark"): TokenMap {
@@ -135,8 +137,8 @@ export function semanticTokens(config: ThemeConfig, mode: "light" | "dark"): Tok
   const pick = (lightStep: Step, darkStep: Step) => n[light ? lightStep : darkStep];
 
   const primary = primaryFor(config, mode);
-  const isBrandOrange = isViaimPrimary(primary);
   const action = actionFill(primary);
+  const isBrandOrange = isViaimPrimary(action);
   const onPrimary = isBrandOrange || wcagContrast(action, "#FFFFFF") >= 4.5 ? "#FFFFFF"
     : wcagContrast(action, n[950]) >= 4.5 ? n[950] : "#000000";
   // Preserve the existing higher-contrast interaction color once the fill changes.
