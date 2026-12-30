@@ -65,10 +65,12 @@ export function alignmentSamples(size: AlignmentSize): AxisSample[] {
     { name: "Switch", content: <Switch aria-label="Notifications" defaultChecked /> },
   ];
   if (size !== "xxsmall") {
-    samples.push(
+    samples.unshift(
       { name: "Select", content: <Select defaultValue="Editor"><SelectTrigger size={size} aria-label="Role"><SelectValue /></SelectTrigger>
         <SelectContent>{["Editor", "Reviewer", "Workspace administrator"].map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}</SelectContent>
       </Select> },
+    );
+    samples.push(
       { name: "Input", content: <Input size={size} aria-label="Name" placeholder="Name" /> },
       { name: "Search field", content: <SearchField size={size} aria-label="Search files" placeholder="Search files" /> },
       { name: "Input group", content: <InputGroup size={size} prefix={<Mail />} aria-label="Email" placeholder="Email" /> },

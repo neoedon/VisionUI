@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { visit } from "jsonc-parser";
 import { z } from "zod";
 import { aiContract, examples, validatePlan } from "../src/design-system/ai-policy";
+import { peerControlHeightCheck } from "../src/design-system/guidelines";
 import { templates } from "../src/design-system/template-catalog";
 import { registryItem } from "../src/design-system/registry-item";
 import { generateSkill } from "../src/design-system/skill";
@@ -20,7 +21,7 @@ function createServer() {
   const server = new McpServer({ name: "VisionUI", version: "1.0.0" }, { instructions });
   server.registerTool("get_rules", {
     description: "Read the project design rules, approved component props and semantic token slots.", annotations: readOnly
-  }, () => result({ rules, contract: aiContract, examples: { page: examples.page, component: examples.component } }));
+  }, () => result({ rules, renderedControlCheck: peerControlHeightCheck, contract: aiContract, examples: { page: examples.page, component: examples.component } }));
   server.registerTool("list_templates", {
     description: "List reviewed Studio templates.", annotations: readOnly
   }, () => result(templates.map(({ name, group, description }) => ({ name, group, description }))));
@@ -36,7 +37,10 @@ function createServer() {
     description: "Check a JSON plan against the Studio contract. Returns a tool error on violation.", inputSchema: { plan: z.unknown() }, annotations: readOnly
   }, ({ plan }) => {
     validatePlan(plan);
-    return result({ allowed: true, scope: "declarative plan" });
+    return result({
+      allowed: true, scope: "declarative plan",
+      ...(plan.kind === "page" || plan.kind === "pattern" ? { renderedControlCheck: peerControlHeightCheck } : {}),
+    });
   });
   return server;
 }

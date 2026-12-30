@@ -21,8 +21,11 @@ export const coloredContentRule =
 export const labelRowRule =
   "Label rows must hug their content. The tallest item plus vertical padding sets the row height. Keep padding as type scales or wraps. On a single line, use one spacing token for the left item’s top, bottom and left insets, and one for the right item’s top, bottom and right insets. Preserve these rules in nested components, patterns and pages.";
 
+export const peerControlHeightCheck =
+  "For a single-line field and its action on the same row (for example, SelectTrigger and Add), choose a shared supported size. In a VisionUI plan use the default medium SelectTrigger with a medium or default Button. At rest, measure the visible trigger and button border boxes with getBoundingClientRect(): their top and bottom edges and heights must match. Check the delivered page at desktop and narrow widths and after density, type or label changes. If content needs more room, grow the row together or reflow it. Preserve intrinsic heights for unrelated controls such as badges and switches.";
+
 export const alignmentRule =
-  "At each layout boundary, identify the first visible peers in adjacent regions. Group related headings, icons and controls on one shared row or column. Size the track to the largest intrinsic content with shared spacing, then align centers, edges or text baselines by role. Regroup when content wraps or panes move. Check both axes after type, spacing, selection or width changes. Check the spacing between every adjacent pair, including labels and icons inside nested controls. Preserve the installed Button gap for leading and trailing icons at every density. Never compensate with local offsets.";
+  "At each layout boundary, identify the first visible peers in adjacent regions. Group related headings, icons and controls on one shared row or column. Size the track to the largest intrinsic content with shared spacing, then align centers, edges or text baselines by role. Regroup when content wraps or panes move. Check both axes after type, spacing, selection or width changes. Check the spacing between every adjacent pair, including labels and icons inside nested controls. Preserve the installed Button gap for leading and trailing icons at every density. Never compensate with local offsets. " + peerControlHeightCheck;
 
 export const principles = [
   {

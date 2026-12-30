@@ -14,8 +14,15 @@ try {
     assert(!response.isError, JSON.stringify(response.content));
     return JSON.parse(response.content[0].text);
   }
-  const { contract, examples, rules } = await call("get_rules");
+  const { contract, examples, rules, renderedControlCheck } = await call("get_rules");
   assert(contract.components.Button && rules.includes("嵌套卡片"));
+  assert(renderedControlCheck.includes("SelectTrigger") && renderedControlCheck.includes("top and bottom edges"));
+  const pairedControls = { kind: "pattern", children: [
+    { component: "Select", children: [{ component: "SelectTrigger", children: [{ component: "SelectValue" }] }] },
+    { component: "Button", text: "添加", props: { size: "medium" } },
+  ] };
+  const review = await call("validate_plan", { plan: pairedControls });
+  assert(review.allowed && review.renderedControlCheck === renderedControlCheck);
   const listed = await call("list_templates");
   assert(listed.some(t => t.name.toLowerCase() === "canvas editor"));
   for (const name of ["Canvas editor", "Checkout wizard"]) {

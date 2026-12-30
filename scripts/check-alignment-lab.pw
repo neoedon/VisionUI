@@ -28,6 +28,18 @@ async page => {
     check(data.count >= 3 && data.error < 0.1 && data.spacingError < 0.1, "Alignment " + JSON.stringify(data));
     return data.count;
   };
+  const fieldActionEdges = async size => {
+    const edges = await rail.evaluate(el => ["Select", "Button"].map(name => {
+      const sample = el.querySelector('[data-axis-sample="' + name + '"]');
+      const control = sample?.querySelector(name === "Select" ? '[role="combobox"]' : "button");
+      if (!control || sample.inert) return null;
+      const { top, bottom, height } = control.getBoundingClientRect();
+      return { top, bottom, height };
+    }));
+    check(edges.every(Boolean) && edges[0].height > 0 &&
+      ["top", "bottom", "height"].every(edge => edges[0][edge] === edges[1][edge]),
+      "Select / Button " + size + " border boxes: " + JSON.stringify(edges));
+  };
   const guideTest = async vertical => {
     const dir = vertical ? "vertical" : "horizontal";
     const source = main.getByRole("button", { name: "Add " + dir + " guide" });
@@ -167,6 +179,7 @@ async page => {
     await choose("Height range", "± 8 px");
     for (const size of ["Medium", "X-small", "2X-small", "Small"]) {
       await choose("Size",size); await geometry(false);
+      if (size !== "2X-small") await fieldActionEdges(size);
     }
     await guideTest(false); await zoomTest(false);
     await choose("Grid", "Off");

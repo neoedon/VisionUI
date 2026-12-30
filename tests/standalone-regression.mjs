@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright";
+import { checkPeerControlEdges } from "./peer-control-edges.mjs";
 import { checkStickyGuide } from "./component-guide-sticky.mjs";
 import { exportCase } from "./standalone-export-case.mjs";
 
@@ -105,6 +106,11 @@ async function runCase(testCase, directory) {
       const guide = await checkStickyGuide(browser, origin, state, testCase, width);
       await mkdir(settings.AUDIT_DIR, { recursive: true });
       await writeFile(join(settings.AUDIT_DIR, "component-guide-sticky.json"), JSON.stringify(guide, null, 2));
+      if (!testCase.manual) {
+        const edges = await checkPeerControlEdges(browser, origin, state, testCase, width);
+        await writeFile(join(settings.AUDIT_DIR, "peer-control-edges.json"), JSON.stringify(edges, null, 2));
+        console.log("Alignment Lab border boxes:", JSON.stringify(edges));
+      }
       if (width === 360) settings.NARROW = "1";
       if (await compareCatalog(settings) !== 0) {
         // A separate, cold browser can verify whether a pixel-only discrepancy
