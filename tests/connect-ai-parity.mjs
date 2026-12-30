@@ -63,7 +63,7 @@ async function waitForLabelFont(page, label) {
     face.family.replace(/^["']|["']$/g, "") === family.replace(/^["']|["']$/g, "")), family, { timeout: 60000 });
   await label.evaluate(async (el, family) => {
     const style = getComputedStyle(el);
-    const faces = await document.fonts.load(style.fontWeight + " " + style.fontSize + " " + family, el.textContent);
+    const faces = await document.fonts.load(style.fontWeight + " " + style.fontSize + " " + family, el.textContent.trim() || el.getAttribute("aria-label") || "Connect AI");
     if (!faces.length || faces.some(face => face.status !== "loaded")) throw Error("Missing tab font " + family);
     await document.fonts.ready;
   }, family);
@@ -101,10 +101,18 @@ async function capture(theme, side, url) {
       await page.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, mode === "dark");
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
-        await page.getByRole("button", { name: "Connect AI" }).click();
+        const connect = page.getByRole("button", { name: "Connect AI" });
+        // Lay out the first dialog with the saved theme's actual typeface already loaded.
+        await waitForLabelFont(page, connect);
+        await connect.click();
         const dialog = page.getByRole("dialog");
         const bar = dialog.getByRole("tablist");
         await bar.getByRole("tab").first().waitFor();
+        await dialog.evaluate(async el => {
+          const finite = el.getAnimations({ subtree: true }).filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime));
+          await Promise.all(finite.map(a => a.finished));
+          await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        });
         for (const name of tabs) {
           const key = [theme, mode, width, name.replace(" ", "-")].join("_");
           const button = bar.getByRole("tab", { name, exact: true });

@@ -41,7 +41,7 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 inset-x-(--ds-space-4) z-50 mx-auto max-w-(--ds-dialog-max-width-md) -translate-y-1/2 overflow-hidden",
-          "rounded-3xl bg-floating outline-none data-[state=open]:animate-in",
+          "rounded-3xl bg-floating outline-none motion-safe:data-[state=open]:animate-in",
           "[&>:not([data-slot])]:px-5 [&>:not([data-slot])]:pb-5",
           scrollable && "flex max-h-dvh flex-col [&>[data-slot=dialog-header]]:shrink-0 [&>[data-slot=dialog-body]]:grid [&>[data-slot=dialog-body]]:min-h-0 [&>[data-slot=dialog-body]]:grid-cols-1 [&>[data-slot=dialog-body]]:gap-(--ds-space-3) [&>[data-slot=dialog-body]]:overflow-auto",
           className,
