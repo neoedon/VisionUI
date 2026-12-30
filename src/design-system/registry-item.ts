@@ -68,4 +68,3 @@ export function registryItem(config: ThemeConfig, files: { path: string; type: s
     }],
   };
 }
-

@@ -7,6 +7,8 @@ try {
   for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     await page.goto(target.href + "#templates/searchable-table", { waitUntil: "domcontentloaded" });
+    // The static entry initially renders Home. Wait for the requested hash route to mount.
+    await page.getByRole("heading", { name: "Searchable table", exact: true }).waitFor();
     const connect = page.getByRole("button", { name: "Connect AI" });
     await connect.click();
     const dialog = page.getByRole("dialog");
