@@ -10,6 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    outputs:
+      index_digest: ${{ steps.capture.outputs.index_digest }}
     runs-on: ubuntu-latest
     env:
       NEXT_PUBLIC_PAGES_BUILD: "true"
@@ -24,6 +26,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Collect Studio and its public downloads
+        id: capture
         run: |
           pnpm start --hostname 127.0.0.1 --port 3101 &
           server=$!
@@ -31,6 +34,7 @@ jobs:
           url="http://127.0.0.1:3101/VisionUI/"
           curl -fsSL --retry 30 --retry-connrefused --retry-delay 1 "$url" -o /dev/null
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/pages.mts "$url"
+          echo "index_digest=$(sha256sum out/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Test the static site under its public subpath
         run: |
           pnpm exec playwright install --with-deps chromium
@@ -45,6 +49,8 @@ jobs:
         with:
           path: out
   deploy:
+    outputs:
+      page_url: ${{ steps.publish.outputs.page_url }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -57,3 +63,35 @@ jobs:
       - name: Publish
         id: publish
         uses: actions/deploy-pages@v4
+
+  connect-ai-parity:
+    name: Compare published and local Connect AI tabs
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Verify the deployed revision and compare all 112 tab states
+        env:
+          CHROME_CHANNEL: chromium
+          PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+          PAGES_INDEX_SHA256: ${{ needs.build.outputs.index_digest }}
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/ -o /dev/null
+          node tests/connect-ai-parity.mjs http://127.0.0.1:3100/ "$PAGES_URL"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connect-ai-pages-parity
+          path: output/playwright/connect-ai-parity/
