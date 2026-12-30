@@ -3,10 +3,9 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { FieldMessage, Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Surface } from "@/components/ui/surface";
 import { ColorSwatch } from "@/components/ui/color-swatch";
 import { primaryFor } from "@/design-system/tokens";
 import { presetById, themePresets } from "@/design-system/theme-presets";
@@ -95,8 +94,8 @@ function ThemePresetSelect() {
   const id = React.useId();
   const local = themes.filter(item => !presetById(item.id));
   return (
-    <Surface flow="list">
-      <Surface flow="field">
+    <Card>
+      <CardContent className="p-(--ds-space-3)">
         <Label htmlFor={id}>Theme preset</Label>
         <Select value={theme.id} onValueChange={selectTheme}>
           <SelectTrigger id={id} size="small"><SelectValue>{theme.name}</SelectValue></SelectTrigger>
@@ -120,8 +119,8 @@ function ThemePresetSelect() {
             </SelectGroup>
           </SelectContent>
         </Select>
-      </Surface>
-    </Surface>
+      </CardContent>
+    </Card>
   );
 }
 
