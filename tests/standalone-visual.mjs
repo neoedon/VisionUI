@@ -39,7 +39,8 @@ const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL || "chrome",
   args: [
     ...(process.env.SOFTWARE ? ["--disable-gpu", "--disable-gpu-compositing"] : []),
-    ...(small ? ["--disable-partial-raster", "--num-raster-threads=1", "--disable-skia-runtime-opts",
+    // Use the same deterministic raster settings for both software-rendered viewport sizes.
+    ...(small || process.env.SOFTWARE ? ["--disable-partial-raster", "--num-raster-threads=1", "--disable-skia-runtime-opts",
       "--run-all-compositor-stages-before-draw", "--disable-threaded-scrolling", "--disable-threaded-animation"] : []),
   ],
 });
